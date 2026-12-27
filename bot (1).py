@@ -1,9 +1,12 @@
 """ARCO AI Yordamchi. Faqat standart Python kutubxonasi."""
 import base64
+import hashlib
+import hmac
 import json
 import os
 import threading
 import time
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -15,12 +18,13 @@ INFO = os.environ.get("OWNER_INFO", "Ega haqida ma'lumot berilmagan.")
 PAUSE = 600      # egasi o'zi yozsa, bot shu chatda 10 daqiqa jim
 MAX_VOICE = 120  # ovozli xabar uzunligi (soniya)
 MARK = "⚙️SOZLAMA "
+APP_URL = os.environ.get("RENDER_EXTERNAL_URL", "")  # Render o'zi beradi
 
 SYSTEM = (
     "Sen AI yordamchisan. Qisqa va xushmuomala javob ber. Ovozli xabar kelsa, tinglab, "
     "mazmuniga javob ber. Suhbatdosh qaysi tilda gapirsa yoki yozsa, shu tilda javob ber. "
     "O'zingni hech qachon odam yoki ega deb ko'rsatma. Va'da, narx yoki kelishuv o'ylab "
-    "topma. Parol va kodlarni so'rama. Ega haqida faqat quyidagilarni bilasan:\n" + INFO
+    "topma. Parol va kodlarni so'rama. Ega haqida faqat quyidagilarni bilasan:\n"
 )
 
 T = {
@@ -37,7 +41,7 @@ T = {
 GATE = ("Avval kanalga obuna bo'ling.\nСначала подпишитесь на канал.\n"
         "Please join the channel first.")
 
-config = {"on": True, "channels": [], "support": ""}
+config = {"on": True, "channels": [], "support": "", "info": ""}
 connections, history, paused, langs, waiting = {}, {}, {}, {}, {}
 greeted = set()
 
@@ -83,6 +87,14 @@ def send(chat, text, rows=None, **extra):
     return tg("sendMessage", chat_id=chat, text=text[:4000], **extra)
 
 
+def react(chat, message_id, emoji):
+    try:
+        tg("setMessageReaction", chat_id=chat, message_id=message_id,
+           reaction=[{"type": "emoji", "emoji": emoji}])
+    except Exception as e:
+        print("reaksiya:", type(e).__name__, e)
+
+
 def button(text, data):
     return {"text": text, "callback_data": data}
 
@@ -106,7 +118,7 @@ def save_config():
 # ---- AI ----
 def ask_ai(messages):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-    data = {"system_instruction": {"parts": [{"text": SYSTEM}]}, "contents": messages}
+    data = {"system_instruction": {"parts": [{"text": SYSTEM + (config["info"] or INFO)}]}, "contents": messages}
     res = post(url, data, {"x-goog-api-key": GEMINI_KEY})
     parts = res["candidates"][0]["content"]["parts"]
     return "".join(p.get("text", "") for p in parts).strip()
@@ -256,27 +268,130 @@ def panel():
     rows += [[button(f"❌ {c}", f"del:{c}")] for c in config["channels"]]
     rows.append([button("👨‍💻 Support o'rnatish", "support")])
     rows.append([button("Yoqish / o'chirish", "toggle")])
+    if APP_URL:
+        rows.insert(0, [{"text": "📱 Mini ilova", "web_app": {"url": APP_URL + "/app"}}])
     send(OWNER_ID, text, rows)
+
+
+def username(text):
+    """@username ko'rinishiga keltiradi, noto'g'ri bo'lsa bo'sh qaytaradi."""
+    name = "@" + text.strip().replace("https://t.me/", "").lstrip("@").strip("/")
+    ok = len(name) >= 5 and name.isascii() and name[1:].replace("_", "").isalnum()
+    return name if ok else ""
+
+
+def add_channel(name):
+    """Xato matnini qaytaradi, muvaffaqiyatda bo'sh."""
+    try:
+        me = tg("getMe")["id"]
+        status = tg("getChatMember", chat_id=name, user_id=me)["status"]
+    except Exception:
+        status = ""
+    if status != "administrator":
+        return f"Avval botni {name} kanaliga admin qiling."
+    if name not in config["channels"]:
+        config["channels"].append(name)
+    return ""
+
+
+# ---- mini ilova ----
+def is_owner(init_data):
+    """Telegram imzosini tekshiradi: faqat egasi, 1 kun ichida."""
+    try:
+        data = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
+        got = data.pop("hash")
+        check = "\n".join(f"{k}={data[k]}" for k in sorted(data))
+        secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        good = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+        return (hmac.compare_digest(good.encode(), got.encode())
+                and time.time() - int(data["auth_date"]) < 86400
+                and json.loads(data["user"])["id"] == OWNER_ID)
+    except Exception:
+        return False
+
+
+def app_action(req):
+    action, value = req.get("action"), str(req.get("value", ""))
+    error = ""
+    if action == "toggle":
+        config["on"] = not config["on"]
+    elif action == "info":
+        config["info"] = value.strip()[:1000]
+    elif action == "support":
+        name = username(value)
+        if name or not value.strip():
+            config["support"] = name
+        else:
+            error = "Username noto'g'ri."
+    elif action == "add":
+        name = username(value)
+        error = add_channel(name) if name else "Username noto'g'ri."
+    elif action == "del" and value in config["channels"]:
+        config["channels"].remove(value)
+    if action != "get" and not error:
+        save_config()
+    return {**config, "info": config["info"] or INFO, "error": error}
+
+
+APP_HTML = """<!doctype html><html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARCO ai</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:16px;font:16px system-ui;background:var(--tg-theme-bg-color,#1b1340);
+color:var(--tg-theme-text-color,#fff)}
+section{border:1px solid #8884;border-radius:16px;padding:14px;margin-bottom:12px}
+input,textarea,button{width:100%;box-sizing:border-box;font:inherit;border-radius:12px;padding:12px;margin-top:8px}
+input,textarea{background:transparent;color:inherit;border:1px solid #8886}
+button{border:0;background:linear-gradient(90deg,#5828dc,#be32c8);color:#fff}
+#msg{min-height:22px}
+</style></head><body>
+<h2>ARCO ᵃⁱ boshqaruv</h2><div id="msg">Yuklanmoqda...</div>
+<section><b id="state">Avtojavob</b><button data-a="toggle">Yoqish / o'chirish</button></section>
+<section><b>Bot siz haqingizda biladi</b><textarea id="info" rows="5" maxlength="1000"></textarea>
+<button data-a="info" data-f="info">Saqlash</button></section>
+<section><b>Support</b><input id="support" placeholder="@username">
+<button data-a="support" data-f="support">Saqlash</button></section>
+<section><b>Majburiy kanallar</b><div id="list"></div><input id="channel" placeholder="@kanal">
+<button data-a="add" data-f="channel">Kanal qo'shish</button></section>
+<script>
+const tg = window.Telegram.WebApp, $ = id => document.getElementById(id);
+tg.ready(); tg.expand();
+async function call(action, value) {
+  try {
+    const r = await fetch("/api", {method: "POST",
+      body: JSON.stringify({init: tg.initData, action, value})});
+    if (!r.ok) throw new Error(r.status === 403 ? "Ruxsat yo'q. /panel orqali oching." : "Server xatosi.");
+    const c = await r.json();
+    $("msg").textContent = c.error || (action === "get" ? "" : "✅ Saqlandi");
+    $("state").textContent = "Avtojavob: " + (c.on ? "✅ yoqilgan" : "⛔ o'chirilgan");
+    if (action === "get" || action === "info") $("info").value = c.info;
+    if (action === "get" || action === "support") $("support").value = c.support;
+    if (action === "add" && !c.error) $("channel").value = "";
+    $("list").replaceChildren(...c.channels.map(name => {
+      const b = document.createElement("button");
+      b.textContent = "❌ " + name; b.onclick = () => call("del", name); return b;
+    }));
+  } catch (e) { $("msg").textContent = e.message; }
+}
+document.querySelectorAll("button[data-a]").forEach(b =>
+  b.onclick = () => call(b.dataset.a, b.dataset.f ? $(b.dataset.f).value : ""));
+call("get");
+</script></body></html>"""
 
 
 def owner_input(text):
     what = waiting.pop(OWNER_ID)
-    name = "@" + text.strip().replace("https://t.me/", "").lstrip("@").strip("/")
-    if len(name) < 5 or not name[1:].replace("_", "").isalnum():
+    name = username(text)
+    if not name:
         send(OWNER_ID, "Noto'g'ri. @username ko'rinishida yuboring.")
     elif what == "support":
         config["support"] = name
         save_config()
     else:
-        try:
-            me = tg("getMe")["id"]
-            status = tg("getChatMember", chat_id=name, user_id=me)["status"]
-        except Exception:
-            status = ""
-        if status != "administrator":
-            send(OWNER_ID, f"Avval botni {name} kanaliga admin qiling.")
-        elif name not in config["channels"]:
-            config["channels"].append(name)
+        error = add_channel(name)
+        if error:
+            send(OWNER_ID, error)
+        else:
             save_config()
     panel()
 
@@ -320,7 +435,14 @@ def on_message(m):
         return
     try:
         tg("sendChatAction", chat_id=user, action="typing")
-        answer = reply_to(("bot", user), m, f"(Reply in {t['name']}.)")
+        key = ("bot", user)
+        answer = reply_to(key, m, f"(Reply in {t['name']}. If the message praises or thanks you, "
+                                  "start with [+]. If it insults you, start with [-].)")
+        mood = answer[:3]
+        if mood in ("[+]", "[-]"):
+            answer = answer[3:].strip()
+            history[key][-1]["parts"][0]["text"] = answer
+            react(user, m["message_id"], "❤" if mood == "[+]" else "👎")
     except Exception as e:
         print("xato:", type(e).__name__, e)
         answer = ""
@@ -352,10 +474,30 @@ def on_callback(q):
 
 
 class Health(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200)
+    def reply(self, code, body, kind="text/plain"):
+        self.send_response(code)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
         self.end_headers()
-        self.wfile.write(b"ok")
+        self.wfile.write(body.encode())
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/app":
+            self.reply(200, APP_HTML, "text/html")
+        else:
+            self.reply(200, "ok")
+
+    def do_POST(self):
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if self.path != "/api" or not 0 < size <= 20000:
+                return self.reply(400, "bad request")
+            req = json.loads(self.rfile.read(size))
+            if not is_owner(req.get("init", "")):
+                return self.reply(403, "forbidden")
+            self.reply(200, json.dumps(app_action(req)), "application/json")
+        except Exception as e:
+            print("app:", type(e).__name__, e)
+            self.reply(500, "error")
 
     def do_HEAD(self):
         self.send_response(200)
