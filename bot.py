@@ -144,7 +144,7 @@ def ask_ai(messages, system=None):
     return "".join(p.get("text", "") for p in parts).strip()
 
 
-def reply_to(key, m, hint="", lang="uz"):
+def reply_to(key, m, hint="", lang="uz", system=None):
     """Matn yoki ovozli xabarga javob matnini qaytaradi."""
     if "voice" in m:
         audio = base64.b64encode(download(m["voice"]["file_id"])).decode()
@@ -156,7 +156,7 @@ def reply_to(key, m, hint="", lang="uz"):
     if hint:
         parts.append({"text": hint})
     old = history.get(key, [])
-    answer = ask_ai(old + [{"role": "user", "parts": parts}])
+    answer = ask_ai(old + [{"role": "user", "parts": parts}], system)
     if answer:
         history[key] = (old + [{"role": "user", "parts": [{"text": note}]},
                                {"role": "model", "parts": [{"text": answer}]}])[-12:]
@@ -178,17 +178,20 @@ def connection(cid):
 def on_business_message(m):
     cid, chat = m["business_connection_id"], m["chat"]["id"]
     conn = connection(cid)
-    if conn["user"]["id"] != OWNER_ID or not conn["is_enabled"]:
+    if not conn["is_enabled"]:
         return
+    boss = conn["user"]["id"]  # botni o'z profiliga ulagan odam
+    boss_name = conn["user"].get("first_name", "")[:40]
+    key = ("biz", boss, chat)
     if m.get("sender_business_bot"):
         return
-    if m.get("from", {}).get("id") == OWNER_ID:
-        paused[chat] = time.time() + PAUSE
+    if m.get("from", {}).get("id") == boss:
+        paused[key] = time.time() + PAUSE
         return
     rights = conn.get("rights") or {}
     if not (config["on"] and usable(m) and rights.get("can_reply")):
         return
-    if time.time() < paused.get(chat, 0):
+    if time.time() < paused.get(key, 0):
         return
     try:
         if rights.get("can_read_messages"):
@@ -198,21 +201,32 @@ def on_business_message(m):
     except Exception as e:
         print("status:", type(e).__name__, e)
     try:
+        who = json.dumps(boss_name, ensure_ascii=False)
+        system = (SYSTEM if boss == OWNER_ID else SYSTEM.split("Ega haqida faqat")[0])
+        system += f"\nSen {who} ismli odamning AI yordamchisisan. Kimligingni so'rashsa, shuni ayt."
+        if boss == OWNER_ID:
+            system += "\nBotlar va loyihalar:\n" + config["info"]
         hint = ""
-        if chat not in greeted:
+        if key not in greeted:
             name = m.get("from", {}).get("first_name", "")[:40]
             hint = (f"(This is your first reply. Greet the person by their name {json.dumps(name, ensure_ascii=False)}, "
-                    "say you are an AI assistant and ask how you can help, in their language.)")
-        answer = reply_to(("biz", chat), m, hint)
+                    f"say you are the AI assistant of {who} and ask how you can help, in their language.)")
+        answer = reply_to(key, m, hint, system=system)
     except Exception as e:
         print("xato:", type(e).__name__, e)
-        send(OWNER_ID, f"⚠️ AI javob bera olmadi: {type(e).__name__} {e}")
+        if boss == OWNER_ID:
+            send(OWNER_ID, f"⚠️ AI javob bera olmadi: {type(e).__name__} {e}")
         return
-    if chat not in greeted:
-        answer = "🤖 AI yordamchi:\n" + answer
-    tg("sendMessage", business_connection_id=cid, chat_id=chat, text=answer[:4000],
+    if key not in greeted:
+        answer = f"🤖 {boss_name}ning AI yordamchisi:\n" + answer
+    footer = ""
+    if boss != OWNER_ID and key not in greeted:  # faqat birinchi javobda
+        footer = "\n\n— Bu yordamchini ARCO yasagan. Siz ham shunday bot xohlaysizmi?"
+        if config["support"]:
+            footer += f" {config['support']} ga yozing."
+    tg("sendMessage", business_connection_id=cid, chat_id=chat, text=answer[:4000 - len(footer)] + footer,
        reply_parameters={"message_id": m["message_id"]})
-    greeted.add(chat)
+    greeted.add(key)
 
 
 # ---- o'chirilgan va tahrirlangan xabarlar (faqat egasiga) ----
