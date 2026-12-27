@@ -1,2 +1,10 @@
-# ARCO-AI
-🤖 ARCO AI Yordamchi  Siz band bo'lganingizda shaxsiy chatlaringizga javob beradi.  ⚡ Tez javob 👀 Xabarni o'qilgan deb belgilaydi ✍️ "Yozmoqda..." ko'rsatadi 🌐 Suhbatdosh tilida yozadi ⏸ O'zingiz yozsangiz, 10 daqiqa jim turadi  Hozircha faqat matnli xabarlarga javob beradi.
+# AI avtojavobchi bot
+Render (Web Service): Build `pip install -r requirements.txt`, Start `python bot.py`
+
+Environment:
+- BOT_TOKEN
+- GEMINI_API_KEY
+- OWNER_ID
+- OWNER_INFO
+
+Tokenlarni GitHub'ga yozmang.
