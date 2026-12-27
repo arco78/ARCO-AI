@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import re
 import threading
 import time
 import urllib.request
@@ -12,6 +13,7 @@ GEMINI_KEY = os.environ["GEMINI_API_KEY"]
 OWNER_ID = int(os.environ["OWNER_ID"])
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 INFO = os.environ.get("OWNER_INFO", "Ega haqida ma'lumot berilmagan.")
+OWNER_USERNAME = "@ra1kxim"  # bot egasini tilga olganda yoziladi
 PAUSE = 600      # egasi o'zi yozsa, bot shu chatda 10 daqiqa jim
 MAX_VOICE = 120  # ovozli xabar uzunligi (soniya)
 MARK = "⚙️SOZLAMA "
@@ -103,6 +105,19 @@ def send(chat, text, rows=None, **extra):
     return tg("sendMessage", chat_id=chat, text=text[:4000], **extra)
 
 
+NAME = re.compile(r"(?<![\w@./])(?:ARCO|𝔸ℝℂ𝕆)(?: \([^()\n]{1,4}\))?"
+                  r"(?!\s*(?:coin|ai)\b)(?=(?:ning|ni|ga|dan)?(?!\w))", re.IGNORECASE)
+
+
+def links(text):
+    """ARCO so'zini egasining lichkasiga olib boradigan ko'k havola qiladi."""
+    def size(t):  # Telegram uzunlikni UTF-16 birligida sanaydi
+        return len(t.encode("utf-16-le")) // 2
+    url = "https://t.me/" + OWNER_USERNAME.lstrip("@")
+    return [{"type": "text_link", "url": url, "offset": size(text[:x.start()]),
+             "length": size(x.group())} for x in NAME.finditer(text)]
+
+
 def react(chat, message_id, emoji):
     try:
         tg("setMessageReaction", chat_id=chat, message_id=message_id,
@@ -134,14 +149,19 @@ def save_config():
 # ---- AI ----
 def ask_ai(messages, system=None):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-    data = {"system_instruction": {"parts": [{"text": system or SYSTEM + "\nBotlar va loyihalar:\n" + config["info"]}]}, "contents": messages}
+    prompt = system or SYSTEM + "\nBotlar va loyihalar:\n" + config["info"]
+    if system != JUDGE:
+        prompt += (f"\nARCO - shu botni yasagan odam, uning username'i {OWNER_USERNAME}. "
+                   "ARCO yoki bot egasi/yasovchisini tilga olsang yoki u bilan bog'lanishni "
+                   "tavsiya qilsang, albatta shu username'ni yoz.")
+    data = {"system_instruction": {"parts": [{"text": prompt}]}, "contents": messages}
     res = post(url, data, {"x-goog-api-key": GEMINI_KEY})
     try:
         parts = res["candidates"][0]["content"]["parts"]
     except (KeyError, IndexError):  # Gemini xabarni blokladi yoki bo'sh qaytardi
         print("AI bo'sh javob:", res.get("promptFeedback") or res.get("candidates"))
         return ""
-    return "".join(p.get("text", "") for p in parts).strip()
+    return "".join(p.get("text", "") for p in parts).replace("**", "").strip()
 
 
 def reply_to(key, m, hint="", lang="uz", system=None):
@@ -222,26 +242,35 @@ def on_business_message(m):
     footer = ""
     if boss != OWNER_ID and key not in greeted:  # faqat birinchi javobda
         footer = "\n\n— Bu yordamchini ARCO yasagan. Siz ham shunday bot xohlaysizmi?"
-        if config["support"]:
-            footer += f" {config['support']} ga yozing."
-    tg("sendMessage", business_connection_id=cid, chat_id=chat, text=answer[:4000 - len(footer)] + footer,
+        footer += f" {OWNER_USERNAME} ga yozing."
+    tg("sendMessage", business_connection_id=cid, chat_id=chat, text=(out := answer[:4000 - len(footer)] + footer),
+       entities=links(out), link_preview_options={"is_disabled": True},
        reply_parameters={"message_id": m["message_id"]})
     greeted.add(key)
 
 
 # ---- o'chirilgan va tahrirlangan xabarlar (faqat egasiga) ----
-seen = {}  # (chat_id, message_id) -> (ism, matn)
+seen = {}  # (chat_id, message_id) -> (ism, matn, tur, file_id)
+MEDIA = {"voice": "sendVoice", "video_note": "sendVideoNote", "photo": "sendPhoto",
+         "video": "sendVideo", "animation": "sendAnimation", "document": "sendDocument",
+         "audio": "sendAudio", "sticker": "sendSticker"}
 
 
 def remember(m):
-    text = m.get("text") or m.get("caption")
-    who = m.get("from", {})
-    if not text or who.get("id") == OWNER_ID:
+    text = m.get("text") or m.get("caption") or ""
+    kind = next((k for k in MEDIA if k in m), None)
+    if m.get("sender_business_bot") or not (text or kind):
         return
     conn = connection(m["business_connection_id"])
     if conn["user"]["id"] != OWNER_ID:
         return
-    seen[(m["chat"]["id"], m["message_id"])] = (who.get("first_name", "?"), text)
+    who = m.get("from", {})
+    name = "Siz" if who.get("id") == OWNER_ID else who.get("first_name", "?")
+    file_id = None
+    if kind:
+        media = m[kind][-1] if kind == "photo" else m[kind]
+        file_id = media["file_id"]
+    seen[(m["chat"]["id"], m["message_id"])] = (name, text, kind, file_id)
     while len(seen) > 3000:
         seen.pop(next(iter(seen)))
 
@@ -257,10 +286,30 @@ def on_edited(m):
 def on_deleted(d):
     if connection(d["business_connection_id"])["user"]["id"] != OWNER_ID:
         return
-    for mid in d["message_ids"]:
+    lines = []
+
+    def flush():
+        if lines:
+            send(OWNER_ID, "🗑 O'chirilgan xabarlar:\n\n" + "\n".join(lines))
+            lines.clear()
+
+    for mid in sorted(d["message_ids"]):
         old = seen.pop((d["chat"]["id"], mid), None)
-        if old:
-            send(OWNER_ID, f"🗑 {old[0]} xabarni o'chirdi:\n\n{old[1]}")
+        if not old:
+            continue
+        name, text, kind, file_id = old
+        try:
+            if kind:
+                flush()
+                send(OWNER_ID, f"🗑 {name} o'chirgan fayl:" + (f"\n{text[:1500]}" if text else ""))
+                tg(MEDIA[kind], chat_id=OWNER_ID, **{kind: file_id})
+            else:
+                if sum(map(len, lines)) + len(text) > 3500:
+                    flush()
+                lines.append(f"{name}: {text[:3500]}")
+        except Exception as e:
+            print("o'chirilgan:", type(e).__name__, e)
+    flush()
 
 
 # ---- botning o'z chati ----
@@ -434,7 +483,7 @@ def on_message(m):
         return
     t = T[langs[user]]
     if text in QUESTIONS:
-        m = {**m, "text": QUESTIONS[text]}
+    m = {**m, "text": QUESTIONS[text]}
     if not usable(m):
         send(user, t["long"])
         return
@@ -451,7 +500,8 @@ def on_message(m):
     except Exception as e:
         print("xato:", type(e).__name__, e)
         answer = ""
-    send(user, answer or t["fail"])
+    out = (answer or t["fail"])[:4000]
+    send(user, out, entities=links(out), link_preview_options={"is_disabled": True})
 
 
 def on_callback(q):
