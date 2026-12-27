@@ -46,16 +46,16 @@ GATE = ("Avval kanalga obuna bo'ling.\nСначала подпишитесь н�
 
 # /info buyrug'i bilan Telegramdan o'zgartiriladi
 BOTS = (
-    "Arko Coin: Telegramda yangi ishga tushgan coin. Android ilovasi bor.\n"
+    "Arco Coin: Telegramda yangi ishga tushgan coin. Android ilovasi bor.\n"
     "ARCO AI Yordamchi: egasi o'zi yasagan AI avtojavobchi bot."
 )
-COMMANDS = [("start", "Botni boshlash"), ("arkocoin", "Arko Coin haqida"),
+COMMANDS = [("start", "Botni boshlash"), ("arcocoin", "Arco Coin haqida"),
             ("botlar", "Egasining botlari"), ("lang", "Tilni o'zgartirish"),
             ("help", "Yordam")]
 OWNER_COMMANDS = [("panel", "Boshqaruv paneli"), ("info", "Botlar ma'lumotini yozish"),
                   ("on", "Avtojavobni yoqish"), ("off", "Avtojavobni o'chirish"),
                   ("avatar", "Avatar o'rnatish")]
-QUESTIONS = {"/arkocoin": "Arko Coin haqida ma'lumot ber.",
+QUESTIONS = {"/arcocoin": "Arco Coin haqida ma'lumot ber.",
              "/botlar": "Egang yasagan botlar haqida ma'lumot ber."}
 config = {"on": True, "channels": [], "support": "", "info": BOTS}
 connections, history, paused, langs, waiting = {}, {}, {}, {}, {}
