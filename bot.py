@@ -3,6 +3,7 @@ import base64
 import json
 import os
 import re
+import datetime
 import threading
 import time
 import urllib.request
@@ -56,16 +57,35 @@ BOTS = (
     "ARCO AI Yordamchi: egasi o'zi yasagan AI avtojavobchi bot."
 )
 COMMANDS = [("start", "Botni boshlash"), ("arcocoin", "Arco Coin haqida"),
-            ("botlar", "Egasining botlari"), ("lang", "Tilni o'zgartirish"),
-            ("help", "Yordam")]
+            ("botlar", "Egasining botlari"), ("sotib_olish", "ARCO ai nusxasini sotib olish"),
+            ("lang", "Tilni o'zgartirish"), ("help", "Yordam")]
 OWNER_COMMANDS = [("panel", "Boshqaruv paneli"), ("info", "Botlar ma'lumotini yozish"),
                   ("on", "Avtojavobni yoqish"), ("off", "Avtojavobni o'chirish"),
-                  ("avatar", "Avatar o'rnatish")]
+                  ("hisobot", "Kunlik hisobot"), ("avatar", "Avatar o'rnatish")]
 QUESTIONS = {"/arcocoin": "Arco Coin haqida ma'lumot ber.",
              "/botlar": "Egang yasagan botlar haqida ma'lumot ber."}
 config = {"on": True, "channels": [], "support": "", "info": BOTS}
 connections, history, paused, langs, waiting, contacts = {}, {}, {}, {}, {}, set()
 greeted = set()
+stats = {"day": None, "replies": 0}  # /hisobot uchun kunlik hisoblagich
+
+
+def bump_reply():
+    today = datetime.date.today().isoformat()
+    if stats["day"] != today:
+        stats["day"] = today
+        stats["replies"] = 0
+    stats["replies"] += 1
+_local = threading.local()  # nusxa botlar o'z tokeni bilan shu orqali ishlaydi
+clone_bots = {}  # token -> xaridor id
+orders = {}      # xaridor id -> "screenshot" | "approval"
+PRICE = "15 000 so'm"
+CARD = "5614 6835 8355 8325"
+TOKEN_RE = re.compile(r"^\d{6,10}:[A-Za-z0-9_-]{30,40}$")
+CLONE_SYSTEM = (
+    "Sen AI yordamchisan. Qisqa va xushmuomala javob ber. Suhbatdosh qaysi tilda yozsa "
+    "yoki gapirsa, shu tilda javob ber. Qo'pol gapirsa ham xotirjam va muloyim javob ber."
+)
 
 
 def post(url, data, headers=None):
@@ -77,7 +97,8 @@ def post(url, data, headers=None):
 
 
 def tg(method, **data):
-    return post(f"https://api.telegram.org/bot{BOT_TOKEN}/{method}", data)["result"]
+    token = getattr(_local, "token", None) or BOT_TOKEN
+    return post(f"https://api.telegram.org/bot{token}/{method}", data)["result"]
 
 
 def set_avatar(path="arco-ai-avatar.mp4"):
@@ -98,7 +119,8 @@ def set_avatar(path="arco-ai-avatar.mp4"):
 
 def download(file_id):
     path = tg("getFile", file_id=file_id)["file_path"]
-    url = f"https://api.telegram.org/file/bot{BOT_TOKEN}/{path}"
+    token = getattr(_local, "token", None) or BOT_TOKEN
+    url = f"https://api.telegram.org/file/bot{token}/{path}"
     with urllib.request.urlopen(url, timeout=60) as r:
         return r.read()
 
@@ -255,6 +277,8 @@ def on_business_message(m):
     if boss != OWNER_ID and key not in greeted:  # faqat birinchi javobda
         footer = "\n\n— Bu yordamchini ARCO yasagan. Siz ham shunday bot xohlaysizmi?"
         footer += f" {OWNER_USERNAME} ga yozing."
+    if boss == OWNER_ID:
+        bump_reply()
     tg("sendMessage", business_connection_id=cid, chat_id=chat, text=(out := answer[:4000 - len(footer)] + footer),
        entities=links(out), link_preview_options={"is_disabled": True},
        reply_parameters={"message_id": m["message_id"]})
@@ -476,6 +500,41 @@ def on_message(m):
     if m["chat"].get("type") != "private":
         return
     user, text = m["from"]["id"], m.get("text", "")
+    if "photo" in m and orders.get(user) == "screenshot":
+        orders[user] = "approval"
+        tg("sendPhoto", chat_id=OWNER_ID, photo=m["photo"][-1]["file_id"],
+           caption=f"💳 To'lov cheki: {m['from'].get('first_name', '?')} (id {user})",
+           reply_markup={"inline_keyboard": [[button("✅ Tasdiqlash", f"ok_order:{user}"),
+                                              button("❌ Rad etish", f"no_order:{user}")]]})
+        send(user, "✅ Chek qabul qilindi, tasdiqlash kutilmoqda.")
+        return
+    if text == "/sotib_olish":
+        return sell(user)
+    if waiting.get(user) == "clone_token" and text:
+        waiting.pop(user, None)
+        token = text.strip()
+        if not TOKEN_RE.match(token):
+            waiting[user] = "clone_token"
+            send(user, "Noto'g'ri token. @BotFather dan olgan tokenni o'zgartirmasdan yuboring.")
+            return
+        try:
+            _local.token = token
+            info = tg("getMe")
+        except Exception:
+            waiting[user] = "clone_token"
+            send(user, "Token ishlamadi. Tekshirib qaytadan yuboring.")
+            return
+        finally:
+            _local.token = None
+        if token in clone_bots:
+            send(user, "Bu bot allaqachon ulangan.")
+            return
+        clone_bots[token] = user
+        save_clones()
+        start_clone(token, user)
+        send(user, f"🎉 Tayyor! @{info['username']} endi ishlayapti. Unga /start yozib sinab ko'ring.")
+        send(OWNER_ID, f"🆕 Yangi nusxa sotildi: {user} -> @{info['username']}")
+        return
     if user == OWNER_ID:
         if text.startswith("/"):
             waiting.pop(user, None)
@@ -494,6 +553,13 @@ def on_message(m):
             return
         if text == "/panel":
             return panel()
+        if text == "/hisobot":
+            today = datetime.date.today().isoformat()
+            replies = stats["replies"] if stats["day"] == today else 0
+            now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+            send(user, f"📊 Hisobot ({now})\n\nBugun javob berilgan xabarlar: {replies}\n"
+                       f"Sotilgan nusxalar (jami): {len(clone_bots)}")
+            return
         if text in ("/on", "/off"):
             config["on"] = text == "/on"
             save_config()
@@ -529,8 +595,92 @@ def on_message(m):
     except Exception as e:
         print("xato:", type(e).__name__, e)
         answer = ""
+    bump_reply()
     out = contact((answer or t["fail"])[:4000])
     send(user, out, entities=links(out), link_preview_options={"is_disabled": True})
+
+
+# ---- nusxa botlar sotuvi ----
+def sell(user):
+    orders[user] = "screenshot"
+    send(user, f"🤖 ARCO ai nusxasi — {PRICE}\n\n💳 Karta: {CARD}\n\n"
+               "To'lovdan so'ng chekning skrinshotini shu yerga yuboring.")
+
+
+def clone_private(m, owner_id):
+    if m["chat"].get("type") != "private":
+        return
+    user = m["from"]["id"]
+    text = m.get("text", "")
+    if text == "/start":
+        send(user, f"Salom, {m['from'].get('first_name', '')}! 🤖 Men AI yordamchiman. "
+                   "Sizga qanday yordam bera olaman?")
+        return
+    if not usable(m):
+        return
+    key = ("clone", owner_id, user)
+    first = key not in greeted
+    try:
+        tg("sendChatAction", chat_id=user, action="typing")
+        answer = reply_to(key, m, "(Birinchi javobda qisqa salomlash.)" if first else "",
+                          system=CLONE_SYSTEM)
+    except Exception as e:
+        print("nusxa xato:", type(e).__name__, e)
+        answer = "Hozir javob bera olmadim."
+    greeted.add(key)
+    footer = (f"\n\n— Bu yordamchini ARCO yasagan. Siz ham shunday bot xohlaysizmi? "
+              f"{OWNER_USERNAME} ga yozing.") if first else ""
+    out = contact((answer or "Hozir javob bera olmadim.")[:4000 - len(footer)]) + footer
+    send(user, out, entities=links(out), link_preview_options={"is_disabled": True})
+
+
+def run_clone(token, owner_id):
+    _local.token = token
+    offset = 0
+    while True:
+        try:
+            updates = tg("getUpdates", offset=offset, timeout=50, allowed_updates=[
+                "message", "business_connection", "business_message", "edited_business_message"])
+        except Exception as e:
+            print(f"nusxa {owner_id}:", type(e).__name__, e)
+            time.sleep(5)
+            continue
+        for u in updates:
+            offset = u["update_id"] + 1
+            try:
+                if "business_connection" in u:
+                    connections[u["business_connection"]["id"]] = u["business_connection"]
+                elif "business_message" in u:
+                    on_business_message(u["business_message"])
+                elif "edited_business_message" in u:
+                    on_edited(u["edited_business_message"])
+                elif "message" in u:
+                    clone_private(u["message"], owner_id)
+            except Exception as e:
+                print(f"nusxa xato {owner_id}:", type(e).__name__, e)
+
+
+def start_clone(token, owner_id):
+    threading.Thread(target=run_clone, args=(token, owner_id), daemon=True).start()
+
+
+def load_clones():
+    try:
+        with open("clones.json") as f:
+            data = json.load(f)
+    except Exception:
+        data = {}
+    for token, owner_id in data.items():
+        clone_bots[token] = owner_id
+        start_clone(token, owner_id)
+
+
+def save_clones():
+    try:
+        with open("clones.json", "w") as f:
+            json.dump(clone_bots, f)
+    except Exception as e:
+        print("nusxalar saqlanmadi:", type(e).__name__, e)
 
 
 def on_callback(q):
@@ -544,6 +694,19 @@ def on_callback(q):
         if passed(user):
             welcome(user, q["from"].get("first_name", ""))
     elif user == OWNER_ID:
+        if data.startswith("ok_order:"):
+            buyer = int(data.split(":")[1])
+            orders[buyer] = "token"
+            waiting[buyer] = "clone_token"
+            send(buyer, "✅ To'lov tasdiqlandi!\n\nEndi @BotFather orqali /newbot bilan o'z "
+                       "botingizni yarating va uning tokenini shu yerga yuboring.")
+            send(user, "Xaridordan token so'raldi.")
+            return
+        if data.startswith("no_order:"):
+            buyer = int(data.split(":")[1])
+            orders.pop(buyer, None)
+            send(buyer, f"❌ To'lov tasdiqlanmadi. Savol bo'lsa, {OWNER_USERNAME} ga yozing.")
+            return
         if data.startswith("unban:"):
             _, chat, uid = data.split(":")
             tg("unbanChatMember", chat_id=int(chat), user_id=int(uid), only_if_banned=True)
@@ -611,6 +774,7 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     load_config()
     set_commands()
+    load_clones()
     offset = 0
     while True:
         try:
