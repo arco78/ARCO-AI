@@ -159,6 +159,7 @@ stats = {"day": None, "replies": 0}
 _local = threading.local()
 clone_bots = {}
 orders = {}
+pending_topups = {}  # user_id -> summa (so'm)
 PRICE = "15 000 so'm"
 CARD = os.environ.get("PAYMENT_CARD", "5614 6835 8355 8325")
 TOKEN_RE = re.compile(r"^\d{6,10}:[A-Za-z0-9_-]{30,40}$")
@@ -801,13 +802,56 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
             orders[user] = "topup_screenshot"
         return True
     if action == "topup_request":
-        amount = payload.get("amount", 0)
+        try:
+            amount = max(1000, int(payload.get("amount", 0)))
+        except (TypeError, ValueError):
+            amount = 5000
+        method = str(payload.get("method", "Karta"))[:20]
         orders[user] = "topup_screenshot"
+        pending_topups[user] = amount
         send(
             user,
-            f"💰 To'lov so'rovi: {int(amount):,} so'm\n"
+            f"💰 To'lov so'rovi ({method}): {amount:,} so'm\n"
             f"💳 Karta: {CARD}\n\nChek skrinshotini shu yerga yuboring.".replace(",", " "),
         )
+        send(
+            OWNER_ID,
+            f"💳 Yangi to'lov so'rovi: {first_name} (ID {user}) — {amount:,} so'm ({method})".replace(",", " "),
+        )
+        return True
+    if user == OWNER_ID and action == "admin_add_balance":
+        try:
+            uid = int(payload.get("user_id", user))
+            delta = int(payload.get("amount", 0))
+        except (TypeError, ValueError):
+            return True
+        target = get_soat_profile(uid)
+        target["balance"] = max(0, int(target.get("balance", 0)) + delta)
+        save_soat()
+        send(OWNER_ID, f"✅ Admin: ID {uid} balansi {target['balance']:,} so'm.".replace(",", " "))
+        return True
+    if user == OWNER_ID and action == "admin_set_user":
+        try:
+            uid = int(payload.get("user_id", 0))
+            delta = int(payload.get("amount", 0))
+        except (TypeError, ValueError):
+            return True
+        tid = str(payload.get("tariff", "")).lower()
+        if uid > 0:
+            target = get_soat_profile(uid)
+            target["balance"] = max(0, int(target.get("balance", 0)) + delta)
+            if tid in TARIFF_INFO:
+                target["tariff"] = tid
+            save_soat()
+            send(
+                OWNER_ID,
+                f"✅ Admin yangiladi: ID {uid}\nBalans: {target['balance']:,} so'm\nTarif: {target['tariff']}".replace(",", " "),
+            )
+            if uid != OWNER_ID:
+                try:
+                    send(uid, f"🎉 Admin hisobingizni yangiladi!\nBalans: {target['balance']:,} so'm\nTarif: {target['tariff']}".replace(",", " "))
+                except Exception:
+                    pass
         return True
     return False
 
@@ -949,6 +993,52 @@ def on_message(m):
                 f"Soatchi AI foydalanuvchilari: {len(soat_users)}\n"
                 f"Sotilgan nusxalar: {len(clone_bots)}",
             )
+            return
+        if text.startswith("/addbal"):
+            parts = text.split()
+            if len(parts) != 3 or not parts[1].isdigit():
+                send(user, "Foydalanish: /addbal <user_id> <summa>\nMasalan: /addbal 6546431946 50000")
+                return
+            try:
+                uid, delta = int(parts[1]), int(parts[2])
+            except ValueError:
+                send(user, "Summa raqam bo'lishi kerak.")
+                return
+            target = get_soat_profile(uid)
+            target["balance"] = max(0, int(target.get("balance", 0)) + delta)
+            save_soat()
+            send(user, f"✅ ID {uid} yangi balansi: {target['balance']:,} so'm.".replace(",", " "))
+            if uid != OWNER_ID:
+                try:
+                    send(uid, f"💰 Balansingiz to'ldirildi! Yangi balans: {target['balance']:,} so'm.".replace(",", " "))
+                except Exception:
+                    pass
+            return
+        if text.startswith("/settarif"):
+            parts = text.split()
+            if len(parts) != 3 or not parts[1].isdigit() or parts[2].lower() not in TARIFF_INFO:
+                send(user, "Foydalanish: /settarif <user_id> <free|standard|plus|premium>")
+                return
+            uid, tid = int(parts[1]), parts[2].lower()
+            target = get_soat_profile(uid)
+            target["tariff"] = tid
+            save_soat()
+            send(user, f"✅ ID {uid} tarifi: {TARIFF_INFO[tid][0]}.")
+            if uid != OWNER_ID:
+                try:
+                    send(uid, f"🎉 Tarifingiz yangilandi: {TARIFF_INFO[tid][0]}!")
+                except Exception:
+                    pass
+            return
+        if text == "/users":
+            if not soat_users:
+                send(user, "Hozircha foydalanuvchilar yo'q.")
+                return
+            lines = [
+                f"• {u.get('id')} ({u.get('name', '?')}) — {u.get('balance', 0):,} so'm · {u.get('tariff', 'free')}"
+                for u in list(soat_users.values())[:30]
+            ]
+            send(user, f"👥 Foydalanuvchilar ({len(soat_users)}):\n\n" + "\n".join(lines).replace(",", " "))
             return
         if text in ("/on", "/off"):
             config["on"] = text == "/on"
@@ -1118,8 +1208,16 @@ def on_callback(q):
             kind = parts[2] if len(parts) > 2 else "screenshot"
             if kind == "topup_screenshot":
                 orders.pop(buyer, None)
-                send(buyer, "✅ To'lov chekingiz tasdiqlandi! Balans yangilanadi.")
-                send(user, f"Hisob cheki tasdiqlandi (id {buyer}).")
+                amount = int(pending_topups.pop(buyer, 0))
+                if amount > 0:
+                    target = get_soat_profile(buyer)
+                    target["balance"] = int(target.get("balance", 0)) + amount
+                    save_soat()
+                    send(buyer, f"✅ To'lovingiz tasdiqlandi! +{amount:,} so'm.\nYangi balans: {target['balance']:,} so'm.".replace(",", " "))
+                    send(user, f"✅ Chek tasdiqlandi: ID {buyer} ga +{amount:,} so'm qo'shildi.".replace(",", " "))
+                else:
+                    send(buyer, "✅ To'lov chekingiz tasdiqlandi! Balansingiz tez orada yangilanadi.")
+                    send(user, f"Chek tasdiqlandi (ID {buyer}). Summani /addbal {buyer} <summa> bilan qo'shing.")
             else:
                 orders[buyer] = "token"
                 waiting[buyer] = "clone_token"

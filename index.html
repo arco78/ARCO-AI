@@ -196,7 +196,7 @@
 </head>
 <body>
   <header class="header">
-    <div class="brand">ARCO AI</div>
+    <div class="brand">ARCO <sup style="font-size:11px;font-weight:600;vertical-align:super;line-height:0;">ai</sup></div>
     <nav class="desktop-nav" aria-label="Asosiy menyu">
       <button data-tab="soat" class="active">Soatchi AI</button>
       <button data-tab="nick">Nik yaratish</button>
@@ -214,8 +214,8 @@
     <section id="tab-soat">
       <div class="card">
         <div class="news-kicker">Arco News <span>· Yangilik</span></div>
-        <h2 class="news-title">Yangi bo'timiz</h2>
-        <p class="news-desc">ARCO AI endi Soatchi AI Mini App, jonli profil soati, nik generator va yangilangan menyu bilan ishlaydi.</p>
+        <h2 class="news-title" id="newsTitle">Yangi bo'timiz</h2>
+        <p class="news-desc" id="newsBody">ARCO AI endi Soatchi AI Mini App, jonli profil soati, nik generator va yangilangan menyu bilan ishlaydi.</p>
       </div>
 
       <div class="grid-2">
@@ -336,6 +336,7 @@
         <button data-sub="topup">To'ldirish</button>
         <button data-sub="referral">Referal</button>
         <button data-sub="faq">FAQ</button>
+        <button data-sub="admin" id="adminTabBtn" class="hidden">Admin</button>
       </div>
       <div id="accBody"></div>
     </section>
@@ -439,7 +440,13 @@
         subTab: "profile",
         frameId: "none",
         topupAmt: 5000,
+        payMethod: "Karta",
         openFaq: 0,
+        card: localStorage.getItem("soatchi_card_v1") || CARD,
+        news: load("soatchi_news_v1", {
+          title: "Yangi bo'timiz",
+          body: "ARCO AI endi Soatchi AI Mini App, jonli profil soati, nik generator va yangilangan menyu bilan ishlaydi."
+        }),
         cfg: load("soatchi_cfg_v1", {
           enabled: false, nickClock: true, bioClock: false, onlineMode: false,
           format24h: true, timezone: "Asia/Tashkent", fontId: "serif_bold",
@@ -454,6 +461,15 @@
           joinedAt: "2026-03-05 18:03"
         })
       };
+
+      const isAdmin = String(state.acc.id) === "6546431946" || String(state.acc.username || "").toLowerCase() === "ra1kxim";
+      if (isAdmin) { document.getElementById("adminTabBtn").classList.remove("hidden"); }
+      function syncNews() {
+        const t = document.getElementById("newsTitle"), b = document.getElementById("newsBody");
+        if (t) t.textContent = state.news.title;
+        if (b) b.textContent = state.news.body;
+      }
+      syncNews();
 
       const som = n => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
       const unlocked = req => RANK[state.acc.tariff] >= RANK[req];
@@ -656,7 +672,7 @@
           const plan = TARIFFS.find(t => t.id === state.acc.tariff) || TARIFFS[0];
           body.innerHTML = '<div class="card">' +
             '<div class="info-row"><span style="color:#a2adb9">ID</span><span class="mono">' + state.acc.id + '</span></div>' +
-            '<div class="info-row"><span style="color:#a2adb9">Username</span><span>@' + state.acc.username + '</span></div>' +
+            '<div class="info-row"><span style="color:#a2adb9">Username</span><span>@' + state.acc.username + (isAdmin ? ' · <span style="color:#e5a93c">Admin</span>' : '') + '</span></div>' +
             '<div class="info-row"><span style="color:#a2adb9">Balans</span><span class="mono" style="color:#e5a93c;font-weight:700">' + som(state.acc.balance) + '</span></div>' +
             '<div class="info-row"><span style="color:#a2adb9">Soat holati</span><span style="color:' + (state.cfg.enabled ? "#34c38f" : "#a2adb9") + '">' + (state.cfg.enabled ? "O'rnatilgan" : "O'rnatilmagan") + '</span></div>' +
             '<div class="info-row"><span style="color:#a2adb9">Tarif</span><span>' + plan.name + ' · ' + (plan.price === 0 ? "0 so'm" : som(plan.price)) + '</span></div>' +
@@ -665,15 +681,27 @@
             '</div>';
         } else if (state.subTab === "topup") {
           body.innerHTML = '<div class="card">' +
+            '<div class="label">To\'lov usuli</div>' +
+            '<div class="sep-row" id="payMethodRow" style="margin-top:4px"></div>' +
             '<div class="label">To\'lov kartasi (Uzcard / Humo)</div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:11px;background:#0c0f14;border:1px solid rgba(255,255,255,0.1);margin-bottom:14px">' +
-            '<span class="mono" style="font-size:17px">' + CARD + '</span>' +
+            '<span class="mono" style="font-size:17px">' + state.card + '</span>' +
             '<button class="btn btn-ghost btn-sm" id="copyCardBtn">Nusxa</button></div>' +
             '<div class="sep-row" id="amtRow"></div>' +
-            '<button class="btn btn-primary" id="reqTopupBtn">Chek yuborish so\'rovi (' + som(state.topupAmt) + ')</button>' +
-            '<p class="news-desc" style="margin-top:12px">Summani kartaga o\'tkazgach, chek skrinshotini botga yuboring.</p>' +
+            '<input class="input mono" id="customAmtInp" type="number" min="1000" step="1000" value="' + state.topupAmt + '" style="margin-bottom:12px" />' +
+            '<button class="btn btn-primary" id="reqTopupBtn">To\'lov chekini yuborish (' + som(state.topupAmt) + ')</button>' +
+            (isAdmin ? '<button class="btn btn-soft" id="adminTopupBtn" style="width:100%;margin-top:10px">Admin: o\'z hisobimga +' + som(state.topupAmt) + ' qo\'shish</button>' : '') +
+            '<p class="news-desc" style="margin-top:12px">Click/Payme merchant kalitlari ulanmaguncha to\'lov kartaga o\'tkazib chek yuborish orqali tasdiqlanadi.</p>' +
             '</div>';
-          document.getElementById("copyCardBtn").onclick = () => copy(CARD.replace(/\s+/g, ""), "Karta");
+          const pmRow = document.getElementById("payMethodRow");
+          ["Karta", "Click", "Payme", "Uzum"].forEach(m => {
+            const b = document.createElement("button");
+            b.className = "sep-btn" + (state.payMethod === m ? " active" : "");
+            b.textContent = m;
+            b.onclick = () => { state.payMethod = m; renderAccount(); };
+            pmRow.appendChild(b);
+          });
+          document.getElementById("copyCardBtn").onclick = () => copy(state.card.replace(/\s+/g, ""), "Karta");
           const ar = document.getElementById("amtRow");
           [2000, 5000, 10000, 15000, 25000].forEach(v => {
             const b = document.createElement("button");
@@ -682,12 +710,23 @@
             b.onclick = () => { state.topupAmt = v; renderAccount(); };
             ar.appendChild(b);
           });
+          document.getElementById("customAmtInp").onchange = e => {
+            state.topupAmt = Math.max(1000, Number(e.target.value) || 1000);
+            renderAccount();
+          };
           document.getElementById("reqTopupBtn").onclick = () => {
             if (tg && tg.initData) {
-              try { tg.sendData(JSON.stringify({ action: "topup_request", amount: state.topupAmt })); toast("So'rov botga yuborildi. Chek rasmini yuboring."); }
-              catch { copy(CARD.replace(/\s+/g, ""), "Karta"); }
-            } else { copy(CARD.replace(/\s+/g, ""), "Karta raqami"); }
+              try { tg.sendData(JSON.stringify({ action: "topup_request", amount: state.topupAmt, method: state.payMethod })); toast(state.payMethod + " so'rovi botga yuborildi. Chek rasmini yuboring."); }
+              catch { copy(state.card.replace(/\s+/g, ""), "Karta"); }
+            } else { copy(state.card.replace(/\s+/g, ""), "Karta raqami"); }
           };
+          if (isAdmin && document.getElementById("adminTopupBtn")) {
+            document.getElementById("adminTopupBtn").onclick = () => {
+              state.acc.balance += state.topupAmt; save("soatchi_acc_v1", state.acc);
+              if (tg && tg.initData) { try { tg.sendData(JSON.stringify({ action: "admin_add_balance", user_id: Number(state.acc.id), amount: state.topupAmt })); } catch {} }
+              toast("Admin: +" + som(state.topupAmt) + " qo'shildi!"); renderControls(); renderAccount();
+            };
+          }
         } else if (state.subTab === "referral") {
           const link = "https://t.me/" + BOT_USER + "?start=ref_" + state.acc.id;
           body.innerHTML = '<div class="card">' +
@@ -696,6 +735,66 @@
             '<div class="input mono" style="display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:10px">' + link + '</div>' +
             '<button class="btn btn-primary" id="copyRefBtn">Havoladan nusxa olish</button></div>';
           document.getElementById("copyRefBtn").onclick = () => copy(link, "Referal havola");
+        } else if (state.subTab === "admin" && isAdmin) {
+          body.innerHTML = '<div class="card">' +
+            '<div class="news-title" style="font-size:18px">Admin boshqaruvi</div>' +
+            '<p class="news-desc" style="margin-bottom:12px">Ega: @' + state.acc.username + ' · ID ' + state.acc.id + '</p>' +
+            '<div class="label">O\'z balansingizga qo\'shish</div>' +
+            '<div class="sep-row" id="admAddRow"></div>' +
+            '<div style="display:flex;gap:8px;margin-bottom:14px">' +
+            '<input class="input mono" id="admBalInp" type="number" value="' + state.acc.balance + '" />' +
+            '<button class="btn btn-primary" id="admBalSet" style="width:auto;padding:0 18px">O\'rnatish</button></div>' +
+            '<div class="label">Tarifni bepul yoqish</div>' +
+            '<div class="sep-row" id="admTarifRow"></div>' +
+            '</div>' +
+            '<div class="card">' +
+            '<div class="news-title" style="font-size:16px;margin-bottom:10px">Foydalanuvchiga balans / tarif berish</div>' +
+            '<input class="input mono" id="admUid" placeholder="Telegram User ID" style="margin-bottom:8px" />' +
+            '<input class="input mono" id="admUamt" type="number" value="10000" placeholder="Summa" style="margin-bottom:8px" />' +
+            '<select class="input" id="admUtarif" style="margin-bottom:10px"><option value="free">Free</option><option value="standard">Standard</option><option value="plus">Plus</option><option value="premium" selected>Premium</option></select>' +
+            '<button class="btn btn-primary" id="admSendUser">Berish / Botga yuborish</button>' +
+            '</div>' +
+            '<div class="card">' +
+            '<div class="news-title" style="font-size:16px;margin-bottom:10px">Arco News va karta</div>' +
+            '<input class="input" id="admNewsT" value="' + state.news.title.replace(/"/g, "&quot;") + '" placeholder="Sarlavha" style="margin-bottom:8px" />' +
+            '<input class="input" id="admNewsB" value="' + state.news.body.replace(/"/g, "&quot;") + '" placeholder="Matn" style="margin-bottom:8px" />' +
+            '<input class="input mono" id="admCard" value="' + state.card.replace(/"/g, "&quot;") + '" placeholder="Karta raqami" style="margin-bottom:10px" />' +
+            '<button class="btn btn-primary" id="admSaveMeta">Saqlash</button>' +
+            '</div>';
+          const addRow = document.getElementById("admAddRow");
+          [5000, 10000, 50000, 100000].forEach(v => {
+            const b = document.createElement("button");
+            b.className = "sep-btn mono"; b.textContent = "+" + som(v);
+            b.onclick = () => { state.acc.balance += v; save("soatchi_acc_v1", state.acc); renderControls(); renderAccount(); toast("+" + som(v) + " qo'shildi."); };
+            addRow.appendChild(b);
+          });
+          document.getElementById("admBalSet").onclick = () => {
+            state.acc.balance = Math.max(0, Number(document.getElementById("admBalInp").value) || 0);
+            save("soatchi_acc_v1", state.acc); renderControls(); renderAccount(); toast("Balans saqlandi.");
+          };
+          const tr = document.getElementById("admTarifRow");
+          TARIFFS.forEach(t => {
+            const b = document.createElement("button");
+            b.className = "sep-btn" + (state.acc.tariff === t.id ? " active" : ""); b.textContent = t.name;
+            b.onclick = () => { state.acc.tariff = t.id; save("soatchi_acc_v1", state.acc); renderControls(); renderAccount(); updateClock(); toast("Admin: " + t.name + " yoqildi."); };
+            tr.appendChild(b);
+          });
+          document.getElementById("admSendUser").onclick = () => {
+            const uid = document.getElementById("admUid").value.trim();
+            const amt = Number(document.getElementById("admUamt").value) || 0;
+            const tf = document.getElementById("admUtarif").value;
+            if (!/^\d{5,15}$/.test(uid)) return toast("To'g'ri User ID kiriting.");
+            if (tg && tg.initData) {
+              try { tg.sendData(JSON.stringify({ action: "admin_set_user", user_id: Number(uid), amount: amt, tariff: tf })); toast("ID " + uid + " uchun so'rov botga yuborildi."); return; } catch {}
+            }
+            copy("/addbal " + uid + " " + amt, "Buyruq");
+          };
+          document.getElementById("admSaveMeta").onclick = () => {
+            state.news = { title: document.getElementById("admNewsT").value.trim() || "Yangi bo'timiz", body: document.getElementById("admNewsB").value.trim() };
+            state.card = document.getElementById("admCard").value.trim() || CARD;
+            save("soatchi_news_v1", state.news); localStorage.setItem("soatchi_card_v1", state.card);
+            syncNews(); toast("Arco News va karta saqlandi.");
+          };
         } else {
           body.innerHTML = '<div class="card" id="faqBox"></div>';
           const box = document.getElementById("faqBox");
