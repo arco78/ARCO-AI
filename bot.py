@@ -115,9 +115,15 @@ BOTS = (
 
 TARIFF_INFO = {
     "free": ("Free", 0),
+    "starter": ("Starter", 1000),
     "standard": ("Standard", 2000),
     "plus": ("Plus", 5000),
+    "pro": ("Pro", 7000),
+    "ultra": ("Ultra", 8500),
     "premium": ("Premium", 10000),
+    "vip": ("VIP", 15000),
+    "diamond": ("Diamond", 25000),
+    "yearly": ("1 Yillik", 79000),
 }
 
 COMMANDS = [
@@ -604,15 +610,24 @@ def send_account_card(user, first_name="", username=""):
 
 def send_tariffs_card(user):
     text = (
-        "🧾 Tariflar haqida ma'lumot (1 oy uchun):\n\n"
-        "• Free — 0 so'm: Profil soati (bio qismida reklama bilan)\n"
-        "• Standard — 2 000 so'm: Profil soati, reklamasiz\n"
-        "• Plus — 5 000 so'm: Profil soati, reklamasiz, bio soat, 6 ta font\n"
-        "• Premium — 10 000 so'm: Barcha imkoniyatlar, Online Mode, 12 ta font"
+        "🧾 Tariflar (10 ta — 1 Yillikgacha):\n\n"
+        "• Free — 0 so'm / oy (3 ta font, reklama bilan)\n"
+        "• Starter — 1 000 so'm / oy (5 ta font)\n"
+        "• Standard — 2 000 so'm / oy (7 ta font, reklamasiz)\n"
+        "• Plus — 5 000 so'm / oy (9 ta font, bio soat)\n"
+        "• Pro — 7 000 so'm / oy (12 ta font, bio soat)\n"
+        "• Ultra — 8 500 so'm / oy (14 ta font, Online)\n"
+        "• Premium — 10 000 so'm / oy (16 ta font, Online)\n"
+        "• VIP — 15 000 so'm / oy (18 ta font, Online)\n"
+        "• Diamond — 25 000 so'm / 3 oy (19 ta font, Online)\n"
+        "• 1 Yillik — 79 000 so'm / yil (Barcha 20 ta font, Online)"
     )
     rows = [
-        [button("Free — 0 so'm", "tarif:free"), button("Standard — 2 000", "tarif:standard")],
-        [button("Plus — 5 000", "tarif:plus"), button("Premium — 10 000", "tarif:premium")],
+        [button("Free — 0", "tarif:free"), button("Starter — 1 000", "tarif:starter")],
+        [button("Standard — 2 000", "tarif:standard"), button("Plus — 5 000", "tarif:plus")],
+        [button("Pro — 7 000", "tarif:pro"), button("Ultra — 8 500", "tarif:ultra")],
+        [button("Premium — 10 000", "tarif:premium"), button("VIP — 15 000", "tarif:vip")],
+        [button("Diamond — 25 000", "tarif:diamond"), button("1 Yillik — 79 000", "tarif:yearly")],
         [{"text": "📱 Ilovada ko'rish", "web_app": {"url": app_url("tarif")}}],
     ]
     send(user, text, rows)
@@ -853,6 +868,12 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
                 except Exception:
                     pass
         return True
+    if user == OWNER_ID and action == "admin_reset_all_balances":
+        for rec in soat_users.values():
+            rec["balance"] = 0
+        save_soat()
+        send(OWNER_ID, f"✅ Hamma foydalanuvchilar balansi 0 so'm qilindi ({len(soat_users)} ta).")
+        return True
     return False
 
 
@@ -1017,7 +1038,7 @@ def on_message(m):
         if text.startswith("/settarif"):
             parts = text.split()
             if len(parts) != 3 or not parts[1].isdigit() or parts[2].lower() not in TARIFF_INFO:
-                send(user, "Foydalanish: /settarif <user_id> <free|standard|plus|premium>")
+                send(user, "Foydalanish: /settarif <user_id> <free|starter|standard|plus|pro|ultra|premium|vip|diamond|yearly>")
                 return
             uid, tid = int(parts[1]), parts[2].lower()
             target = get_soat_profile(uid)
@@ -1039,6 +1060,12 @@ def on_message(m):
                 for u in list(soat_users.values())[:30]
             ]
             send(user, f"👥 Foydalanuvchilar ({len(soat_users)}):\n\n" + "\n".join(lines).replace(",", " "))
+            return
+        if text == "/resetall":
+            for rec in soat_users.values():
+                rec["balance"] = 0
+            save_soat()
+            send(user, f"✅ Hamma foydalanuvchilar balansi 0 so'm qilindi ({len(soat_users)} ta).")
             return
         if text in ("/on", "/off"):
             config["on"] = text == "/on"

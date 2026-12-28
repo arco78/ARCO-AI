@@ -215,7 +215,7 @@
       <div class="card">
         <div class="news-kicker">Arco News <span>· Yangilik</span></div>
         <h2 class="news-title" id="newsTitle">Yangi bo'timiz</h2>
-        <p class="news-desc" id="newsBody">ARCO AI endi Soatchi AI Mini App, jonli profil soati, nik generator va yangilangan menyu bilan ishlaydi.</p>
+        <p class="news-desc" id="newsBody">ARCO AI yangilandi: Soatchi AI Mini App, 20 ta soat shrifti, 10 ta tarif (1 Yillikgacha), nik generator va yangilangan /start menyusi ishga tushdi.</p>
       </div>
 
       <div class="grid-2">
@@ -249,8 +249,16 @@
             <div id="profBio" style="font-size:14px;color:#d6dde6;line-height:1.45;word-break:break-word;"></div>
           </div>
 
-          <div style="margin-top:18px">
-            <button class="btn btn-primary" id="saveClockBtn">Soatni saqlash va yuborish</button>
+          <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#a2adb9">
+              <span>Holat</span>
+              <span id="clockStatusText" style="color:#a2adb9">O'rnatilmagan</span>
+            </div>
+            <button class="btn btn-primary" id="saveClockBtn">Soatni o'rnatish</button>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-soft btn-sm" id="sendClockBotBtn" style="flex:1;min-height:40px">Botga yuborish</button>
+              <button class="btn btn-ghost btn-sm hidden" id="offClockBtn" style="min-height:40px">O'chirish</button>
+            </div>
           </div>
         </div>
 
@@ -300,7 +308,7 @@
             <span class="label" style="margin:0 4px 0 0">Ajratuvchi:</span>
           </div>
 
-          <div class="label" style="margin-top:8px">Soat shriftlari (12 ta)</div>
+          <div class="label" style="margin-top:8px">Soat shriftlari (20 ta)</div>
           <div class="fonts-grid" id="fontsGrid"></div>
         </div>
       </div>
@@ -357,28 +365,42 @@
       const OWNER = "@Ra1kxim";
       const BOT_USER = "ArcoAI_Bot";
       const FREE_AD = "· @ArcoAI_Bot bilan soat o'rnating";
-      const RANK = { free: 0, standard: 1, plus: 2, premium: 3 };
+      const RANK = { free: 0, starter: 1, standard: 2, plus: 3, pro: 4, ultra: 5, premium: 6, vip: 7, diamond: 8, yearly: 9 };
 
       const FONTS = [
-        { id: "standard", name: "Standard", min: "free", d: "0123456789".split(""), c: ":" },
-        { id: "serif_bold", name: "Serif Bold", min: "free", d: Array.from("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"), c: ":" },
-        { id: "sans_bold", name: "Sans Bold", min: "plus", d: Array.from("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵"), c: ":" },
-        { id: "double_struck", name: "Double-Struck", min: "plus", d: Array.from("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡"), c: ":" },
-        { id: "monospace", name: "Monospace", min: "plus", d: Array.from("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿"), c: ":" },
-        { id: "fullwidth", name: "Wide Mono", min: "plus", d: Array.from("０１２３４５６７８９"), c: "：" },
-        { id: "thin", name: "Thin Classic", min: "premium", d: "0123456789".split(""), c: "∶" },
-        { id: "framed", name: "Framed", min: "premium", d: Array.from("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"), c: ":" },
-        { id: "circled", name: "Circled", min: "premium", d: Array.from("⓪①②③④⑤⑥⑦⑧⑨"), c: ":" },
-        { id: "circled_dark", name: "Dark Disc", min: "premium", d: Array.from("⓿❶❷❸❹❺❻❼❽❾"), c: ":" },
-        { id: "subscript", name: "Subscript", min: "premium", d: Array.from("₀₁₂₃₄₅₆₇₈₉"), c: ":" },
-        { id: "superscript", name: "Superscript", min: "premium", d: Array.from("⁰¹²³⁴⁵⁶⁷⁸⁹"), c: "˸" },
+        { id: "standard", name: "Standard", min: "free", d: "0123456789".split(""), c: ":", p: "", s: "" },
+        { id: "serif_bold", name: "Serif Bold", min: "free", d: Array.from("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"), c: ":", p: "", s: "" },
+        { id: "sans_regular", name: "Sans Clean", min: "free", d: Array.from("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫"), c: ":", p: "", s: "" },
+        { id: "thin_classic", name: "Thin Classic", min: "starter", d: "0123456789".split(""), c: "∶", p: "", s: "" },
+        { id: "dot_time", name: "Dot Watch", min: "starter", d: "0123456789".split(""), c: "·", p: "", s: "" },
+        { id: "sans_bold", name: "Sans Bold", min: "standard", d: Array.from("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵"), c: ":", p: "", s: "" },
+        { id: "double_struck", name: "Double-Struck", min: "standard", d: Array.from("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡"), c: ":", p: "", s: "" },
+        { id: "monospace", name: "Monospace", min: "plus", d: Array.from("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿"), c: ":", p: "", s: "" },
+        { id: "fullwidth", name: "Wide Mono", min: "plus", d: Array.from("０１２３４５６７８９"), c: "：", p: "", s: "" },
+        { id: "superscript", name: "Superscript", min: "pro", d: Array.from("⁰¹²³⁴⁵⁶⁷⁸⁹"), c: "˸", p: "", s: "" },
+        { id: "subscript", name: "Subscript", min: "pro", d: Array.from("₀₁₂₃₄₅₆₇₈₉"), c: ":", p: "", s: "" },
+        { id: "circled", name: "Circled", min: "pro", d: Array.from("⓪①②③④⑤⑥⑦⑧⑨"), c: ":", p: "", s: "" },
+        { id: "circled_dark", name: "Dark Disc", min: "ultra", d: Array.from("⓿❶❷❸❹❺❻❼❽❾"), c: ":", p: "", s: "" },
+        { id: "roman_bars", name: "Chrono Bars", min: "ultra", d: Array.from("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"), c: ":", p: "|", s: "|" },
+        { id: "italic_bold", name: "Framed", min: "premium", d: Array.from("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"), c: ":", p: "『", s: "』" },
+        { id: "angle_brackets", name: "Angle Bold", min: "premium", d: Array.from("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵"), c: ":", p: "《", s: "》" },
+        { id: "brace_watch", name: "Square Watch", min: "vip", d: Array.from("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡"), c: ":", p: "【", s: "】" },
+        { id: "corner_ticks", name: "Minimal Corner", min: "vip", d: Array.from("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿"), c: ":", p: "｢", s: "｣" },
+        { id: "star_dial", name: "Star Dial", min: "diamond", d: Array.from("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"), c: ":", p: "✦ ", s: " ✦" },
+        { id: "crown_gold", name: "Royal Crown", min: "yearly", d: Array.from("⓿❶❷❸❹❺❻❼❽❾"), c: ":", p: "♛ ", s: "" },
       ];
 
       const TARIFFS = [
-        { id: "free", name: "Free", price: 0, clock: true, adFree: false, bio: false, online: false, fonts: "2 ta font" },
-        { id: "standard", name: "Standard", price: 2000, clock: true, adFree: true, bio: false, online: false, fonts: "2 ta font" },
-        { id: "plus", name: "Plus", price: 5000, clock: true, adFree: true, bio: true, online: false, fonts: "6 ta font" },
-        { id: "premium", name: "Premium", price: 10000, clock: true, adFree: true, bio: true, online: true, fonts: "12 ta font" },
+        { id: "free", name: "Free", price: 0, dur: "1 oy uchun", clock: true, adFree: false, bio: false, online: false, fonts: "3 ta font" },
+        { id: "starter", name: "Starter", price: 1000, dur: "1 oy uchun", clock: true, adFree: false, bio: false, online: false, fonts: "5 ta font" },
+        { id: "standard", name: "Standard", price: 2000, dur: "1 oy uchun", clock: true, adFree: true, bio: false, online: false, fonts: "7 ta font" },
+        { id: "plus", name: "Plus", price: 5000, dur: "1 oy uchun", clock: true, adFree: true, bio: true, online: false, fonts: "9 ta font" },
+        { id: "pro", name: "Pro", price: 7000, dur: "1 oy uchun", clock: true, adFree: true, bio: true, online: false, fonts: "12 ta font" },
+        { id: "ultra", name: "Ultra", price: 8500, dur: "1 oy uchun", clock: true, adFree: true, bio: true, online: true, fonts: "14 ta font" },
+        { id: "premium", name: "Premium", price: 10000, dur: "1 oy uchun", clock: true, adFree: true, bio: true, online: true, fonts: "16 ta font" },
+        { id: "vip", name: "VIP", price: 15000, dur: "1 oy uchun", clock: true, adFree: true, bio: true, online: true, fonts: "18 ta font" },
+        { id: "diamond", name: "Diamond", price: 25000, dur: "3 oy uchun", clock: true, adFree: true, bio: true, online: true, fonts: "19 ta font" },
+        { id: "yearly", name: "1 Yillik", price: 79000, dur: "1 yil (365 kun)", clock: true, adFree: true, bio: true, online: true, fonts: "Barcha 20 font" },
       ];
 
       const SEPS = [" ", " | ", " • ", " — ", " · "];
@@ -443,9 +465,9 @@
         payMethod: "Karta",
         openFaq: 0,
         card: localStorage.getItem("soatchi_card_v1") || CARD,
-        news: load("soatchi_news_v1", {
+        news: load("soatchi_news_v2", {
           title: "Yangi bo'timiz",
-          body: "ARCO AI endi Soatchi AI Mini App, jonli profil soati, nik generator va yangilangan menyu bilan ishlaydi."
+          body: "ARCO AI yangilandi: Soatchi AI Mini App, 20 ta soat shrifti, 10 ta tarif (1 Yillikgacha), nik generator va yangilangan /start menyusi ishga tushdi."
         }),
         cfg: load("soatchi_cfg_v1", {
           enabled: false, nickClock: true, bioClock: false, onlineMode: false,
@@ -453,11 +475,11 @@
           separator: " · ", displayName: tgUser ? (tgUser.first_name || "ARCO") : "𝔸ℝℂ𝕆 (𝕁7)",
           bioTemplate: "ARCO AI yaratuvchisi"
         }),
-        acc: load("soatchi_acc_v1", {
+        acc: load("soatchi_acc_v2", {
           id: tgUser ? String(tgUser.id) : "6546431946",
           username: tgUser && tgUser.username ? tgUser.username : "Ra1kxim",
           firstName: tgUser ? (tgUser.first_name || "ARCO") : "ARCO",
-          balance: 1400, tariff: "free", birthday: "November 22",
+          balance: 0, tariff: "free", birthday: "November 22",
           joinedAt: "2026-03-05 18:03"
         })
       };
@@ -472,7 +494,8 @@
       syncNews();
 
       const som = n => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
-      const unlocked = req => RANK[state.acc.tariff] >= RANK[req];
+      const unlocked = req => isAdmin || (RANK[state.acc.tariff] || 0) >= (RANK[req] || 0);
+      const canSendData = () => !!(tg && tg.initData && !(tg.initDataUnsafe && tg.initDataUnsafe.query_id));
       let toastTimer = null;
       const toast = msg => {
         const el = document.getElementById("toast");
@@ -512,8 +535,8 @@
         try {
           s = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", ...(withSec ? { second: "2-digit" } : {}), hour12: !f24 }).format(date);
         } catch { s = date.toTimeString().slice(0, withSec ? 8 : 5); }
-        let out = Array.from(s).map(ch => ch >= "0" && ch <= "9" ? f.d[Number(ch)] : (ch === ":" ? f.c : ch)).join("");
-        return fontId === "framed" ? "『" + out + "』" : out;
+        const out = Array.from(s).map(ch => ch >= "0" && ch <= "9" ? f.d[Number(ch)] : (ch === ":" ? f.c : ch)).join("");
+        return (f.p || "") + out + (f.s || "");
       };
 
       function updateClock() {
@@ -540,7 +563,7 @@
         document.getElementById("profAvatar").textContent = baseName.slice(0, 1).toUpperCase();
         document.getElementById("profName").textContent = state.cfg.nickClock ? baseName + state.cfg.separator + styled : baseName;
         const st = document.getElementById("profStatus");
-        if (state.cfg.onlineMode && unlocked("premium")) {
+        if (state.cfg.onlineMode && unlocked("ultra")) {
           st.textContent = "online · doimiy rejim"; st.className = "prof-status online";
         } else { st.textContent = "yaqinda onlayn bo'lgan"; st.className = "prof-status"; }
         const parts = [];
@@ -562,11 +585,20 @@
         const setSw = (id, on) => document.querySelector("#" + id + " .switch").classList.toggle("on", !!on);
         setSw("togNick", state.cfg.nickClock);
         setSw("togBio", state.cfg.bioClock && unlocked("plus"));
-        setSw("togOnline", state.cfg.onlineMode && unlocked("premium"));
+        setSw("togOnline", state.cfg.onlineMode && unlocked("ultra"));
         setSw("tog24h", state.cfg.format24h);
         document.getElementById("fmtSub").textContent = state.cfg.format24h ? "20:46 ko'rinishi" : "08:46 PM ko'rinishi";
-        document.getElementById("bioSub").textContent = unlocked("plus") ? "Bio oxirida ko'rsatiladi" : "Plus / Premium kerak";
-        document.getElementById("onlineSub").textContent = unlocked("premium") ? "Doim online ko'rinish" : "Faqat Premium";
+        document.getElementById("bioSub").textContent = unlocked("plus") ? "Bio oxirida ko'rsatiladi" : "Plus va yuqori";
+        document.getElementById("onlineSub").textContent = unlocked("ultra") ? "Doim online ko'rinish" : "Ultra va yuqori";
+        const stEl = document.getElementById("clockStatusText");
+        const saveBtn = document.getElementById("saveClockBtn");
+        const offBtn = document.getElementById("offClockBtn");
+        if (stEl) {
+          stEl.textContent = state.cfg.enabled ? "O'rnatilgan ✓ (Faol)" : "O'rnatilmagan";
+          stEl.style.color = state.cfg.enabled ? "#34c38f" : "#a2adb9";
+        }
+        if (saveBtn) saveBtn.textContent = state.cfg.enabled ? "Yangilash (O'rnatilgan ✓)" : "Soatni o'rnatish";
+        if (offBtn) offBtn.classList.toggle("hidden", !state.cfg.enabled);
 
         const sepRow = document.getElementById("sepRow");
         sepRow.innerHTML = '<span class="label" style="margin:0 4px 0 0">Ajratuvchi:</span>';
@@ -582,11 +614,12 @@
         fg.innerHTML = "";
         FONTS.forEach(f => {
           const locked = !unlocked(f.min);
+          const reqName = (TARIFFS.find(t => t.id === f.min) || {}).name || f.min;
           const b = document.createElement("button");
           b.className = "font-btn" + (state.cfg.fontId === f.id ? " active" : "");
           b.innerHTML = '<div class="font-sample" data-font-sample="' + f.id + '">00:00</div>' +
             '<div class="font-meta"><span>' + f.name + '</span>' +
-            (locked ? '<span class="lock-txt">' + (f.min === "plus" ? "Plus" : "Pro") + '</span>' : '') + '</div>';
+            (locked ? '<span class="lock-txt">' + reqName + '</span>' : '') + '</div>';
           b.onclick = () => { state.cfg.fontId = f.id; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); };
           fg.appendChild(b);
         });
@@ -635,9 +668,9 @@
           const card = document.createElement("div");
           card.className = "tariff-card" + (act ? " active" : "");
           card.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center"><strong>' + p.name + '</strong>' +
-            (act ? '<span style="font-size:12px;color:#e5a93c">Faol</span>' : '') + '</div>' +
+            (act ? '<span style="font-size:12px;color:#e5a93c">Faol</span>' : (p.id === "yearly" ? '<span style="font-size:12px;color:#e5a93c">Eng foydali</span>' : '')) + '</div>' +
             '<div class="tariff-price mono">' + (p.price === 0 ? "0 so'm" : som(p.price)) + '</div>' +
-            '<div style="font-size:12px;color:#768291">1 oy uchun</div>' +
+            '<div style="font-size:12px;color:#768291">' + p.dur + '</div>' +
             '<ul class="feat-list">' +
             '<li><span>Profil soati</span><span class="ok">✓</span></li>' +
             '<li><span>Reklamasiz</span><span class="' + (p.adFree ? "ok" : "") + '">' + (p.adFree ? "✓" : "—") + '</span></li>' +
@@ -648,14 +681,14 @@
           const btn = document.createElement("button");
           btn.className = "btn " + (act ? "btn-ghost" : "btn-primary");
           btn.style.minHeight = "44px";
-          btn.textContent = act ? "Hozir faol" : (p.price === 0 || state.acc.balance >= p.price ? "Tanlash" : "Hisobni to'ldirish");
+          btn.textContent = act ? "Hozir faol" : (isAdmin ? "Bepul yoqish (Owner)" : (p.price === 0 || state.acc.balance >= p.price ? "Tanlash" : "Hisobni to'ldirish"));
           btn.onclick = () => {
             if (act) return toast(p.name + " tarifi hozir faol.");
-            if (p.price === 0 || state.acc.balance >= p.price) {
-              if (p.price > 0) state.acc.balance -= p.price;
-              state.acc.tariff = p.id; save("soatchi_acc_v1", state.acc);
-              if (tg && tg.initData) { try { tg.sendData(JSON.stringify({ action: "tariff_request", tariff: p.id })); } catch {} }
-              toast(p.name + " tarifi yoqildi!"); renderControls(); renderTariffs(); updateClock();
+            if (isAdmin || p.price === 0 || state.acc.balance >= p.price) {
+              if (!isAdmin && p.price > 0) state.acc.balance -= p.price;
+              state.acc.tariff = p.id; save("soatchi_acc_v2", state.acc);
+              toast(p.name + (isAdmin ? " tarifi Owner uchun bepul yoqildi!" : " tarifi yoqildi!"));
+              renderControls(); renderTariffs(); updateClock();
             } else {
               state.topupAmt = Math.max(2000, p.price - state.acc.balance);
               state.subTab = "topup"; switchTab("account");
@@ -722,7 +755,7 @@
           };
           if (isAdmin && document.getElementById("adminTopupBtn")) {
             document.getElementById("adminTopupBtn").onclick = () => {
-              state.acc.balance += state.topupAmt; save("soatchi_acc_v1", state.acc);
+              state.acc.balance += state.topupAmt; save("soatchi_acc_v2", state.acc);
               if (tg && tg.initData) { try { tg.sendData(JSON.stringify({ action: "admin_add_balance", user_id: Number(state.acc.id), amount: state.topupAmt })); } catch {} }
               toast("Admin: +" + som(state.topupAmt) + " qo'shildi!"); renderControls(); renderAccount();
             };
@@ -746,12 +779,13 @@
             '<button class="btn btn-primary" id="admBalSet" style="width:auto;padding:0 18px">O\'rnatish</button></div>' +
             '<div class="label">Tarifni bepul yoqish</div>' +
             '<div class="sep-row" id="admTarifRow"></div>' +
+            '<button class="btn btn-soft" id="admResetAll" style="width:100%;margin-top:12px;color:#f87171;border-color:rgba(248,113,113,0.3)">Hammaning balansini 0 so\'m qilish</button>' +
             '</div>' +
             '<div class="card">' +
             '<div class="news-title" style="font-size:16px;margin-bottom:10px">Foydalanuvchiga balans / tarif berish</div>' +
             '<input class="input mono" id="admUid" placeholder="Telegram User ID" style="margin-bottom:8px" />' +
             '<input class="input mono" id="admUamt" type="number" value="10000" placeholder="Summa" style="margin-bottom:8px" />' +
-            '<select class="input" id="admUtarif" style="margin-bottom:10px"><option value="free">Free</option><option value="standard">Standard</option><option value="plus">Plus</option><option value="premium" selected>Premium</option></select>' +
+            '<select class="input" id="admUtarif" style="margin-bottom:10px"><option value="free">Free</option><option value="starter">Starter</option><option value="standard">Standard</option><option value="plus">Plus</option><option value="pro">Pro</option><option value="ultra">Ultra</option><option value="premium">Premium</option><option value="vip">VIP</option><option value="diamond">Diamond</option><option value="yearly" selected>1 Yillik</option></select>' +
             '<button class="btn btn-primary" id="admSendUser">Berish / Botga yuborish</button>' +
             '</div>' +
             '<div class="card">' +
@@ -765,20 +799,26 @@
           [5000, 10000, 50000, 100000].forEach(v => {
             const b = document.createElement("button");
             b.className = "sep-btn mono"; b.textContent = "+" + som(v);
-            b.onclick = () => { state.acc.balance += v; save("soatchi_acc_v1", state.acc); renderControls(); renderAccount(); toast("+" + som(v) + " qo'shildi."); };
+            b.onclick = () => { state.acc.balance += v; save("soatchi_acc_v2", state.acc); renderControls(); renderAccount(); toast("+" + som(v) + " qo'shildi."); };
             addRow.appendChild(b);
           });
           document.getElementById("admBalSet").onclick = () => {
             state.acc.balance = Math.max(0, Number(document.getElementById("admBalInp").value) || 0);
-            save("soatchi_acc_v1", state.acc); renderControls(); renderAccount(); toast("Balans saqlandi.");
+            save("soatchi_acc_v2", state.acc); renderControls(); renderAccount(); toast("Balans saqlandi.");
           };
           const tr = document.getElementById("admTarifRow");
           TARIFFS.forEach(t => {
             const b = document.createElement("button");
             b.className = "sep-btn" + (state.acc.tariff === t.id ? " active" : ""); b.textContent = t.name;
-            b.onclick = () => { state.acc.tariff = t.id; save("soatchi_acc_v1", state.acc); renderControls(); renderAccount(); updateClock(); toast("Admin: " + t.name + " yoqildi."); };
+            b.onclick = () => { state.acc.tariff = t.id; save("soatchi_acc_v2", state.acc); renderControls(); renderAccount(); updateClock(); toast("Admin: " + t.name + " yoqildi."); };
             tr.appendChild(b);
           });
+          document.getElementById("admResetAll").onclick = () => {
+            state.acc.balance = 0;
+            save("soatchi_acc_v2", state.acc);
+            if (tg && tg.initData) { try { tg.sendData(JSON.stringify({ action: "admin_reset_all_balances" })); } catch {} }
+            renderControls(); renderAccount(); toast("Hammaning balansi 0 so'm qilindi.");
+          };
           document.getElementById("admSendUser").onclick = () => {
             const uid = document.getElementById("admUid").value.trim();
             const amt = Number(document.getElementById("admUamt").value) || 0;
@@ -792,7 +832,7 @@
           document.getElementById("admSaveMeta").onclick = () => {
             state.news = { title: document.getElementById("admNewsT").value.trim() || "Yangi bo'timiz", body: document.getElementById("admNewsB").value.trim() };
             state.card = document.getElementById("admCard").value.trim() || CARD;
-            save("soatchi_news_v1", state.news); localStorage.setItem("soatchi_card_v1", state.card);
+            save("soatchi_news_v2", state.news); localStorage.setItem("soatchi_card_v1", state.card);
             syncNews(); toast("Arco News va karta saqlandi.");
           };
         } else {
@@ -819,7 +859,7 @@
       const TITLES = {
         soat: ["Soatchi AI profil studiyasi", "Telegram profilingiz uchun jonli soat, shrift va bio sozlamalari"],
         nick: ["Unicode nik generator", "Tayyor chiroyli niklar yaratib, darhol soat bilan birlashtiring"],
-        tarif: ["Tariflar va imkoniyatlar", "Free, Standard, Plus va Premium tariflarini solishtiring"],
+        tarif: ["Tariflar va imkoniyatlar (10 ta)", "Free tarifdan 1 Yillik obunagacha barcha imkoniyatlar"],
         account: ["Shaxsiy kabinet", "Hisob, to'ldirish, referal va savol-javoblar"],
       };
 
@@ -846,7 +886,7 @@
         state.cfg.bioClock = !state.cfg.bioClock; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock();
       };
       document.getElementById("togOnline").onclick = () => {
-        if (!unlocked("premium")) { toast("Online rejim faqat Premium tarifda."); return switchTab("tarif"); }
+        if (!unlocked("ultra")) { toast("Online rejim Ultra va yuqori tariflarda."); return switchTab("tarif"); }
         state.cfg.onlineMode = !state.cfg.onlineMode; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock();
       };
       document.getElementById("tog24h").onclick = () => { state.cfg.format24h = !state.cfg.format24h; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); };
@@ -857,13 +897,41 @@
 
       document.getElementById("saveClockBtn").onclick = () => {
         const font = FONTS.find(f => f.id === state.cfg.fontId) || FONTS[0];
-        if (!unlocked(font.min)) { toast(font.name + " shrifti uchun " + font.min + " tarif kerak."); return switchTab("tarif"); }
-        state.cfg.enabled = true; save("soatchi_cfg_v1", state.cfg);
+        if (!unlocked(font.min)) {
+          const reqName = (TARIFFS.find(t => t.id === font.min) || {}).name || font.min;
+          toast(font.name + " shrifti uchun " + reqName + " tarif kerak.");
+          return switchTab("tarif");
+        }
+        state.cfg.enabled = true;
+        save("soatchi_cfg_v1", state.cfg);
+        renderControls();
+        updateClock();
+        try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success"); } catch {}
+        const btn = document.getElementById("saveClockBtn");
+        btn.textContent = "O'rnatildi ✓";
+        btn.style.background = "#34c38f";
+        setTimeout(() => { btn.style.background = ""; renderControls(); }, 2200);
+        toast("Soat darhol o'rnatildi va saqlandi ✓");
+      };
+
+      document.getElementById("sendClockBotBtn").onclick = () => {
+        state.cfg.enabled = true;
+        save("soatchi_cfg_v1", state.cfg);
+        renderControls();
         const payload = JSON.stringify({ action: "soat_config", config: state.cfg });
-        if (tg && tg.initData) {
-          try { tg.sendData(payload); toast("Soatchi AI sozlamasi botga yuborildi!"); return; } catch {}
+        if (canSendData()) {
+          try { tg.sendData(payload); toast("Soatchi AI sozlamasi botga yuborildi ✓"); return; } catch {}
         }
         copy(payload, "Sozlama JSON");
+        toast("Menu tugmasida to'g'ridan-to'g'ri yuborish cheklangan. JSON nusxalandi!");
+      };
+
+      document.getElementById("offClockBtn").onclick = () => {
+        state.cfg.enabled = false;
+        save("soatchi_cfg_v1", state.cfg);
+        renderControls();
+        updateClock();
+        toast("Soat o'chirildi.");
       };
 
       switchTab(state.tab);
