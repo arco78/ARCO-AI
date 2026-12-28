@@ -28,12 +28,107 @@ PAUSE = 600
 MAX_VOICE = 120
 MARK = "⚙️SOZLAMA "
 SOAT_FILE = "soat_users.json"
-SOAT_DIGITS = {
-    "serif_bold": "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗",
-    "sans_regular": "𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫",
-    "sans_bold": "𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵",
-    "double_struck": "𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡",
-    "monospace": "𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿",
+SOAT_FONTS = {
+    "std_0": ("0123456789", "", ""),
+    "bold_0": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "", ""),
+    "sans_0": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "", ""),
+    "sbold_0": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "", ""),
+    "dbl_0": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "", ""),
+    "mono_0": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "", ""),
+    "wide_0": ("０１２３４５６７８９", "", ""),
+    "sup_0": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "", ""),
+    "circ_0": ("⓪①②③④⑤⑥⑦⑧⑨", "", ""),
+    "dark_0": ("⓿❶❷❸❹❺❻❼❽❾", "", ""),
+    "std_1": ("0123456789", "『", "』"),
+    "bold_1": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "『", "』"),
+    "sans_1": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "『", "』"),
+    "sbold_1": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "『", "』"),
+    "dbl_1": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "『", "』"),
+    "mono_1": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "『", "』"),
+    "wide_1": ("０１２３４５６７８９", "『", "』"),
+    "sup_1": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "『", "』"),
+    "circ_1": ("⓪①②③④⑤⑥⑦⑧⑨", "『", "』"),
+    "dark_1": ("⓿❶❷❸❹❺❻❼❽❾", "『", "』"),
+    "std_2": ("0123456789", "【", "】"),
+    "bold_2": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "【", "】"),
+    "sans_2": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "【", "】"),
+    "sbold_2": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "【", "】"),
+    "dbl_2": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "【", "】"),
+    "mono_2": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "【", "】"),
+    "wide_2": ("０１２３４５６７８９", "【", "】"),
+    "sup_2": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "【", "】"),
+    "circ_2": ("⓪①②③④⑤⑥⑦⑧⑨", "【", "】"),
+    "dark_2": ("⓿❶❷❸❹❺❻❼❽❾", "【", "】"),
+    "std_3": ("0123456789", "《", "》"),
+    "bold_3": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "《", "》"),
+    "sans_3": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "《", "》"),
+    "sbold_3": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "《", "》"),
+    "dbl_3": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "《", "》"),
+    "mono_3": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "《", "》"),
+    "wide_3": ("０１２３４５６７８９", "《", "》"),
+    "sup_3": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "《", "》"),
+    "circ_3": ("⓪①②③④⑤⑥⑦⑧⑨", "《", "》"),
+    "dark_3": ("⓿❶❷❸❹❺❻❼❽❾", "《", "》"),
+    "std_4": ("0123456789", "｢", "｣"),
+    "bold_4": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "｢", "｣"),
+    "sans_4": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "｢", "｣"),
+    "sbold_4": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "｢", "｣"),
+    "dbl_4": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "｢", "｣"),
+    "mono_4": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "｢", "｣"),
+    "wide_4": ("０１２３４５６７８９", "｢", "｣"),
+    "sup_4": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "｢", "｣"),
+    "circ_4": ("⓪①②③④⑤⑥⑦⑧⑨", "｢", "｣"),
+    "dark_4": ("⓿❶❷❸❹❺❻❼❽❾", "｢", "｣"),
+    "std_5": ("0123456789", "|", "|"),
+    "bold_5": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "|", "|"),
+    "sans_5": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "|", "|"),
+    "sbold_5": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "|", "|"),
+    "dbl_5": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "|", "|"),
+    "mono_5": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "|", "|"),
+    "wide_5": ("０１２３４５６７８９", "|", "|"),
+    "sup_5": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "|", "|"),
+    "circ_5": ("⓪①②③④⑤⑥⑦⑧⑨", "|", "|"),
+    "dark_5": ("⓿❶❷❸❹❺❻❼❽❾", "|", "|"),
+    "std_6": ("0123456789", "✦ ", " ✦"),
+    "bold_6": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "✦ ", " ✦"),
+    "sans_6": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "✦ ", " ✦"),
+    "sbold_6": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "✦ ", " ✦"),
+    "dbl_6": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "✦ ", " ✦"),
+    "mono_6": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "✦ ", " ✦"),
+    "wide_6": ("０１２３４５６７８９", "✦ ", " ✦"),
+    "sup_6": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "✦ ", " ✦"),
+    "circ_6": ("⓪①②③④⑤⑥⑦⑧⑨", "✦ ", " ✦"),
+    "dark_6": ("⓿❶❷❸❹❺❻❼❽❾", "✦ ", " ✦"),
+    "std_7": ("0123456789", "♛ ", ""),
+    "bold_7": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "♛ ", ""),
+    "sans_7": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "♛ ", ""),
+    "sbold_7": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "♛ ", ""),
+    "dbl_7": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "♛ ", ""),
+    "mono_7": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "♛ ", ""),
+    "wide_7": ("０１２３４５６７８９", "♛ ", ""),
+    "sup_7": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "♛ ", ""),
+    "circ_7": ("⓪①②③④⑤⑥⑦⑧⑨", "♛ ", ""),
+    "dark_7": ("⓿❶❷❸❹❺❻❼❽❾", "♛ ", ""),
+    "std_8": ("0123456789", "乡 ", " 乡"),
+    "bold_8": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "乡 ", " 乡"),
+    "sans_8": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "乡 ", " 乡"),
+    "sbold_8": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "乡 ", " 乡"),
+    "dbl_8": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "乡 ", " 乡"),
+    "mono_8": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "乡 ", " 乡"),
+    "wide_8": ("０１２３４５６７８９", "乡 ", " 乡"),
+    "sup_8": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "乡 ", " 乡"),
+    "circ_8": ("⓪①②③④⑤⑥⑦⑧⑨", "乡 ", " 乡"),
+    "dark_8": ("⓿❶❷❸❹❺❻❼❽❾", "乡 ", " 乡"),
+    "std_9": ("0123456789", "◈ ", ""),
+    "bold_9": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "◈ ", ""),
+    "sans_9": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "◈ ", ""),
+    "sbold_9": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "◈ ", ""),
+    "dbl_9": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "◈ ", ""),
+    "mono_9": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "◈ ", ""),
+    "wide_9": ("０１２３４５６７８９", "◈ ", ""),
+    "sup_9": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "◈ ", ""),
+    "circ_9": ("⓪①②③④⑤⑥⑦⑧⑨", "◈ ", ""),
+    "dark_9": ("⓿❶❷❸❹❺❻❼❽❾", "◈ ", ""),
 }
 
 SYSTEM = (
@@ -131,6 +226,16 @@ TARIFF_INFO = {
     "premium": ("Premium", 10000),
     "vip": ("VIP", 15000),
     "diamond": ("Diamond", 25000),
+    "silver": ("Silver", 28000),
+    "gold": ("Gold", 32000),
+    "platinum": ("Platinum", 36000),
+    "emerald": ("Emerald", 40000),
+    "ruby": ("Ruby", 45000),
+    "sapphire": ("Sapphire", 50000),
+    "titan": ("Titan", 55000),
+    "legend": ("Legend", 60000),
+    "royal": ("Royal", 65000),
+    "elite": ("Elite", 70000),
     "yearly": ("1 Yillik", 79000),
 }
 
@@ -622,28 +727,15 @@ def send_account_card(user, first_name="", username=""):
 
 
 def send_tariffs_card(user):
-    text = (
-        "🧾 Tariflar (10 ta — 1 Yillikgacha):\n\n"
-        "• Free — 0 so'm / oy (3 ta font, reklama bilan)\n"
-        "• Starter — 1 000 so'm / oy (5 ta font)\n"
-        "• Standard — 2 000 so'm / oy (7 ta font, reklamasiz)\n"
-        "• Plus — 5 000 so'm / oy (9 ta font, bio soat)\n"
-        "• Pro — 7 000 so'm / oy (12 ta font, bio soat)\n"
-        "• Ultra — 8 500 so'm / oy (14 ta font, Online)\n"
-        "• Premium — 10 000 so'm / oy (16 ta font, Online)\n"
-        "• VIP — 15 000 so'm / oy (18 ta font, Online)\n"
-        "• Diamond — 25 000 so'm / 3 oy (19 ta font, Online)\n"
-        "• 1 Yillik — 79 000 so'm / yil (Barcha 20 ta font, Online)"
-    )
-    rows = [
-        [button("Free — 0", "tarif:free"), button("Starter — 1 000", "tarif:starter")],
-        [button("Standard — 2 000", "tarif:standard"), button("Plus — 5 000", "tarif:plus")],
-        [button("Pro — 7 000", "tarif:pro"), button("Ultra — 8 500", "tarif:ultra")],
-        [button("Premium — 10 000", "tarif:premium"), button("VIP — 15 000", "tarif:vip")],
-        [button("Diamond — 25 000", "tarif:diamond"), button("1 Yillik — 79 000", "tarif:yearly")],
-        [{"text": "📱 Ilovada ko'rish", "web_app": {"url": app_url("tarif")}}],
-    ]
-    send(user, text, rows)
+    lines, buttons = [], []
+    for i, (tid, (name, price)) in enumerate(TARIFF_INFO.items()):
+        term = "1 oy" if i < 8 else ("1 yil" if tid == "yearly" else "3 oy")
+        money = f"{price:,}".replace(",", " ")
+        lines.append(f"• {name}: {money} so'm / {term}, {(i + 1) * 5} ta font")
+        buttons.append(button(f"{name}: {money}", f"tarif:{tid}"))
+    rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+    rows.append([{"text": "📱 Ilovada ko'rish", "web_app": {"url": app_url("tarif")}}])
+    send(user, "🧾 Tariflar (20 ta):\n\n" + "\n".join(lines), rows)
 
 
 def send_topup_card(user):
@@ -1336,8 +1428,11 @@ def soat_stamp(uid):
         tz = datetime.timezone(datetime.timedelta(hours=5))
     fmt = "%H:%M" if cfg.get("format24h", True) else "%I:%M"
     stamp = datetime.datetime.now(tz).strftime(fmt)
-    digits = SOAT_DIGITS.get(cfg.get("fontId"))
-    return stamp.translate(str.maketrans("0123456789", digits)) if digits else stamp
+    font = SOAT_FONTS.get(cfg.get("fontId"))
+    if not font:
+        return stamp
+    digits, prefix, suffix = font
+    return prefix + stamp.translate(str.maketrans("0123456789", digits)) + suffix
 
 
 def set_clock(cid, last_name):
@@ -1360,7 +1455,7 @@ def soat_on(user):
         set_clock(cid, soat_stamp(uid))
     except Exception as e:
         print("soat:", type(e).__name__, e)
-        send(user, "Soat o'rnatilmadi. Botni qayta ulab, /soaton yuboring.")
+        send(user, f"Soat o'rnatilmadi. Xato: {type(e).__name__} {e}")
         return
     config.setdefault("clocks", {})[uid] = cid
     save_config()
