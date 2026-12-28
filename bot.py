@@ -10,6 +10,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+from zoneinfo import ZoneInfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
@@ -27,6 +28,13 @@ PAUSE = 600
 MAX_VOICE = 120
 MARK = "⚙️SOZLAMA "
 SOAT_FILE = "soat_users.json"
+SOAT_DIGITS = {
+    "serif_bold": "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗",
+    "sans_regular": "𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫",
+    "sans_bold": "𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵",
+    "double_struck": "𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡",
+    "monospace": "𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿",
+}
 
 SYSTEM = (
     "Sen AI yordamchisan. Qisqa va xushmuomala javob ber. Ovozli xabar kelsa, tinglab, "
@@ -130,6 +138,8 @@ COMMANDS = [
     ("start", "Botni boshlash va menyu"),
     ("ilova", "Mini ilovani ochish"),
     ("soat", "Soatchi AI rejimi"),
+    ("soaton", "Profil soatini yoqish"),
+    ("soatoff", "Profil soatini o'chirish"),
     ("arcocoin", "Arco Coin haqida"),
     ("botlar", "Egasining botlari"),
     ("sotib_olish", "ARCO AI nusxasini sotib olish"),
@@ -411,6 +421,9 @@ def on_business_message(m):
     if not conn["is_enabled"]:
         return
     boss = conn["user"]["id"]
+    if soat_users.get(str(boss), {}).get("biz") != cid:
+        get_soat_profile(boss, conn["user"].get("first_name", ""))["biz"] = cid
+        save_soat()
     boss_name = conn["user"].get("first_name", "")[:40]
     key = ("biz", boss, chat)
     if m.get("sender_business_bot"):
@@ -797,8 +810,12 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
             f"Nick soat: {'Yoqilgan' if cfg.get('nickClock') else 'O‘chiq'}\n"
             f"Bio soat: {'Yoqilgan' if cfg.get('bioClock') else 'O‘chiq'}\n"
             f"Online rejim: {'Yoqilgan' if cfg.get('onlineMode') else 'O‘chiq'}\n\n"
-            "Eslatma: haqiqiy profil soati yangilanishi uchun serverda soat_worker.py ishga tushiriladi.",
+            "Profil soati: /soaton (o'chirish: /soatoff)",
         )
+        if cfg.get("enabled") and cfg.get("nickClock"):
+            soat_on(user)
+        else:
+            soat_off(user)
         send(OWNER_ID, f"🕐 {first_name} ({user}) soat sozlamasini yangiladi: {cfg.get('fontId')}")
         return True
     if action == "tariff_request":
@@ -893,6 +910,11 @@ def on_message(m):
             return
         m = {**m, "text": raw}
         text = raw
+
+    if text == "/soaton":
+        return soat_on(user)
+    if text == "/soatoff":
+        return soat_off(user)
 
     if text in ("/ilova", "/soat"):
         tab = "soat" if text == "/soat" else None
@@ -1305,10 +1327,87 @@ class Health(BaseHTTPRequestHandler):
         pass
 
 
+# ---- profil soati (Telegram Business orqali) ----
+def soat_stamp(uid):
+    cfg = soat_users.get(uid, {}).get("config", {})
+    try:
+        tz = ZoneInfo(cfg.get("timezone", "Asia/Tashkent"))
+    except Exception:
+        tz = datetime.timezone(datetime.timedelta(hours=5))
+    fmt = "%H:%M" if cfg.get("format24h", True) else "%I:%M"
+    stamp = datetime.datetime.now(tz).strftime(fmt)
+    digits = SOAT_DIGITS.get(cfg.get("fontId"))
+    return stamp.translate(str.maketrans("0123456789", digits)) if digits else stamp
+
+
+def set_clock(cid, last_name):
+    name = connection(cid)["user"].get("first_name", "ARCO")[:64]
+    tg("setBusinessAccountName", business_connection_id=cid, first_name=name, last_name=last_name)
+
+
+def soat_on(user):
+    uid = str(user)
+    cid = soat_users.get(uid, {}).get("biz") or config.get("clocks", {}).get(uid)
+    if not cid:
+        send(user, "Bot profilingizga ulanmagan. Telegram Sozlamalar → Chat avtomatlashtirish bo'limida botni o'chirib, qayta ulang.")
+        return
+    try:
+        connections.pop(cid, None)
+        conn = connection(cid)
+        if not (conn["is_enabled"] and (conn.get("rights") or {}).get("can_edit_name")):
+            send(user, "Botga ruxsat bering: Chat avtomatlashtirish → Profilni boshqarish → Ismni o'zgartirish. Keyin /soaton yuboring.")
+            return
+        set_clock(cid, soat_stamp(uid))
+    except Exception as e:
+        print("soat:", type(e).__name__, e)
+        send(user, "Soat o'rnatilmadi. Botni qayta ulab, /soaton yuboring.")
+        return
+    config.setdefault("clocks", {})[uid] = cid
+    save_config()
+    send(user, "✅ Soat yoqildi. O'chirish: /soatoff")
+
+
+def soat_off(user):
+    cid = config.get("clocks", {}).pop(str(user), None)
+    if cid:
+        save_config()
+        try:
+            set_clock(cid, "")
+        except Exception as e:
+            print("soat:", type(e).__name__, e)
+    send(user, "⛔ Soat o'chirildi.")
+
+
+def clock_loop():
+    last, wait = {}, {}
+    while True:
+        for uid, cid in list(config.get("clocks", {}).items()):
+            try:
+                stamp = soat_stamp(uid)
+                if last.get(uid) == stamp or time.time() < wait.get(uid, 0):
+                    continue
+                set_clock(cid, stamp)
+                last[uid] = stamp
+            except Exception as e:
+                # xato bo'lsa (masalan, limit) 2 daqiqa kutamiz
+                wait[uid] = time.time() + 120
+                print("soat:", uid, type(e).__name__, e)
+        time.sleep(5)
+
+
+def on_connection(c):
+    connections[c["id"]] = c
+    uid = str(c["user"]["id"])
+    get_soat_profile(c["user"]["id"], c["user"].get("first_name", ""))["biz"] = c["id"]
+    save_soat()
+    if uid in config.get("clocks", {}):
+        config["clocks"][uid] = c["id"]
+        save_config()
+
+
 def handle(u):
     if "business_connection" in u:
-        c = u["business_connection"]
-        connections[c["id"]] = c
+        on_connection(u["business_connection"])
     elif "business_message" in u:
         remember(u["business_message"])
         on_business_message(u["business_message"])
@@ -1340,6 +1439,7 @@ def main():
     set_commands()
     set_menu_button()
     load_clones()
+    threading.Thread(target=clock_loop, daemon=True).start()
     offset = 0
     while True:
         try:

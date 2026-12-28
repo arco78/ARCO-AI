@@ -911,7 +911,12 @@
         btn.textContent = "O'rnatildi ✓";
         btn.style.background = "#34c38f";
         setTimeout(() => { btn.style.background = ""; renderControls(); }, 2200);
-        toast("Soat darhol o'rnatildi va saqlandi ✓");
+        if (canSendData()) {
+          try { tg.sendData(JSON.stringify({ action: "soat_config", config: state.cfg })); } catch {}
+          toast("Sozlama botga yuborildi ✓");
+        } else {
+          toast("Saqlandi. Profilda yoqish uchun botga /soaton yuboring.");
+        }
       };
 
       document.getElementById("sendClockBotBtn").onclick = () => {
