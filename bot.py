@@ -1188,6 +1188,9 @@ def on_message(m):
         if user in waiting and text:
             return owner_input(text)
 
+    if text.startswith("/start s-"):
+        return soat_link(user, text[7:], first_name, username)
+
     if text.startswith("/start") or text == "/help":
         if passed(user):
             welcome(user, first_name, username)
@@ -1471,6 +1474,28 @@ def soat_off(user):
         except Exception as e:
             print("soat:", type(e).__name__, e)
     send(user, "⛔ Soat o'chirildi.")
+
+
+def soat_link(user, code, first_name="", username=""):
+    """Mini App havolasidan kelgan sozlama: s-off yoki s-<font>-<24>-<mintaqa>."""
+    cfg = get_soat_profile(user, first_name, username).setdefault("config", {})
+    if code == "s-off":
+        cfg["enabled"] = False
+        save_soat()
+        return soat_off(user)
+    parts = code.split("-", 3)
+    if len(parts) != 4 or parts[1] not in SOAT_FONTS:
+        send(user, "Sozlama o'qilmadi. Ilovadan qaytadan yuboring.")
+        return
+    cfg.update(
+        enabled=True,
+        nickClock=True,
+        fontId=parts[1],
+        format24h=parts[2] == "1",
+        timezone=parts[3].replace("-", "/", 1),
+    )
+    save_soat()
+    soat_on(user)
 
 
 def clock_loop():
