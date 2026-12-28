@@ -1,4 +1,4 @@
-"""ARCO AI Yordamchi + Mini App + Soatshunos moduli.
+"""ARCO AI Yordamchi + Mini App + Soatchi AI moduli.
 Faqat standart Python kutubxonasi (qo'shimcha paket shart emas).
 """
 import base64
@@ -18,10 +18,11 @@ OWNER_ID = int(os.environ["OWNER_ID"])
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 INFO = os.environ.get("OWNER_INFO", "Ega haqida ma'lumot berilmagan.")
 OWNER_USERNAME = os.environ.get("OWNER_USERNAME", "@Ra1kxim")
-DEFAULT_APP_URL = os.environ.get(
-    "APP_URL",
-    "https://ais-pre-3na5iu5gvpxsxjgbsj4ayk-407833651950.asia-east1.run.app",
-)
+DEFAULT_APP_URL = (
+    os.environ.get("APP_URL")
+    or os.environ.get("RENDER_EXTERNAL_URL")
+    or ""
+).rstrip("/")
 PAUSE = 600
 MAX_VOICE = 120
 MARK = "⚙️SOZLAMA "
@@ -43,12 +44,12 @@ T = {
         "name": "Uzbek",
         "hi": (
             "Salom, {name}! 🤖\n"
-            "Men ARCO AI yordamchi botman — endi ichida Soatshunos Mini App ham bor.\n\n"
+            "Men ARCO AI yordamchi botman — endi ichida Soatchi AI Mini App ham bor.\n\n"
             "Quyidagi tugmalardan kerakli bo'limni tanlang yoki to'g'ridan-to'g'ri savolingizni yozing."
         ),
         "support": "👨‍💻 Yordam (Support)",
         "open_app": "📱 ARCO AI Ilovani ochish",
-        "soat_btn": "🕐 Soatshunos",
+        "soat_btn": "🕐 Soatchi AI",
         "nick_btn": "🤩 Nik yaratish",
         "tarif_btn": "🛍 Tariflar",
         "account_btn": "👤 Mening Hisobim",
@@ -62,12 +63,12 @@ T = {
         "name": "Russian",
         "hi": (
             "Привет, {name}! 🤖\n"
-            "Я AI-помощник ARCO — теперь с мини-приложением Soatshunos.\n\n"
+            "Я AI-помощник ARCO — теперь с мини-приложением Soatchi AI.\n\n"
             "Выберите нужный раздел кнопками ниже или просто напишите вопрос."
         ),
         "support": "👨‍💻 Поддержка",
         "open_app": "📱 Открыть приложение",
-        "soat_btn": "🕐 Часы (Soatshunos)",
+        "soat_btn": "🕐 Часы (Soatchi AI)",
         "nick_btn": "🤩 Генератор ников",
         "tarif_btn": "🛍 Тарифы",
         "account_btn": "👤 Мой аккаунт",
@@ -81,7 +82,7 @@ T = {
         "name": "English",
         "hi": (
             "Hi, {name}! 🤖\n"
-            "I'm ARCO AI assistant — now with the Soatshunos Mini App built in.\n\n"
+            "I'm ARCO AI assistant — now with the Soatchi AI Mini App built in.\n\n"
             "Pick an option below or just send me a message."
         ),
         "support": "👨‍💻 Support",
@@ -109,7 +110,7 @@ BOTS = (
     "Energy Limit, Auto-Tap Bot kabi buyumlar bilan daromad oshiriladi. Kunlik bonus "
     "va 2 darajali referal bor: do'stning daromadidan 10%, uning do'stidan 5%.\n"
     "Botga kirish: https://t.me/musiqatashabot. Egasi/aloqa: @Ra1kxim.\n"
-    "ARCO AI Yordamchi: AI avtojavobchi va Soatshunos Mini App bot."
+    "ARCO AI Yordamchi: AI avtojavobchi va Soatchi AI Mini App bot."
 )
 
 TARIFF_INFO = {
@@ -122,7 +123,7 @@ TARIFF_INFO = {
 COMMANDS = [
     ("start", "Botni boshlash va menyu"),
     ("ilova", "Mini ilovani ochish"),
-    ("soat", "Soatshunos rejimi"),
+    ("soat", "Soatchi AI rejimi"),
     ("arcocoin", "Arco Coin haqida"),
     ("botlar", "Egasining botlari"),
     ("sotib_olish", "ARCO AI nusxasini sotib olish"),
@@ -643,6 +644,25 @@ def set_commands():
         print("komandalar:", type(e).__name__, e)
 
 
+def set_menu_button():
+    """Telegram chap pastki Menu tugmasini haqiqiy Mini App URL ga ulaydi."""
+    url = app_url()
+    if not url.startswith("https://"):
+        return
+    try:
+        tg(
+            "setChatMenuButton",
+            menu_button={
+                "type": "web_app",
+                "text": "Ilova",
+                "web_app": {"url": url},
+            },
+        )
+        print("Menu button yangilandi:", url)
+    except Exception as e:
+        print("menu button:", type(e).__name__, e)
+
+
 def panel():
     state = "✅ yoqilgan" if config["on"] else "⛔ o'chirilgan"
     text = (
@@ -677,7 +697,8 @@ def owner_input(text):
         else:
             config["app_url"] = url
             save_config()
-            send(OWNER_ID, f"✅ Mini App URL saqlandi:\n{url}")
+            set_menu_button()
+            send(OWNER_ID, f"✅ Mini App URL va Menu tugmasi yangilandi:\n{url}")
         return
     name = "@" + text.strip().replace("https://t.me/", "").lstrip("@").strip("/")
     if len(name) < 5 or not name[1:].replace("_", "").isalnum():
@@ -754,7 +775,7 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
         cfg = p["config"]
         send(
             user,
-            f"✅ Soatshunos sozlamasi saqlandi!\n\n"
+            f"✅ Soatchi AI sozlamasi saqlandi!\n\n"
             f"Font: {cfg.get('fontId', 'standard')}\n"
             f"Vaqt mintaqasi: {cfg.get('timezone', 'Asia/Tashkent')}\n"
             f"Nick soat: {'Yoqilgan' if cfg.get('nickClock') else 'O‘chiq'}\n"
@@ -812,7 +833,7 @@ def on_message(m):
         tab = "soat" if text == "/soat" else None
         send(
             user,
-            "📱 ARCO AI — Soatshunos Mini App",
+            "📱 ARCO AI — Soatchi AI Mini App",
             rows=[[{"text": "Ilovani ochish", "web_app": {"url": app_url(tab)}}]],
         )
         return
@@ -897,7 +918,8 @@ def on_message(m):
             if len(parts) == 2 and parts[1].startswith("https://"):
                 config["app_url"] = parts[1].strip()
                 save_config()
-                send(user, f"✅ Mini App URL yangilandi:\n{config['app_url']}")
+                set_menu_button()
+                send(user, f"✅ Mini App URL va Menu tugmasi yangilandi:\n{config['app_url']}")
             else:
                 waiting[user] = "setapp"
                 send(user, f"Hozirgi URL: {config['app_url']}\nYangi HTTPS URL yuboring:")
@@ -924,7 +946,7 @@ def on_message(m):
                 user,
                 f"📊 Hisobot ({now})\n\n"
                 f"Bugun javoblar: {replies}\n"
-                f"Soatshunos foydalanuvchilari: {len(soat_users)}\n"
+                f"Soatchi AI foydalanuvchilari: {len(soat_users)}\n"
                 f"Sotilgan nusxalar: {len(clone_bots)}",
             )
             return
@@ -1136,6 +1158,16 @@ def on_callback(q):
 
 class Health(BaseHTTPRequestHandler):
     def do_GET(self):
+        path = self.path.split("?", 1)[0]
+        if path in ("/", "/index.html") and os.path.isfile("index.html"):
+            with open("index.html", "rb") as f:
+                body = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b"ok")
@@ -1181,6 +1213,7 @@ def main():
     load_config()
     load_soat()
     set_commands()
+    set_menu_button()
     load_clones()
     offset = 0
     while True:

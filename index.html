@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ARCO AI — Soatchi AI</title>
+  <meta name="description" content="ARCO AI Telegram Mini App: Soatchi AI profil soati, nik yaratish, tariflar va hisob boshqaruvi." />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --surface: #141922;
+      --elevated: #1b222e;
+      --border: rgba(255,255,255,0.09);
+      --border-strong: rgba(255,255,255,0.16);
+      --text: #f4f6f8;
+      --muted: #a2adb9;
+      --dim: #768291;
+      --gold: #e5a93c;
+      --gold-hover: #efb956;
+      --green: #34c38f;
+      --red: #f06565;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    button, input, select { font-family: inherit; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .header {
+      position: sticky; top: 0; z-index: 30;
+      height: 54px; padding: 0 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(12,15,20,0.94); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .balance-chip { font-size: 12px; color: var(--dim); white-space: nowrap; }
+    .desktop-nav { display: none; gap: 20px; }
+    .desktop-nav button {
+      background: none; border: none; color: var(--muted); font-size: 14px;
+      font-weight: 500; cursor: pointer; padding: 6px 0; position: relative;
+    }
+    .desktop-nav button.active { color: var(--text); }
+    .desktop-nav button.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -13px;
+      height: 2px; background: var(--gold);
+    }
+    .main { max-width: 1080px; margin: 0 auto; padding: 16px 16px 92px; }
+    .page-title { font-size: 24px; font-weight: 700; margin: 4px 0 4px; letter-spacing: -0.02em; }
+    .page-sub { font-size: 13px; color: var(--dim); margin: 0 0 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; margin-bottom: 16px;
+    }
+    .news-kicker { font-size: 12px; color: var(--gold); margin-bottom: 4px; }
+    .news-kicker span { color: var(--dim); }
+    .news-title { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+    .news-desc { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .dial-row { display: flex; align-items: center; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .clock-big { font-size: 32px; font-weight: 600; line-height: 1.1; }
+    .clock-date { font-size: 13px; color: var(--muted); margin-top: 4px; text-transform: capitalize; }
+    .clock-plain { font-size: 12px; color: var(--dim); margin-top: 2px; }
+    .profile-box { padding-top: 16px; display: flex; gap: 12px; align-items: flex-start; }
+    .avatar {
+      width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
+      background: var(--elevated); border: 1px solid var(--border-strong);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; color: var(--gold);
+    }
+    .prof-name { font-size: 16px; font-weight: 600; word-break: break-word; }
+    .prof-status { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .prof-status.online { color: var(--green); }
+    .bio-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); }
+    .label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .input, select.input {
+      width: 100%; min-height: 44px; padding: 10px 12px;
+      border-radius: 11px; border: 1px solid var(--border-strong);
+      background: var(--bg); color: var(--text); font-size: 14px; outline: none;
+    }
+    .input:focus { border-color: var(--gold); }
+    .btn {
+      min-height: 44px; padding: 10px 16px; border-radius: 11px; border: 1px solid transparent;
+      font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+    }
+    .btn-primary { background: var(--gold); color: #0c0f14; width: 100%; min-height: 48px; }
+    .btn-primary:hover { background: var(--gold-hover); }
+    .btn-ghost { background: var(--bg); color: var(--text); border-color: var(--border-strong); }
+    .btn-soft { background: rgba(229,169,60,0.14); color: var(--gold); }
+    .btn-sm { min-height: 36px; padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+    .toggle-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
+    .toggle-row {
+      width: 100%; min-height: 60px; padding: 12px 14px;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); text-align: left;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;
+    }
+    .toggle-sub { font-size: 11px; color: var(--dim); margin-top: 2px; }
+    .switch {
+      width: 40px; height: 24px; border-radius: 99px; padding: 2px; flex-shrink: 0;
+      background: rgba(255,255,255,0.14); display: flex; align-items: center;
+    }
+    .switch.on { background: var(--gold); justify-content: flex-end; }
+    .switch-knob { width: 20px; height: 20px; border-radius: 50%; background: #0c0f14; }
+    .sep-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+    .sep-btn {
+      min-height: 36px; min-width: 40px; padding: 6px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+      font-size: 12px; cursor: pointer;
+    }
+    .sep-btn.active { background: var(--gold); color: #0c0f14; border-color: var(--gold); font-weight: 700; }
+    .fonts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .font-btn {
+      min-height: 60px; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      text-align: left; cursor: pointer;
+    }
+    .font-btn.active { border-color: var(--gold); background: rgba(229,169,60,0.12); }
+    .font-sample { font-size: 16px; font-weight: 600; }
+    .font-meta { font-size: 11px; color: var(--dim); margin-top: 4px; display: flex; justify-content: space-between; }
+    .lock-txt { color: var(--gold); }
+    .nick-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .nick-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .nick-val { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tariff-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .tariff-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .tariff-card.active { border-color: var(--gold); background: #171e2a; }
+    .tariff-price { font-size: 22px; font-weight: 700; margin: 4px 0; }
+    .feat-list { list-style: none; padding: 12px 0 0; margin: 0; border-top: 1px solid var(--border); font-size: 13px; }
+    .feat-list li { display: flex; justify-content: space-between; padding: 5px 0; color: var(--muted); }
+    .feat-list li .ok { color: var(--green); }
+    .seg-tabs {
+      display: flex; gap: 4px; padding: 4px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; overflow-x: auto;
+    }
+    .seg-tabs button {
+      flex: 1; min-height: 40px; border: none; border-radius: 9px;
+      background: transparent; color: var(--muted); font-size: 13px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; padding: 0 12px;
+    }
+    .seg-tabs button.active { background: var(--gold); color: #0c0f14; font-weight: 700; }
+    .info-row {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 14px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .faq-btn {
+      width: 100%; padding: 15px 0; border: none; background: none; color: var(--text);
+      font-size: 14px; font-weight: 500; text-align: left; display: flex;
+      justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    .faq-ans { font-size: 13px; color: var(--muted); line-height: 1.55; padding: 0 0 14px; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      height: 64px; background: rgba(12,15,20,0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+    }
+    .bottom-nav button {
+      background: none; border: none; color: var(--dim); font-size: 11px; font-weight: 500;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      cursor: pointer;
+    }
+    .bottom-nav button.active { color: var(--gold); }
+    .bottom-nav .ico { font-size: 18px; line-height: 1; }
+    .toast {
+      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%); z-index: 60;
+      background: var(--elevated); border: 1px solid rgba(229,169,60,0.45);
+      color: var(--text); padding: 10px 16px; border-radius: 11px; font-size: 13px;
+      max-width: 90vw; text-align: center; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    }
+    .hidden { display: none !important; }
+    @media (min-width: 768px) {
+      .desktop-nav { display: flex; }
+      .bottom-nav { display: none; }
+      .main { padding: 24px 24px 48px; }
+      .grid-2 { grid-template-columns: 5fr 7fr; }
+      .toggle-grid { grid-template-columns: 1fr 1fr; }
+      .fonts-grid { grid-template-columns: repeat(3, 1fr); }
+      .nick-list { grid-template-columns: 1fr 1fr; }
+      .tariff-grid { grid-template-columns: repeat(4, 1fr); }
+      .toast { bottom: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">ARCO AI</div>
+    <nav class="desktop-nav" aria-label="Asosiy menyu">
+      <button data-tab="soat" class="active">Soatchi AI</button>
+      <button data-tab="nick">Nik yaratish</button>
+      <button data-tab="tarif">Tariflar</button>
+      <button data-tab="account">Hisobim</button>
+    </nav>
+    <div class="balance-chip mono" id="headerBalance">0 so'm · free</div>
+  </header>
+
+  <main class="main">
+    <h1 class="page-title" id="pageTitle">Soatchi AI profil studiyasi</h1>
+    <p class="page-sub" id="pageSub">Telegram profilingiz uchun jonli soat, shrift va bio sozlamalari</p>
+
+    <!-- SOATCHI AI -->
+    <section id="tab-soat">
+      <div class="card">
+        <div class="news-kicker">Arco News <span>· Yangilik</span></div>
+        <h2 class="news-title">Yangi bo'timiz</h2>
+        <p class="news-desc">ARCO AI endi Soatchi AI Mini App, jonli profil soati, nik generator va yangilangan menyu bilan ishlaydi.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="dial-row">
+            <svg width="88" height="88" viewBox="0 0 120 120" aria-label="Soat">
+              <circle cx="60" cy="60" r="55" fill="#0c0f14" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+              <g id="dialTicks"></g>
+              <line id="handHour" x1="60" y1="60" x2="60" y2="34" stroke="#f4f6f8" stroke-width="3" stroke-linecap="round"/>
+              <line id="handMin" x1="60" y1="60" x2="60" y2="24" stroke="#f4f6f8" stroke-width="2" stroke-linecap="round"/>
+              <line id="handSec" x1="60" y1="68" x2="60" y2="18" stroke="#e5a93c" stroke-width="1.3" stroke-linecap="round"/>
+              <circle cx="60" cy="60" r="3" fill="#e5a93c"/>
+            </svg>
+            <div style="min-width:0">
+              <div class="clock-big mono" id="liveStyledClock">00:00</div>
+              <div class="clock-date" id="liveDate"></div>
+              <div class="clock-plain mono" id="livePlainClock"></div>
+            </div>
+          </div>
+
+          <div class="profile-box">
+            <div class="avatar" id="profAvatar">A</div>
+            <div style="min-width:0;flex:1">
+              <div class="prof-name" id="profName">𝔸ℝℂ𝕆 (𝕁7)</div>
+              <div class="prof-status" id="profStatus">yaqinda onlayn bo'lgan</div>
+            </div>
+          </div>
+
+          <div class="bio-box">
+            <div class="label">Bio ko'rinishi</div>
+            <div id="profBio" style="font-size:14px;color:#d6dde6;line-height:1.45;word-break:break-word;"></div>
+          </div>
+
+          <div style="margin-top:18px">
+            <button class="btn btn-primary" id="saveClockBtn">Soatni saqlash va yuborish</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toggle-grid">
+            <button class="toggle-row" id="togNick">
+              <div><div>Nickdagi soat</div><div class="toggle-sub">Familiya qismida</div></div>
+              <div class="switch on"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togBio">
+              <div><div>Biodagi soat</div><div class="toggle-sub" id="bioSub">Plus / Premium</div></div>
+              <div class="switch"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togOnline">
+              <div><div>Online rejim</div><div class="toggle-sub" id="onlineSub">Faqat Premium</div></div>
+              <div class="switch"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="tog24h">
+              <div><div>24-soatlik format</div><div class="toggle-sub" id="fmtSub">20:46 ko'rinishi</div></div>
+              <div class="switch on"><div class="switch-knob"></div></div>
+            </button>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:12px">
+            <div>
+              <label class="label" for="inpName">Profil ismi</label>
+              <input class="input" id="inpName" maxlength="40" placeholder="Ismingiz" />
+            </div>
+            <div>
+              <label class="label" for="inpTz">Vaqt mintaqasi</label>
+              <select class="input" id="inpTz">
+                <option value="Asia/Tashkent">Toshkent (UTC+5)</option>
+                <option value="Asia/Almaty">Olmaota (UTC+5)</option>
+                <option value="Europe/Moscow">Moskva (UTC+3)</option>
+                <option value="Asia/Bishkek">Bishkek (UTC+6)</option>
+                <option value="UTC">UTC (+0)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="label" for="inpBio">Bio matni</label>
+            <input class="input" id="inpBio" maxlength="70" placeholder="O'zingiz haqingizda qisqa matn" />
+          </div>
+
+          <div class="sep-row" id="sepRow">
+            <span class="label" style="margin:0 4px 0 0">Ajratuvchi:</span>
+          </div>
+
+          <div class="label" style="margin-top:8px">Soat shriftlari (12 ta)</div>
+          <div class="fonts-grid" id="fontsGrid"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px;font-weight:600;margin-bottom:8px">O'rnatish va xavfsizlik eslatmasi</div>
+        <p class="news-desc">
+          Free tarifda profil bio qismiga qisqa reklama qo'shiladi. Reklamasiz ishlatish uchun Standard, Plus yoki Premium tarifni tanlang.
+          Telegram kirish kodini yoki 2 bosqichli parolni veb-formalarga hech qachon kiritmang — haqiqiy avtomatik yangilanish faqat bot egasining serveridagi <span class="mono" style="color:#f4f6f8">soat_worker.py</span> orqali ishlaydi.
+        </p>
+      </div>
+    </section>
+
+    <!-- NIK YARATISH -->
+    <section id="tab-nick" class="hidden">
+      <div class="card">
+        <label class="label" for="nickInput">Ism yoki nik</label>
+        <input class="input" id="nickInput" maxlength="28" value="ARCO" placeholder="Masalan: ARCO" />
+        <div class="sep-row" id="frameRow" style="margin-top:12px;margin-bottom:0"></div>
+      </div>
+      <div class="nick-list" id="nickList"></div>
+    </section>
+
+    <!-- TARIFLAR -->
+    <section id="tab-tarif" class="hidden">
+      <div class="tariff-grid" id="tariffGrid"></div>
+    </section>
+
+    <!-- HISOBIM -->
+    <section id="tab-account" class="hidden">
+      <div class="seg-tabs" id="accTabs">
+        <button data-sub="profile" class="active">Hisobim</button>
+        <button data-sub="topup">To'ldirish</button>
+        <button data-sub="referral">Referal</button>
+        <button data-sub="faq">FAQ</button>
+      </div>
+      <div id="accBody"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Mobil menyu">
+    <button data-tab="soat" class="active"><span class="ico">🕐</span><span>Soat</span></button>
+    <button data-tab="nick"><span class="ico">🤩</span><span>Nik</span></button>
+    <button data-tab="tarif"><span class="ico">🛍</span><span>Tarif</span></button>
+    <button data-tab="account"><span class="ico">👤</span><span>Hisob</span></button>
+  </nav>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    (function () {
+      const CARD = "5614 6835 8355 8325";
+      const OWNER = "@Ra1kxim";
+      const BOT_USER = "ArcoAI_Bot";
+      const FREE_AD = "· @ArcoAI_Bot bilan soat o'rnating";
+      const RANK = { free: 0, standard: 1, plus: 2, premium: 3 };
+
+      const FONTS = [
+        { id: "standard", name: "Standard", min: "free", d: "0123456789".split(""), c: ":" },
+        { id: "serif_bold", name: "Serif Bold", min: "free", d: Array.from("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"), c: ":" },
+        { id: "sans_bold", name: "Sans Bold", min: "plus", d: Array.from("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵"), c: ":" },
+        { id: "double_struck", name: "Double-Struck", min: "plus", d: Array.from("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡"), c: ":" },
+        { id: "monospace", name: "Monospace", min: "plus", d: Array.from("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿"), c: ":" },
+        { id: "fullwidth", name: "Wide Mono", min: "plus", d: Array.from("０１２３４５６７８９"), c: "：" },
+        { id: "thin", name: "Thin Classic", min: "premium", d: "0123456789".split(""), c: "∶" },
+        { id: "framed", name: "Framed", min: "premium", d: Array.from("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"), c: ":" },
+        { id: "circled", name: "Circled", min: "premium", d: Array.from("⓪①②③④⑤⑥⑦⑧⑨"), c: ":" },
+        { id: "circled_dark", name: "Dark Disc", min: "premium", d: Array.from("⓿❶❷❸❹❺❻❼❽❾"), c: ":" },
+        { id: "subscript", name: "Subscript", min: "premium", d: Array.from("₀₁₂₃₄₅₆₇₈₉"), c: ":" },
+        { id: "superscript", name: "Superscript", min: "premium", d: Array.from("⁰¹²³⁴⁵⁶⁷⁸⁹"), c: "˸" },
+      ];
+
+      const TARIFFS = [
+        { id: "free", name: "Free", price: 0, clock: true, adFree: false, bio: false, online: false, fonts: "2 ta font" },
+        { id: "standard", name: "Standard", price: 2000, clock: true, adFree: true, bio: false, online: false, fonts: "2 ta font" },
+        { id: "plus", name: "Plus", price: 5000, clock: true, adFree: true, bio: true, online: false, fonts: "6 ta font" },
+        { id: "premium", name: "Premium", price: 10000, clock: true, adFree: true, bio: true, online: true, fonts: "12 ta font" },
+      ];
+
+      const SEPS = [" ", " | ", " • ", " — ", " · "];
+      const FRAMES = [
+        { id: "none", label: "Oddiy", p: "", s: "" },
+        { id: "br", label: "『 』", p: "『 ", s: " 』" },
+        { id: "cr", label: "♛", p: "♛ ", s: "" },
+        { id: "st", label: "✦", p: "✦ ", s: " ✦" },
+        { id: "sl", label: "乡", p: "乡 ", s: " 乡" },
+        { id: "dm", label: "◈", p: "◈ ", s: "" },
+        { id: "j7", label: "(𝕁7)", p: "", s: " (𝕁7)" },
+      ];
+
+      const FAQS = [
+        ["Soatchi AI qanday ishlaydi?", "Ilovada soat shrifti, joylashuvi va vaqt mintaqasini tanlaysiz. Sozlama Telegram orqali botga yuboriladi. Avtomatik yangilanish bot egasining serveridagi soat_worker.py orqali bajariladi."],
+        ["Free tarifda nega reklama chiqadi?", "Free tarifda bio qismiga qisqa reklama qo'shiladi. Reklamasiz ishlatish uchun Standard (2 000 so'm/oy) yoki yuqori tarifni tanlang."],
+        ["Hisobni to'ldirish qanday bo'ladi?", "Kartaga kerakli summani o'tkazib, chek skrinshotini botga yuborasiz. Tasdiqlangach balansingiz yangilanadi."],
+        ["Referal bonusi qancha?", "1-daraja 10%, 2-daraja 5% bonus beriladi."],
+        ["Telegram kodi va 2FA parol xavfsizligi", "Hech qachon kod yoki parolni veb-formalarga yozmang. Bu ilova kod yoki parol so'ramaydi."],
+      ];
+
+      const mapRange = (txt, up, lo, dig, exc) => Array.from(txt).map(ch => {
+        if (exc && exc[ch]) return exc[ch];
+        const c = ch.charCodeAt(0);
+        if (c >= 65 && c <= 90) return String.fromCodePoint(up + c - 65);
+        if (c >= 97 && c <= 122) return String.fromCodePoint(lo + c - 97);
+        if (dig && c >= 48 && c <= 57) return String.fromCodePoint(dig + c - 48);
+        return ch;
+      }).join("");
+
+      const NICK_STYLES = [
+        ["Double-Struck", t => mapRange(t, 0x1d538, 0x1d552, 0x1d7d8, { C:"ℂ",H:"ℍ",N:"ℕ",P:"ℙ",Q:"ℚ",R:"ℝ",Z:"ℤ" })],
+        ["Serif Bold", t => mapRange(t, 0x1d400, 0x1d41a, 0x1d7ce)],
+        ["Sans Italic", t => mapRange(t, 0x1d63c, 0x1d656, 0x1d7ec)],
+        ["Calligraphy", t => mapRange(t, 0x1d4d0, 0x1d4ea, 0x1d7ce)],
+        ["Gothic", t => mapRange(t, 0x1d504, 0x1d51e, 0x1d7ce, { C:"ℭ",H:"ℌ",I:"ℑ",R:"ℜ",Z:"ℨ" })],
+        ["Gothic Bold", t => mapRange(t, 0x1d56c, 0x1d586, 0x1d7ce)],
+        ["Monospace", t => mapRange(t, 0x1d670, 0x1d68a, 0x1d7f6)],
+        ["Aesthetic Wide", t => Array.from(t).map(ch => { const c = ch.charCodeAt(0); return c >= 33 && c <= 126 ? String.fromCodePoint(c + 0xfee0) : ch; }).join("")],
+      ];
+
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      let tgUser = null;
+      if (tg) {
+        try {
+          tg.ready();
+          tg.expand();
+          tg.setHeaderColor && tg.setHeaderColor("#0c0f14");
+          tg.setBackgroundColor && tg.setBackgroundColor("#0c0f14");
+          tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+        } catch (e) {}
+      }
+
+      const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ? Object.assign({}, d, v) : d; } catch { return d; } };
+      const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+      const state = {
+        tab: new URLSearchParams(location.search).get("tab") || "soat",
+        subTab: "profile",
+        frameId: "none",
+        topupAmt: 5000,
+        openFaq: 0,
+        cfg: load("soatchi_cfg_v1", {
+          enabled: false, nickClock: true, bioClock: false, onlineMode: false,
+          format24h: true, timezone: "Asia/Tashkent", fontId: "serif_bold",
+          separator: " · ", displayName: tgUser ? (tgUser.first_name || "ARCO") : "𝔸ℝℂ𝕆 (𝕁7)",
+          bioTemplate: "ARCO AI yaratuvchisi"
+        }),
+        acc: load("soatchi_acc_v1", {
+          id: tgUser ? String(tgUser.id) : "6546431946",
+          username: tgUser && tgUser.username ? tgUser.username : "Ra1kxim",
+          firstName: tgUser ? (tgUser.first_name || "ARCO") : "ARCO",
+          balance: 1400, tariff: "free", birthday: "November 22",
+          joinedAt: "2026-03-05 18:03"
+        })
+      };
+
+      const som = n => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
+      const unlocked = req => RANK[state.acc.tariff] >= RANK[req];
+      let toastTimer = null;
+      const toast = msg => {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+      };
+      const copy = async (txt, label) => {
+        try { await navigator.clipboard.writeText(txt); toast(label + " nusxalandi."); }
+        catch {
+          const t = document.createElement("textarea"); t.value = txt;
+          document.body.appendChild(t); t.select(); document.execCommand("copy");
+          document.body.removeChild(t); toast(label + " nusxalandi.");
+        }
+      };
+
+      // Dial ticks
+      const ticks = document.getElementById("dialTicks");
+      for (let i = 0; i < 12; i++) {
+        const a = i * 30 * Math.PI / 180;
+        const r1 = i % 3 === 0 ? 42 : 46;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", 60 + Math.sin(a) * r1);
+        line.setAttribute("y1", 60 - Math.cos(a) * r1);
+        line.setAttribute("x2", 60 + Math.sin(a) * 50);
+        line.setAttribute("y2", 60 - Math.cos(a) * 50);
+        line.setAttribute("stroke", i % 3 === 0 ? "#e5a93c" : "rgba(255,255,255,0.28)");
+        line.setAttribute("stroke-width", i % 3 === 0 ? "2" : "1");
+        line.setAttribute("stroke-linecap", "round");
+        ticks.appendChild(line);
+      }
+
+      const formatClock = (date, fontId, tz, f24, withSec) => {
+        const f = FONTS.find(x => x.id === fontId) || FONTS[0];
+        let s;
+        try {
+          s = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", ...(withSec ? { second: "2-digit" } : {}), hour12: !f24 }).format(date);
+        } catch { s = date.toTimeString().slice(0, withSec ? 8 : 5); }
+        let out = Array.from(s).map(ch => ch >= "0" && ch <= "9" ? f.d[Number(ch)] : (ch === ":" ? f.c : ch)).join("");
+        return fontId === "framed" ? "『" + out + "』" : out;
+      };
+
+      function updateClock() {
+        const now = new Date();
+        const styled = formatClock(now, state.cfg.fontId, state.cfg.timezone, state.cfg.format24h, false);
+        const plain = formatClock(now, "standard", state.cfg.timezone, state.cfg.format24h, true);
+        document.getElementById("liveStyledClock").textContent = styled;
+        document.getElementById("livePlainClock").textContent = plain + " · " + (state.cfg.format24h ? "24 soat" : "12 soat");
+        try {
+          document.getElementById("liveDate").textContent = new Intl.DateTimeFormat("uz-UZ", { timeZone: state.cfg.timezone, weekday: "short", day: "2-digit", month: "long" }).format(now);
+        } catch {}
+        let h = now.getHours(), m = now.getMinutes(), sec = now.getSeconds();
+        try {
+          const p = new Intl.DateTimeFormat("en-GB", { timeZone: state.cfg.timezone, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(now);
+          h = Number(p.find(x => x.type === "hour").value);
+          m = Number(p.find(x => x.type === "minute").value);
+          sec = Number(p.find(x => x.type === "second").value);
+        } catch {}
+        document.getElementById("handSec").setAttribute("transform", "rotate(" + (sec * 6) + " 60 60)");
+        document.getElementById("handMin").setAttribute("transform", "rotate(" + (m * 6 + sec * 0.1) + " 60 60)");
+        document.getElementById("handHour").setAttribute("transform", "rotate(" + ((h % 12) * 30 + m * 0.5) + " 60 60)");
+
+        const baseName = state.cfg.displayName || state.acc.firstName || "ARCO";
+        document.getElementById("profAvatar").textContent = baseName.slice(0, 1).toUpperCase();
+        document.getElementById("profName").textContent = state.cfg.nickClock ? baseName + state.cfg.separator + styled : baseName;
+        const st = document.getElementById("profStatus");
+        if (state.cfg.onlineMode && unlocked("premium")) {
+          st.textContent = "online · doimiy rejim"; st.className = "prof-status online";
+        } else { st.textContent = "yaqinda onlayn bo'lgan"; st.className = "prof-status"; }
+        const parts = [];
+        if (state.cfg.bioTemplate.trim()) parts.push(state.cfg.bioTemplate.trim());
+        if (state.cfg.bioClock && unlocked("plus")) parts.push("🕒 " + styled);
+        if (!unlocked("standard")) parts.push(FREE_AD);
+        document.getElementById("profBio").textContent = parts.join(" ");
+        document.querySelectorAll("[data-font-sample]").forEach(el => {
+          el.textContent = formatClock(now, el.dataset.fontSample, state.cfg.timezone, state.cfg.format24h, false);
+        });
+      }
+
+      function renderControls() {
+        document.getElementById("headerBalance").textContent = som(state.acc.balance) + " · " + state.acc.tariff;
+        document.getElementById("inpName").value = state.cfg.displayName;
+        document.getElementById("inpBio").value = state.cfg.bioTemplate;
+        document.getElementById("inpTz").value = state.cfg.timezone;
+
+        const setSw = (id, on) => document.querySelector("#" + id + " .switch").classList.toggle("on", !!on);
+        setSw("togNick", state.cfg.nickClock);
+        setSw("togBio", state.cfg.bioClock && unlocked("plus"));
+        setSw("togOnline", state.cfg.onlineMode && unlocked("premium"));
+        setSw("tog24h", state.cfg.format24h);
+        document.getElementById("fmtSub").textContent = state.cfg.format24h ? "20:46 ko'rinishi" : "08:46 PM ko'rinishi";
+        document.getElementById("bioSub").textContent = unlocked("plus") ? "Bio oxirida ko'rsatiladi" : "Plus / Premium kerak";
+        document.getElementById("onlineSub").textContent = unlocked("premium") ? "Doim online ko'rinish" : "Faqat Premium";
+
+        const sepRow = document.getElementById("sepRow");
+        sepRow.innerHTML = '<span class="label" style="margin:0 4px 0 0">Ajratuvchi:</span>';
+        SEPS.forEach(s => {
+          const b = document.createElement("button");
+          b.className = "sep-btn mono" + (state.cfg.separator === s ? " active" : "");
+          b.textContent = s === " " ? "Bo'sh" : s.trim();
+          b.onclick = () => { state.cfg.separator = s; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); };
+          sepRow.appendChild(b);
+        });
+
+        const fg = document.getElementById("fontsGrid");
+        fg.innerHTML = "";
+        FONTS.forEach(f => {
+          const locked = !unlocked(f.min);
+          const b = document.createElement("button");
+          b.className = "font-btn" + (state.cfg.fontId === f.id ? " active" : "");
+          b.innerHTML = '<div class="font-sample" data-font-sample="' + f.id + '">00:00</div>' +
+            '<div class="font-meta"><span>' + f.name + '</span>' +
+            (locked ? '<span class="lock-txt">' + (f.min === "plus" ? "Plus" : "Pro") + '</span>' : '') + '</div>';
+          b.onclick = () => { state.cfg.fontId = f.id; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); };
+          fg.appendChild(b);
+        });
+      }
+
+      function renderNicks() {
+        const fr = document.getElementById("frameRow");
+        fr.innerHTML = "";
+        FRAMES.forEach(f => {
+          const b = document.createElement("button");
+          b.className = "sep-btn" + (state.frameId === f.id ? " active" : "");
+          b.textContent = f.label;
+          b.onclick = () => { state.frameId = f.id; renderNicks(); };
+          fr.appendChild(b);
+        });
+        const frame = FRAMES.find(f => f.id === state.frameId) || FRAMES[0];
+        const raw = document.getElementById("nickInput").value.trim() || "ARCO";
+        const list = document.getElementById("nickList");
+        list.innerHTML = "";
+        NICK_STYLES.forEach(([label, fn]) => {
+          const val = frame.p + fn(raw) + frame.s;
+          const div = document.createElement("div");
+          div.className = "nick-item";
+          div.innerHTML = '<div style="min-width:0"><div class="label" style="margin:0">' + label + '</div><div class="nick-val">' + val + '</div></div>';
+          const acts = document.createElement("div");
+          acts.style.cssText = "display:flex;gap:6px;flex-shrink:0";
+          const cBtn = document.createElement("button");
+          cBtn.className = "btn btn-ghost btn-sm"; cBtn.textContent = "Nusxa";
+          cBtn.onclick = () => copy(val, "Nik");
+          const aBtn = document.createElement("button");
+          aBtn.className = "btn btn-soft btn-sm"; aBtn.textContent = "Soatga";
+          aBtn.onclick = () => {
+            state.cfg.displayName = val; save("soatchi_cfg_v1", state.cfg);
+            toast("Nik soatga qo'llandi."); switchTab("soat");
+          };
+          acts.appendChild(cBtn); acts.appendChild(aBtn); div.appendChild(acts);
+          list.appendChild(div);
+        });
+      }
+
+      function renderTariffs() {
+        const grid = document.getElementById("tariffGrid");
+        grid.innerHTML = "";
+        TARIFFS.forEach(p => {
+          const act = state.acc.tariff === p.id;
+          const card = document.createElement("div");
+          card.className = "tariff-card" + (act ? " active" : "");
+          card.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center"><strong>' + p.name + '</strong>' +
+            (act ? '<span style="font-size:12px;color:#e5a93c">Faol</span>' : '') + '</div>' +
+            '<div class="tariff-price mono">' + (p.price === 0 ? "0 so'm" : som(p.price)) + '</div>' +
+            '<div style="font-size:12px;color:#768291">1 oy uchun</div>' +
+            '<ul class="feat-list">' +
+            '<li><span>Profil soati</span><span class="ok">✓</span></li>' +
+            '<li><span>Reklamasiz</span><span class="' + (p.adFree ? "ok" : "") + '">' + (p.adFree ? "✓" : "—") + '</span></li>' +
+            '<li><span>Bioga soat</span><span class="' + (p.bio ? "ok" : "") + '">' + (p.bio ? "✓" : "—") + '</span></li>' +
+            '<li><span>Online rejim</span><span class="' + (p.online ? "ok" : "") + '">' + (p.online ? "✓" : "—") + '</span></li>' +
+            '<li><span>Fontlar</span><span style="color:#f4f6f8">' + p.fonts + '</span></li>' +
+            '</ul></div>';
+          const btn = document.createElement("button");
+          btn.className = "btn " + (act ? "btn-ghost" : "btn-primary");
+          btn.style.minHeight = "44px";
+          btn.textContent = act ? "Hozir faol" : (p.price === 0 || state.acc.balance >= p.price ? "Tanlash" : "Hisobni to'ldirish");
+          btn.onclick = () => {
+            if (act) return toast(p.name + " tarifi hozir faol.");
+            if (p.price === 0 || state.acc.balance >= p.price) {
+              if (p.price > 0) state.acc.balance -= p.price;
+              state.acc.tariff = p.id; save("soatchi_acc_v1", state.acc);
+              if (tg && tg.initData) { try { tg.sendData(JSON.stringify({ action: "tariff_request", tariff: p.id })); } catch {} }
+              toast(p.name + " tarifi yoqildi!"); renderControls(); renderTariffs(); updateClock();
+            } else {
+              state.topupAmt = Math.max(2000, p.price - state.acc.balance);
+              state.subTab = "topup"; switchTab("account");
+            }
+          };
+          card.appendChild(btn); grid.appendChild(card);
+        });
+      }
+
+      function renderAccount() {
+        document.querySelectorAll("#accTabs button").forEach(b => b.classList.toggle("active", b.dataset.sub === state.subTab));
+        const body = document.getElementById("accBody");
+        if (state.subTab === "profile") {
+          const plan = TARIFFS.find(t => t.id === state.acc.tariff) || TARIFFS[0];
+          body.innerHTML = '<div class="card">' +
+            '<div class="info-row"><span style="color:#a2adb9">ID</span><span class="mono">' + state.acc.id + '</span></div>' +
+            '<div class="info-row"><span style="color:#a2adb9">Username</span><span>@' + state.acc.username + '</span></div>' +
+            '<div class="info-row"><span style="color:#a2adb9">Balans</span><span class="mono" style="color:#e5a93c;font-weight:700">' + som(state.acc.balance) + '</span></div>' +
+            '<div class="info-row"><span style="color:#a2adb9">Soat holati</span><span style="color:' + (state.cfg.enabled ? "#34c38f" : "#a2adb9") + '">' + (state.cfg.enabled ? "O'rnatilgan" : "O'rnatilmagan") + '</span></div>' +
+            '<div class="info-row"><span style="color:#a2adb9">Tarif</span><span>' + plan.name + ' · ' + (plan.price === 0 ? "0 so'm" : som(plan.price)) + '</span></div>' +
+            '<div class="info-row"><span style="color:#a2adb9">Tug\'ilgan kun</span><span>' + state.acc.birthday + '</span></div>' +
+            '<div class="info-row"><span style="color:#a2adb9">Aloqa</span><span style="color:#e5a93c">' + OWNER + '</span></div>' +
+            '</div>';
+        } else if (state.subTab === "topup") {
+          body.innerHTML = '<div class="card">' +
+            '<div class="label">To\'lov kartasi (Uzcard / Humo)</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:11px;background:#0c0f14;border:1px solid rgba(255,255,255,0.1);margin-bottom:14px">' +
+            '<span class="mono" style="font-size:17px">' + CARD + '</span>' +
+            '<button class="btn btn-ghost btn-sm" id="copyCardBtn">Nusxa</button></div>' +
+            '<div class="sep-row" id="amtRow"></div>' +
+            '<button class="btn btn-primary" id="reqTopupBtn">Chek yuborish so\'rovi (' + som(state.topupAmt) + ')</button>' +
+            '<p class="news-desc" style="margin-top:12px">Summani kartaga o\'tkazgach, chek skrinshotini botga yuboring.</p>' +
+            '</div>';
+          document.getElementById("copyCardBtn").onclick = () => copy(CARD.replace(/\s+/g, ""), "Karta");
+          const ar = document.getElementById("amtRow");
+          [2000, 5000, 10000, 15000, 25000].forEach(v => {
+            const b = document.createElement("button");
+            b.className = "sep-btn mono" + (state.topupAmt === v ? " active" : "");
+            b.textContent = som(v);
+            b.onclick = () => { state.topupAmt = v; renderAccount(); };
+            ar.appendChild(b);
+          });
+          document.getElementById("reqTopupBtn").onclick = () => {
+            if (tg && tg.initData) {
+              try { tg.sendData(JSON.stringify({ action: "topup_request", amount: state.topupAmt })); toast("So'rov botga yuborildi. Chek rasmini yuboring."); }
+              catch { copy(CARD.replace(/\s+/g, ""), "Karta"); }
+            } else { copy(CARD.replace(/\s+/g, ""), "Karta raqami"); }
+          };
+        } else if (state.subTab === "referral") {
+          const link = "https://t.me/" + BOT_USER + "?start=ref_" + state.acc.id;
+          body.innerHTML = '<div class="card">' +
+            '<div class="news-title" style="font-size:18px">Referal dasturi</div>' +
+            '<p class="news-desc" style="margin-bottom:14px">1-daraja: 10% bonus · 2-daraja: 5% bonus</p>' +
+            '<div class="input mono" style="display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:10px">' + link + '</div>' +
+            '<button class="btn btn-primary" id="copyRefBtn">Havoladan nusxa olish</button></div>';
+          document.getElementById("copyRefBtn").onclick = () => copy(link, "Referal havola");
+        } else {
+          body.innerHTML = '<div class="card" id="faqBox"></div>';
+          const box = document.getElementById("faqBox");
+          FAQS.forEach(([q, a], i) => {
+            const row = document.createElement("div");
+            row.style.borderBottom = i < FAQS.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none";
+            const btn = document.createElement("button");
+            btn.className = "faq-btn";
+            btn.innerHTML = '<span>' + q + '</span><span>' + (state.openFaq === i ? "−" : "+") + '</span>';
+            btn.onclick = () => { state.openFaq = state.openFaq === i ? -1 : i; renderAccount(); };
+            row.appendChild(btn);
+            if (state.openFaq === i) {
+              const ans = document.createElement("div");
+              ans.className = "faq-ans"; ans.textContent = a;
+              row.appendChild(ans);
+            }
+            box.appendChild(row);
+          });
+        }
+      }
+
+      const TITLES = {
+        soat: ["Soatchi AI profil studiyasi", "Telegram profilingiz uchun jonli soat, shrift va bio sozlamalari"],
+        nick: ["Unicode nik generator", "Tayyor chiroyli niklar yaratib, darhol soat bilan birlashtiring"],
+        tarif: ["Tariflar va imkoniyatlar", "Free, Standard, Plus va Premium tariflarini solishtiring"],
+        account: ["Shaxsiy kabinet", "Hisob, to'ldirish, referal va savol-javoblar"],
+      };
+
+      function switchTab(tab) {
+        if (!TITLES[tab]) tab = "soat";
+        state.tab = tab;
+        document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+        ["soat", "nick", "tarif", "account"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab));
+        document.getElementById("pageTitle").textContent = TITLES[tab][0];
+        document.getElementById("pageSub").textContent = TITLES[tab][1];
+        if (tab === "soat") { renderControls(); updateClock(); }
+        if (tab === "nick") renderNicks();
+        if (tab === "tarif") renderTariffs();
+        if (tab === "account") renderAccount();
+        window.scrollTo({ top: 0 });
+      }
+
+      document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+      document.querySelectorAll("#accTabs button").forEach(b => b.onclick = () => { state.subTab = b.dataset.sub; renderAccount(); });
+
+      document.getElementById("togNick").onclick = () => { state.cfg.nickClock = !state.cfg.nickClock; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); };
+      document.getElementById("togBio").onclick = () => {
+        if (!unlocked("plus")) { toast("Biodagi soat uchun Plus yoki Premium kerak."); return switchTab("tarif"); }
+        state.cfg.bioClock = !state.cfg.bioClock; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock();
+      };
+      document.getElementById("togOnline").onclick = () => {
+        if (!unlocked("premium")) { toast("Online rejim faqat Premium tarifda."); return switchTab("tarif"); }
+        state.cfg.onlineMode = !state.cfg.onlineMode; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock();
+      };
+      document.getElementById("tog24h").onclick = () => { state.cfg.format24h = !state.cfg.format24h; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); };
+      document.getElementById("inpName").oninput = e => { state.cfg.displayName = e.target.value; save("soatchi_cfg_v1", state.cfg); updateClock(); };
+      document.getElementById("inpBio").oninput = e => { state.cfg.bioTemplate = e.target.value; save("soatchi_cfg_v1", state.cfg); updateClock(); };
+      document.getElementById("inpTz").onchange = e => { state.cfg.timezone = e.target.value; save("soatchi_cfg_v1", state.cfg); updateClock(); };
+      document.getElementById("nickInput").oninput = renderNicks;
+
+      document.getElementById("saveClockBtn").onclick = () => {
+        const font = FONTS.find(f => f.id === state.cfg.fontId) || FONTS[0];
+        if (!unlocked(font.min)) { toast(font.name + " shrifti uchun " + font.min + " tarif kerak."); return switchTab("tarif"); }
+        state.cfg.enabled = true; save("soatchi_cfg_v1", state.cfg);
+        const payload = JSON.stringify({ action: "soat_config", config: state.cfg });
+        if (tg && tg.initData) {
+          try { tg.sendData(payload); toast("Soatchi AI sozlamasi botga yuborildi!"); return; } catch {}
+        }
+        copy(payload, "Sozlama JSON");
+      };
+
+      switchTab(state.tab);
+      setInterval(updateClock, 1000);
+    })();
+  </script>
+</body>
+</html>
