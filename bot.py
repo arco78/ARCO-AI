@@ -5,6 +5,7 @@ import base64
 import datetime
 import hashlib
 import hmac
+import html
 import json
 import os
 import re
@@ -594,6 +595,54 @@ MEDIA = {
 }
 
 
+def person(u):
+    """Ism, familiya, username va ID."""
+    name = " ".join(filter(None, [u.get("first_name"), u.get("last_name")])) or u.get("title") or "?"
+    uname = f"@{u['username']}" if u.get("username") else "yo'q"
+    return f"{name}\n🔗 Username: {uname}\n🆔 ID: {u.get('id', '?')}"
+
+
+def card(title, info, extra=""):
+    """Sarlavha + Kimdan / Chat / ID qatorlari (HTML)."""
+    u, chat = info["from"], info["chat"]
+    full = lambda x: html.escape(" ".join(filter(None, [x.get("first_name"), x.get("last_name")])) or "?")
+    who = f"@{u['username']} ({full(u)})" if u.get("username") else f"{full(u)} (username yo'q)"
+    return f"🤖 <b>ARCO AI</b>\n{title}\nKimdan: {who}\nID: <code>{u.get('id', '?')}</code>\nChat: <b>{full(chat)}</b>{info.get('details', '')}{extra}"
+
+
+KINDS = {
+    "voice": "ovozli xabar", "video_note": "dumaloq video", "photo": "rasm", "video": "video",
+    "animation": "GIF", "document": "fayl", "audio": "musiqa", "sticker": "stiker",
+}
+
+
+def details(m):
+    """Yuboruvchi turi, bot, uzatilgan manba va xabar turi."""
+    u = m.get("from", {})
+    lines = ["Kim: " + ("🤖 bot" if u.get("is_bot") else "👤 odam") + (" (Premium)" if u.get("is_premium") else "")]
+    if m.get("via_bot"):
+        lines.append(f"Qaysi bot orqali: @{m['via_bot'].get('username', '?')}")
+    f = m.get("forward_origin")
+    if f:
+        src = f.get("sender_user") or f.get("chat") or f.get("sender_chat") or {}
+        name = f.get("sender_user_name") or src.get("title") or src.get("first_name") or "?"
+        if src.get("username"):
+            name += f" (@{src['username']})"
+        lines.append(f"Uzatilgan: {name}")
+    kind = next((k for k in KINDS if k in m), None)
+    lines.append(f"Xabar turi: {KINDS.get(kind, 'matn')}")
+    return "".join("\n" + html.escape(line) for line in lines)
+
+
+def quote(text, limit=1500):
+    return f"<blockquote>{html.escape(text[:limit])}</blockquote>"
+
+
+def when(ts):
+    tz = datetime.timezone(datetime.timedelta(hours=5))  # Toshkent
+    return datetime.datetime.fromtimestamp(ts, tz).strftime("%d.%m.%Y %H:%M:%S")
+
+
 def remember(m):
     text = m.get("text") or m.get("caption") or ""
     kind = next((k for k in MEDIA if k in m), None)
@@ -601,10 +650,9 @@ def remember(m):
         return
     if connection(m["business_connection_id"])["user"]["id"] != OWNER_ID:
         return
-    who = m.get("from", {})
-    name = "Siz" if who.get("id") == OWNER_ID else who.get("first_name", "?")
     file_id = (m[kind][-1] if kind == "photo" else m[kind])["file_id"] if kind else None
-    seen[(m["chat"]["id"], m["message_id"])] = (name, text, kind, file_id)
+    info = {"from": m.get("from", {}), "chat": m["chat"], "date": m.get("date", 0), "details": details(m)}
+    seen[(m["chat"]["id"], m["message_id"])] = (info, text, kind, file_id)
     while len(seen) > 3000:
         seen.pop(next(iter(seen)))
 
@@ -614,36 +662,31 @@ def on_edited(m):
     new = m.get("text") or m.get("caption")
     remember(m)
     if old and new and new != old[1]:
-        send(OWNER_ID, f"✏️ {old[0]} xabarni tahrirladi\n\nOldin: {old[1][:1800]}\n\nHozir: {new[:1800]}")
+        send(
+            OWNER_ID,
+            card("✏️ <b>Xabarni tahrirlashdi</b>", old[0], f"\n🕒 Yuborilgan: {when(old[0]['date'])}\n✏️ Tahrirlangan: {when(m.get('edit_date', 0))}")
+            + f"\n\n<b>Oldin:</b>\n{quote(old[1])}\n<b>Keyin:</b>\n{quote(new)}",
+            parse_mode="HTML",
+        )
 
 
 def on_deleted(d):
     if connection(d["business_connection_id"])["user"]["id"] != OWNER_ID:
         return
-    lines = []
-
-    def flush():
-        if lines:
-            send(OWNER_ID, "🗑 O'chirilgan xabarlar:\n\n" + "\n".join(lines))
-            lines.clear()
-
     for mid in sorted(d["message_ids"]):
         old = seen.pop((d["chat"]["id"], mid), None)
         if not old:
             continue
-        name, text, kind, file_id = old
+        info, text, kind, file_id = old
+        head = card("🗑 <b>Xabarni o'chirishdi</b>", info, f"\n🕒 Yuborilgan: {when(info['date'])}")
         try:
+            if text:
+                head += f"\n\n{quote(text, 3000)}"
+            send(OWNER_ID, head, parse_mode="HTML")
             if kind:
-                flush()
-                send(OWNER_ID, f"🗑 {name} o'chirgan fayl:" + (f"\n{text[:1500]}" if text else ""))
                 tg(MEDIA[kind], chat_id=OWNER_ID, **{kind: file_id})
-            else:
-                if sum(map(len, lines)) + len(text) > 3500:
-                    flush()
-                lines.append(f"{name}: {text[:3500]}")
         except Exception as e:
             print("o'chirilgan:", type(e).__name__, e)
-    flush()
 
 
 # ---- obuna va til ----
@@ -881,7 +924,7 @@ def moderate(m):
     tg("banChatMember", chat_id=chat, user_id=user["id"])
     send(
         OWNER_ID,
-        f"🚫 {user.get('first_name', '?')} bloklandi ({m['chat'].get('title', '')}):\n\n{text[:1000]}",
+        f"🚫 {person(user)}\nbloklandi ({m['chat'].get('title', '')}):\n\n{text[:1000]}",
         [[button("↩️ Blokdan chiqarish", f"unban:{chat}:{user['id']}")]],
     )
 
@@ -1469,6 +1512,44 @@ def soat_stamp(uid):
     return prefix + stamp.translate(str.maketrans("0123456789", digits)) + suffix
 
 
+FREE_AD = "· @arco_ai_javob_bot bilan soat o'rnating"
+
+
+def is_free_tier(uid):
+    if int(uid) == int(OWNER_ID):
+        return False
+    tid = soat_users.get(str(uid), {}).get("tariff", "free")
+    ids = list(TARIFF_INFO)
+    return (ids.index(tid) if tid in ids else 0) < 2  # Standard'dan past
+
+
+def bold(text):
+    out = []
+    for ch in text:
+        c = ord(ch)
+        if 0x41 <= c <= 0x5A:
+            out.append(chr(0x1D400 + c - 0x41))
+        elif 0x61 <= c <= 0x7A:
+            out.append(chr(0x1D41A + c - 0x61))
+        elif 0x30 <= c <= 0x39:
+            out.append(chr(0x1D7CE + c - 0x30))
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def new_year_countdown():
+    tz = datetime.timezone(datetime.timedelta(hours=5))  # Toshkent
+    now = datetime.datetime.now(tz)
+    ny = datetime.datetime(now.year + 1, 1, 1, tzinfo=tz)
+    left = ny - now
+    if left.total_seconds() <= 0:
+        return ""
+    h = left.seconds // 3600
+    mnt = left.seconds % 3600 // 60
+    return f"🎊 Yangi yilgacha {left.days} kun {h} soat {mnt} minut qoldi!"
+
+
 def bio_wanted(uid):
     cfg = soat_users.get(uid, {}).get("config", {})
     return bool(cfg.get("bioClock")) and allowed_fonts(uid) >= 20  # Plus va undan yuqori
@@ -1482,7 +1563,15 @@ def set_bio(uid, cid, stamp):
         return
     if not (connection(cid).get("rights") or {}).get("can_edit_bio"):
         return
-    base = str(cfg.get("bioTemplate", "")).split(" 🕒")[0].strip()
+    base = str(cfg.get("bioTemplate", "")).split(" 🕒")[0].split(FREE_AD)[0].strip()
+    if cfg.get("bioBold") and on:
+        base = bold(base)
+    if cfg.get("bioCountdown") and on:
+        cd = new_year_countdown()
+        if cd:
+            base = (cd + " " + base).strip() if base else cd
+    if is_free_tier(uid):
+        base = (base + " " + FREE_AD).strip()
     tail = f" 🕒 {stamp}" if on else ""
     bio = (base[: 70 - len(tail)] + tail).strip()  # Premium'siz bio chegarasi: 70
     tg("setBusinessAccountBio", business_connection_id=cid, bio=bio)
@@ -1634,6 +1723,8 @@ def apply_from_app(body):
         format24h=bool(new.get("format24h", True)),
         timezone=str(new.get("timezone", "Asia/Tashkent"))[:40],
         bioClock=bool(new.get("bioClock")),
+        bioBold=bool(new.get("bioBold")),
+        bioCountdown=bool(new.get("bioCountdown")),
         bioTemplate=str(new.get("bioTemplate", ""))[:70],
         separator=str(new.get("separator", ""))[:5],
         displayName=str(new.get("displayName", ""))[:64],

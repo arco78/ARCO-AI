@@ -272,6 +272,14 @@
               <div><div>Biodagi soat</div><div class="toggle-sub" id="bioSub">Plus / Premium</div></div>
               <div class="switch"><div class="switch-knob"></div></div>
             </button>
+            <button class="toggle-row" id="togBold">
+              <div><div>Bio'da qalin shrift</div><div class="toggle-sub" id="boldSub">Plus va yuqori</div></div>
+              <div class="switch"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togCountdown">
+              <div><div>Yangi yil hisoblagichi</div><div class="toggle-sub" id="cdSub">Plus va yuqori</div></div>
+              <div class="switch"><div class="switch-knob"></div></div>
+            </button>
             <button class="toggle-row" id="togOnline">
               <div><div>Online rejim</div><div class="toggle-sub" id="onlineSub">Faqat Premium</div></div>
               <div class="switch"><div class="switch-knob"></div></div>
@@ -459,7 +467,7 @@
           body: "ARCO AI yangilandi: Soatchi AI Mini App, 100 ta soat shrifti, 20 ta tarif (1 Yillikgacha), nik generator va yangilangan /start menyusi ishga tushdi."
         }),
         cfg: load("soatchi_cfg_v1", {
-          enabled: false, nickClock: true, bioClock: false, onlineMode: false,
+          enabled: false, nickClock: true, bioClock: false, bioBold: false, bioCountdown: false, onlineMode: false,
           format24h: true, timezone: "Asia/Tashkent", fontId: "bold_0",
           separator: " · ", displayName: tgUser ? (tgUser.first_name || "ARCO") : "𝔸ℝℂ𝕆 (𝕁7)",
           bioTemplate: "ARCO AI yaratuvchisi"
@@ -574,8 +582,18 @@
           st.textContent = "online · doimiy rejim"; st.className = "prof-status online";
         } else { st.textContent = "yaqinda onlayn bo'lgan"; st.className = "prof-status"; }
         const parts = [];
-        if (state.cfg.bioTemplate.trim()) parts.push(state.cfg.bioTemplate.trim());
-        if (state.cfg.bioClock && unlocked("plus")) parts.push("🕒 " + styled);
+        let bioLine = state.cfg.bioTemplate.trim();
+        const bioActive = state.cfg.bioClock && unlocked("plus");
+        if (bioActive && state.cfg.bioBold) bioLine = NICK_STYLES[1][1](bioLine);
+        if (bioActive && state.cfg.bioCountdown) {
+          const nyYear = (now.getUTCMonth() === 11 && now.getUTCDate() === 31) ? now.getUTCFullYear() + 1 : now.getUTCFullYear() + (now.getUTCMonth() === 0 && now.getUTCDate() === 1 ? 0 : 1);
+          const ny = new Date(Date.UTC(nyYear, 0, 1, -5));
+          const diff = Math.max(0, ny - now);
+          const d = Math.floor(diff / 86400000), hh = Math.floor(diff % 86400000 / 3600000), mm = Math.floor(diff % 3600000 / 60000);
+          bioLine = ("🎊 Yangi yilgacha " + d + " kun " + hh + " soat " + mm + " minut qoldi! " + bioLine).trim();
+        }
+        if (bioLine) parts.push(bioLine);
+        if (bioActive) parts.push("🕒 " + styled);
         if (!unlocked("standard")) parts.push(FREE_AD);
         document.getElementById("profBio").textContent = parts.join(" ");
         document.querySelectorAll("[data-font-sample]").forEach(el => {
@@ -592,6 +610,10 @@
         const setSw = (id, on) => document.querySelector("#" + id + " .switch").classList.toggle("on", !!on);
         setSw("togNick", state.cfg.nickClock);
         setSw("togBio", state.cfg.bioClock && unlocked("plus"));
+        setSw("togBold", state.cfg.bioBold && unlocked("plus"));
+        setSw("togCountdown", state.cfg.bioCountdown && unlocked("plus"));
+        document.getElementById("boldSub").textContent = unlocked("plus") ? "Bio matnini qalin qiladi" : "Plus va yuqori";
+        document.getElementById("cdSub").textContent = unlocked("plus") ? "🎉 Yangi yilgacha ... qoldi" : "Plus va yuqori";
         setSw("togOnline", false);
         setSw("tog24h", state.cfg.format24h);
         document.getElementById("fmtSub").textContent = state.cfg.format24h ? "20:46 ko'rinishi" : "08:46 PM ko'rinishi";
@@ -891,6 +913,16 @@
       document.getElementById("togBio").onclick = () => {
         if (!unlocked("plus")) { toast("Biodagi soat uchun Plus yoki Premium kerak."); return switchTab("tarif"); }
         state.cfg.bioClock = !state.cfg.bioClock; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false);
+      };
+      document.getElementById("togBold").onclick = () => {
+        if (!unlocked("plus")) { toast("Plus va yuqori tarif kerak."); return; }
+        state.cfg.bioBold = !state.cfg.bioBold; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock();
+        if (state.cfg.enabled) sendSoat(false);
+      };
+      document.getElementById("togCountdown").onclick = () => {
+        if (!unlocked("plus")) { toast("Plus va yuqori tarif kerak."); return; }
+        state.cfg.bioCountdown = !state.cfg.bioCountdown; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock();
+        if (state.cfg.enabled) sendSoat(false);
       };
       document.getElementById("togOnline").onclick = () => {
         if (!unlocked("ultra")) { toast("Online rejim Ultra va yuqori tariflarda."); return switchTab("tarif"); }
