@@ -2,195 +2,352 @@
 <html lang="uz">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ARCO AI — Soatchi AI</title>
   <meta name="description" content="ARCO AI Telegram Mini App: Soatchi AI profil soati, nik yaratish, tariflar va hisob boshqaruvi." />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #0c0f14;
-      --surface: #141922;
-      --elevated: #1b222e;
-      --border: rgba(255,255,255,0.09);
-      --border-strong: rgba(255,255,255,0.16);
-      --text: #f4f6f8;
-      --muted: #a2adb9;
-      --dim: #768291;
-      --gold: #e5a93c;
-      --gold-hover: #efb956;
-      --green: #34c38f;
-      --red: #f06565;
+      --bg: #171c44;
+      --surface: rgba(255, 255, 255, 0.12);
+      --elevated: rgba(255, 255, 255, 0.18);
+      --border: rgba(255, 255, 255, 0.46);
+      --border-strong: rgba(255, 255, 255, 0.65);
+      --text: #ffffff;
+      --muted: rgba(242, 246, 255, 0.85);
+      --dim: rgba(218, 228, 252, 0.68);
+      --gold: #ffd670;
+      --gold-hover: #ffe399;
+      --green: #44e59b;
+      --red: #ff8b85;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; min-height: 100vh;
-      background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overflow-x: hidden;
+      background-color: #161b42; color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+      overflow-x: hidden; position: relative;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Exact 1-to-1 iridescent flowing liquid silk backdrop */
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background-color: #171c44;
+      background-image:
+        radial-gradient(62% 42% at 62% 24%, rgba(92,232,255,0.68) 0%, rgba(92,232,255,0) 64%),
+        radial-gradient(50% 38% at 76% 36%, rgba(236,118,206,0.62) 0%, rgba(236,118,206,0) 66%),
+        radial-gradient(48% 36% at 32% 18%, rgba(248,200,110,0.42) 0%, rgba(248,200,110,0) 68%),
+        radial-gradient(58% 48% at 14% 34%, rgba(128,124,245,0.56) 0%, rgba(128,124,245,0) 68%),
+        radial-gradient(62% 44% at 48% 58%, rgba(196,102,224,0.54) 0%, rgba(196,102,224,0) 68%),
+        radial-gradient(58% 44% at 86% 64%, rgba(64,152,255,0.56) 0%, rgba(64,152,255,0) 70%),
+        radial-gradient(54% 36% at 18% 88%, rgba(235,178,92,0.42) 0%, rgba(235,178,92,0) 70%),
+        radial-gradient(60% 44% at 76% 90%, rgba(122,168,255,0.52) 0%, rgba(122,168,255,0) 70%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 430 932' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ffda96' stop-opacity='0.85'/%3E%3Cstop offset='35%25' stop-color='%234de8ff' stop-opacity='0.9'/%3E%3Cstop offset='68%25' stop-color='%23d46bff' stop-opacity='0.85'/%3E%3Cstop offset='100%25' stop-color='%233262ff' stop-opacity='0.8'/%3E%3C/linearGradient%3E%3ClinearGradient id='g2' x1='100%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ffffff' stop-opacity='0.65'/%3E%3Cstop offset='30%25' stop-color='%2378f3ff' stop-opacity='0.75'/%3E%3Cstop offset='60%25' stop-color='%23f592d6' stop-opacity='0.7'/%3E%3Cstop offset='100%25' stop-color='%23ffd37a' stop-opacity='0.55'/%3E%3C/linearGradient%3E%3Cfilter id='b' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='18'/%3E%3C/filter%3E%3Cfilter id='b2' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='7'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23b)'%3E%3Cpath d='M250,-40 C160,110 80,170 210,300 C340,430 470,400 390,620 C310,840 120,760 -30,960 L470,960 L470,-40 Z' fill='url(%23g1)' opacity='0.62'/%3E%3Cpath d='M-60,160 C90,210 150,360 310,310 C450,266 410,480 230,540 C60,596 40,730 -60,820 Z' fill='url(%23g2)' opacity='0.48'/%3E%3C/g%3E%3Cg filter='url(%23b2)' opacity='0.7'%3E%3Cpath d='M220,-20 C175,90 190,195 275,260 C340,310 385,375 315,470 C245,565 110,550 70,690 C40,795 160,845 340,860' fill='none' stroke='url(%23g2)' stroke-width='26' stroke-linecap='round'/%3E%3Cpath d='M40,40 C140,145 205,215 160,340 C115,465 20,515 95,645 C165,765 300,745 430,720' fill='none' stroke='url(%23g1)' stroke-width='18' stroke-linecap='round' opacity='0.7'/%3E%3C/g%3E%3Cpath d='M235,-10 C190,105 210,200 290,265 C355,318 395,380 325,475' fill='none' stroke='%23ffffff' stroke-opacity='0.48' stroke-width='2.5' filter='url(%23b2)'/%3E%3C/svg%3E");
+      background-size: cover; background-position: center;
     }
     button, input, select { font-family: inherit; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+    /* Crystal Glass Floating Header */
     .header {
-      position: sticky; top: 0; z-index: 30;
-      height: 54px; padding: 0 16px;
-      display: flex; align-items: center; justify-content: space-between;
-      background: rgba(12,15,20,0.94); backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
+      position: sticky; top: 8px; z-index: 30;
+      height: 52px; margin: 8px 12px 0; padding: 0 18px; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(165,185,245,0.11) 50%, rgba(255,255,255,0.16) 100%);
+      backdrop-filter: blur(28px) saturate(210%); -webkit-backdrop-filter: blur(28px) saturate(210%);
+      border: 1.5px solid rgba(255,255,255,0.52);
+      box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.82), inset 0 -1px 0 rgba(190,220,255,0.35), 0 14px 36px -12px rgba(8,10,36,0.7);
     }
-    .brand { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-    .balance-chip { font-size: 12px; color: var(--dim); white-space: nowrap; }
-    .desktop-nav { display: none; gap: 20px; }
+    .brand { font-size: 17px; font-weight: 700; letter-spacing: -0.025em; display: inline-flex; align-items: baseline; gap: 2px; }
+    .brand sup { color: var(--gold); }
+    .balance-chip { font-size: 11px; color: var(--muted); white-space: nowrap; font-weight: 600; }
+    .desktop-nav { display: none; gap: 4px; padding: 4px; border-radius: 9999px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.28); }
     .desktop-nav button {
-      background: none; border: none; color: var(--muted); font-size: 14px;
-      font-weight: 500; cursor: pointer; padding: 6px 0; position: relative;
+      background: none; border: none; color: var(--muted); font-size: 13px;
+      font-weight: 600; cursor: pointer; padding: 6px 14px; border-radius: 9999px;
+      transition: background 180ms ease, color 180ms ease;
     }
-    .desktop-nav button.active { color: var(--text); }
-    .desktop-nav button.active::after {
-      content: ""; position: absolute; left: 0; right: 0; bottom: -13px;
-      height: 2px; background: var(--gold);
+    .desktop-nav button.active {
+      background: radial-gradient(circle at 30% 24%, rgba(255,250,220,0.72), rgba(248,202,92,0.42) 55%, rgba(212,152,42,0.3));
+      color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 0 18px rgba(248,198,88,0.42);
     }
-    .main { max-width: 1080px; margin: 0 auto; padding: 16px 16px 92px; }
-    .page-title { font-size: 24px; font-weight: 700; margin: 4px 0 4px; letter-spacing: -0.02em; }
-    .page-sub { font-size: 13px; color: var(--dim); margin: 0 0 18px; }
+
+    .main { max-width: 1120px; margin: 0 auto; padding: 16px 14px 108px; }
+    .page-title { font-size: 25px; font-weight: 700; margin: 4px 0 4px; letter-spacing: -0.025em; text-shadow: 0 2px 12px rgba(10,14,44,0.45); }
+    .page-sub { font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.45; }
+
+    /* Double-walled Crystal Iridescent Liquid Glass Card */
     .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px; margin-bottom: 16px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.17) 0%, rgba(180,200,255,0.06) 42%, rgba(255,195,235,0.09) 72%, rgba(255,255,255,0.13) 100%);
+      backdrop-filter: blur(22px) saturate(185%); -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border: 1.5px solid rgba(255,255,255,0.48);
+      box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.78), inset 0 -1.5px 0 rgba(190,215,255,0.34), inset 1px 0 18px rgba(130,225,255,0.16), inset -1px 0 18px rgba(240,150,230,0.16), 0 20px 44px -16px rgba(10,12,42,0.62);
+      border-radius: 28px; padding: 18px; margin-bottom: 14px;
     }
-    .news-kicker { font-size: 12px; color: var(--gold); margin-bottom: 4px; }
-    .news-kicker span { color: var(--dim); }
-    .news-title { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+    .news-kicker { font-size: 12px; color: var(--gold); font-weight: 700; margin-bottom: 4px; }
+    .news-kicker span { color: var(--muted); font-weight: 500; }
+    .news-title { font-size: 20px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.02em; }
     .news-desc { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0; }
-    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
-    .dial-row { display: flex; align-items: center; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-    .clock-big { font-size: 32px; font-weight: 600; line-height: 1.1; }
-    .clock-date { font-size: 13px; color: var(--muted); margin-top: 4px; text-transform: capitalize; }
-    .clock-plain { font-size: 12px; color: var(--dim); margin-top: 2px; }
-    .profile-box { padding-top: 16px; display: flex; gap: 12px; align-items: flex-start; }
-    .avatar {
-      width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
-      background: var(--elevated); border: 1px solid var(--border-strong);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px; font-weight: 700; color: var(--gold);
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+
+    /* Chrome/Crystal Glass Analog Clock Dial */
+    .dial-row { display: flex; align-items: center; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.22); }
+    .dial-row > svg {
+      padding: 4px; border-radius: 9999px; flex-shrink: 0;
+      background: conic-gradient(from 210deg, rgba(255,255,255,0.92), rgba(130,215,255,0.65), rgba(24,30,56,0.55), rgba(255,220,150,0.8), rgba(232,138,222,0.65), rgba(255,255,255,0.92));
+      box-shadow: inset 0 2px 3px rgba(255,255,255,0.9), 0 8px 24px -6px rgba(8,12,38,0.65), 0 0 0 1px rgba(255,255,255,0.45);
     }
-    .prof-name { font-size: 16px; font-weight: 600; word-break: break-word; }
+    .clock-big { font-size: 34px; font-weight: 700; line-height: 1.06; letter-spacing: -0.03em; text-shadow: 0 2px 12px rgba(255,255,255,0.26); }
+    .clock-date { font-size: 13px; color: #fff; margin-top: 4px; text-transform: capitalize; font-weight: 500; }
+    .clock-plain { font-size: 12px; color: var(--dim); margin-top: 2px; }
+
+    /* Glossy 3D Iridescent Bubble Avatar */
+    .profile-box { padding-top: 16px; display: flex; gap: 13px; align-items: center; }
+    .avatar {
+      width: 50px; height: 50px; border-radius: 50%; flex-shrink: 0;
+      background: radial-gradient(circle at 28% 24%, rgba(255,255,255,0.84) 0%, rgba(255,255,255,0) 34%), radial-gradient(circle at 75% 78%, rgba(248,200,110,0.58) 0%, rgba(120,195,255,0.32) 48%, rgba(36,44,88,0.52) 100%);
+      border: 1.5px solid rgba(255,255,255,0.76);
+      box-shadow: inset 0 2px 6px rgba(255,255,255,0.72), inset 0 -3px 8px rgba(130,205,255,0.42), 0 6px 18px -4px rgba(10,14,44,0.55);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 700; color: var(--gold);
+    }
+    .prof-name { font-size: 16px; font-weight: 700; word-break: break-word; }
     .prof-status { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .prof-status.online { color: var(--green); }
-    .bio-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); }
-    .label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .bio-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.16); }
+    .label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+
+    /* Frosted Glass Input Wells */
     .input, select.input {
-      width: 100%; min-height: 44px; padding: 10px 12px;
-      border-radius: 11px; border: 1px solid var(--border-strong);
-      background: var(--bg); color: var(--text); font-size: 14px; outline: none;
+      width: 100%; min-height: 46px; padding: 10px 14px;
+      border-radius: 16px; border: 1.25px solid rgba(255,255,255,0.44);
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(200,218,255,0.08));
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      color: var(--text); font-size: 14px; outline: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.68);
     }
-    .input:focus { border-color: var(--gold); }
+    .input::placeholder { color: rgba(255,255,255,0.6); }
+    .input:focus { border-color: rgba(255,232,162,0.85); background: rgba(255,255,255,0.22); }
+
+    /* Exact Reference Buttons (rounded-[16px] Gold Glass + Warm Smoked Glass + Crystal Clear) */
     .btn {
-      min-height: 44px; padding: 10px 16px; border-radius: 11px; border: 1px solid transparent;
-      font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex;
+      min-height: 46px; padding: 10px 18px; border-radius: 16px; border: 1.25px solid transparent;
+      font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex;
       align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+      transition: transform 140ms ease, filter 160ms ease;
     }
-    .btn-primary { background: var(--gold); color: #0c0f14; width: 100%; min-height: 48px; }
-    .btn-primary:hover { background: var(--gold-hover); }
-    .btn-ghost { background: var(--bg); color: var(--text); border-color: var(--border-strong); }
-    .btn-soft { background: rgba(229,169,60,0.14); color: var(--gold); }
-    .btn-sm { min-height: 36px; padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+    .btn:active { transform: scale(0.965); }
+    .btn-primary {
+      background: linear-gradient(180deg, rgba(255,240,168,0.94) 0%, rgba(246,201,82,0.88) 46%, rgba(220,164,42,0.92) 100%);
+      color: #161108; width: 100%; min-height: 50px;
+      border: 1.5px solid rgba(255,248,214,0.88);
+      box-shadow: inset 0 2px 1px rgba(255,255,255,0.88), inset 0 -2px 6px rgba(176,118,18,0.35), 0 10px 26px -8px rgba(242,185,75,0.6);
+    }
+    .btn-primary:hover { filter: brightness(1.04); }
+    .btn-ghost {
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(205,220,255,0.09));
+      color: #fff; border: 1.25px solid rgba(255,255,255,0.52);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.72);
+    }
+    .btn-soft {
+      background: linear-gradient(180deg, rgba(235,195,118,0.24) 0%, rgba(130,104,72,0.16) 50%, rgba(228,188,112,0.18) 100%);
+      color: #ffd97d; border: 1.25px solid rgba(255,232,178,0.56);
+      box-shadow: inset 0 1px 0 rgba(255,248,220,0.68), inset 0 -1px 0 rgba(242,185,75,0.2);
+    }
+    .btn-sm { min-height: 42px; padding: 8px 16px; font-size: 13px; border-radius: 16px; }
+
+    /* Individual Frosted Glass Capsule Toggle Rows (1-to-1 Reference Match) */
     .toggle-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
     .toggle-row {
-      width: 100%; min-height: 60px; padding: 12px 14px;
-      border-radius: 12px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); text-align: left;
+      width: 100%; min-height: 62px; padding: 12px 16px;
+      border-radius: 18px; border: 1.25px solid rgba(255,255,255,0.48);
+      background: linear-gradient(180deg, rgba(255,255,255,0.19) 0%, rgba(200,220,255,0.08) 54%, rgba(255,255,255,0.13) 100%);
+      backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -1px 0 rgba(185,212,255,0.25), 0 6px 18px -8px rgba(12,16,46,0.42);
+      color: var(--text); text-align: left;
       display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;
+      transition: transform 140ms ease, border-color 160ms ease;
     }
-    .toggle-sub { font-size: 11px; color: var(--dim); margin-top: 2px; }
+    .toggle-row:active { transform: scale(0.985); }
+    .toggle-sub { font-size: 12px; color: var(--dim); margin-top: 2px; }
+
+    /* Gold Liquid Glass ON Switch & Silver Frosted OFF Switch */
     .switch {
-      width: 40px; height: 24px; border-radius: 99px; padding: 2px; flex-shrink: 0;
-      background: rgba(255,255,255,0.14); display: flex; align-items: center;
+      width: 54px; height: 30px; border-radius: 9999px; padding: 2.5px; flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(165,180,220,0.14) 100%);
+      border: 1px solid rgba(255,255,255,0.56);
+      box-shadow: inset 0 1px 3px rgba(20,24,56,0.34);
+      display: flex; align-items: center; position: relative;
+      transition: background 220ms cubic-bezier(0.22,1,0.36,1), box-shadow 220ms ease;
     }
-    .switch.on { background: var(--gold); justify-content: flex-end; }
-    .switch-knob { width: 20px; height: 20px; border-radius: 50%; background: #0c0f14; }
+    .switch.on {
+      background: linear-gradient(180deg, #ffdb75 0%, #f0b335 55%, #d6931f 100%);
+      border-color: rgba(255,244,200,0.85);
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.55), 0 0 14px rgba(245,190,72,0.56);
+    }
+    .switch-knob {
+      width: 24px; height: 24px; border-radius: 50%; background: #ffffff;
+      box-shadow: 0 2px 6px rgba(12,14,38,0.44);
+      transform: translateX(0);
+      transition: transform 220ms cubic-bezier(0.22,1,0.36,1);
+    }
+    .switch.on .switch-knob { transform: translateX(23px); }
+    .stabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 5px; border-radius: 18px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.28); margin-bottom: 12px; }
+    .stab { min-height: 38px; padding: 6px 4px; border-radius: 13px; border: 0; background: transparent; color: rgba(255,255,255,0.78); font-size: 11px; font-weight: 600; cursor: pointer; transition: all 180ms ease; }
+    .stab.active { background: linear-gradient(180deg, #ffdb75 0%, #f0b335 55%, #d6931f 100%); color: #1b1305; box-shadow: 0 4px 14px rgba(240,179,53,0.45); }
+    .stats-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .stat-box { padding: 10px; border-radius: 15px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.28); }
+    .stat-k { font-size: 10.5px; color: rgba(255,255,255,0.68); }
+    .stat-v { font-size: 14px; font-weight: 700; color: #ffd670; margin-top: 2px; }
+    .font-search { width: 100%; min-height: 38px; padding: 0 14px; border-radius: 9999px; background: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.32); color: #fff; font-size: 12.5px; margin-bottom: 10px; outline: none; }
+    .font-search::placeholder { color: rgba(255,255,255,0.55); }
+    .opt-panel { padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.32); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .opt-panel select, .opt-panel input { min-height: 36px; padding: 0 10px; border-radius: 10px; background: rgba(24,32,70,0.82); border: 1px solid rgba(255,255,255,0.28); color: #fff; font-size: 12.5px; outline: none; }
+    .opt-panel select:focus, .opt-panel input:focus { border-color: #ffd670; }
+    .badge-chip { min-width: 34px; height: 32px; padding: 0 8px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.10); color: #fff; font-size: 14px; cursor: pointer; }
+    .badge-chip.active { background: linear-gradient(180deg, #ffdb75 0%, #f0b335 55%, #d6931f 100%); color: #1b1305; border-color: rgba(255,245,205,0.9); font-weight: 700; }
+    .switch.show-off:not(.on)::after { content: "OFF"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 8.5px; font-weight: 700; letter-spacing: 0.03em; color: rgba(255,255,255,0.88); pointer-events: none; }
+
+    /* Pills & Separators */
     .sep-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
     .sep-btn {
-      min-height: 36px; min-width: 40px; padding: 6px 10px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
-      font-size: 12px; cursor: pointer;
+      min-height: 38px; min-width: 42px; padding: 6px 14px; border-radius: 9999px;
+      border: 1.25px solid rgba(255,255,255,0.42); background: rgba(255,255,255,0.12);
+      color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.62);
     }
-    .sep-btn.active { background: var(--gold); color: #0c0f14; border-color: var(--gold); font-weight: 700; }
-    .fonts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .sep-btn.active {
+      background: linear-gradient(180deg, #ffe28c 0%, #f0b335 55%, #d6931f 100%);
+      color: #161108; border-color: rgba(255,244,204,0.85);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), 0 6px 18px -6px rgba(242,185,75,0.55);
+    }
+
+    /* Fonts Grid */
+    .fonts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .font-btn {
-      min-height: 60px; padding: 10px 12px; border-radius: 12px;
-      border: 1px solid var(--border); background: var(--bg); color: var(--text);
-      text-align: left; cursor: pointer;
+      min-height: 66px; padding: 12px 14px; border-radius: 18px;
+      border: 1.25px solid rgba(255,255,255,0.42);
+      background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(200,220,255,0.08));
+      color: #fff; text-align: left; cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.65);
     }
-    .font-btn.active { border-color: var(--gold); background: rgba(229,169,60,0.12); }
-    .font-sample { font-size: 16px; font-weight: 600; }
+    .font-btn.active {
+      border-color: rgba(255,232,162,0.85);
+      background: linear-gradient(145deg, rgba(255,222,128,0.28), rgba(255,255,255,0.1));
+      box-shadow: inset 0 1px 0 rgba(255,248,220,0.85), 0 0 18px rgba(245,195,82,0.24);
+    }
+    .font-sample { font-size: 16px; font-weight: 700; }
     .font-meta { font-size: 11px; color: var(--dim); margin-top: 4px; display: flex; justify-content: space-between; }
-    .lock-txt { color: var(--gold); }
+    .lock-txt { color: var(--gold); font-weight: 600; }
+
+    /* Nick Generator */
     .nick-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
     .nick-item {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.17), rgba(185,205,255,0.08));
+      backdrop-filter: blur(22px) saturate(185%); -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border: 1.25px solid rgba(255,255,255,0.46);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.74), 0 10px 26px -12px rgba(10,12,42,0.52);
+      border-radius: 22px; padding: 12px 15px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .nick-val { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Tariffs */
     .tariff-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
     .tariff-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.17), rgba(185,205,255,0.07) 55%, rgba(255,195,235,0.09));
+      backdrop-filter: blur(22px) saturate(185%); -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border: 1.5px solid rgba(255,255,255,0.46);
+      box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.76), 0 16px 38px -14px rgba(10,12,42,0.6);
+      border-radius: 26px; padding: 20px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
     }
-    .tariff-card.active { border-color: var(--gold); background: #171e2a; }
+    .tariff-card.active {
+      border-color: rgba(255,230,152,0.82);
+      background: linear-gradient(145deg, rgba(255,224,132,0.28), rgba(255,255,255,0.1));
+      box-shadow: inset 0 1.5px 0 rgba(255,248,220,0.88), 0 0 28px rgba(245,195,82,0.26);
+    }
     .tariff-price { font-size: 22px; font-weight: 700; margin: 4px 0; }
-    .feat-list { list-style: none; padding: 12px 0 0; margin: 0; border-top: 1px solid var(--border); font-size: 13px; }
+    .feat-list { list-style: none; padding: 12px 0 0; margin: 0; border-top: 1px solid rgba(255,255,255,0.22); font-size: 13px; }
     .feat-list li { display: flex; justify-content: space-between; padding: 5px 0; color: var(--muted); }
-    .feat-list li .ok { color: var(--green); }
+    .feat-list li .ok { color: var(--green); font-weight: 700; }
+
+    /* Segmented Tabs */
     .seg-tabs {
-      display: flex; gap: 4px; padding: 4px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; overflow-x: auto;
+      display: flex; gap: 4px; padding: 5px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(180,200,255,0.1));
+      backdrop-filter: blur(26px) saturate(195%); -webkit-backdrop-filter: blur(26px) saturate(195%);
+      border: 1.5px solid rgba(255,255,255,0.48); border-radius: 9999px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.75);
+      margin-bottom: 16px; overflow-x: auto;
     }
     .seg-tabs button {
-      flex: 1; min-height: 40px; border: none; border-radius: 9px;
-      background: transparent; color: var(--muted); font-size: 13px; font-weight: 500;
-      cursor: pointer; white-space: nowrap; padding: 0 12px;
+      flex: 1; min-height: 38px; border: none; border-radius: 9999px;
+      background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; padding: 0 14px;
     }
-    .seg-tabs button.active { background: var(--gold); color: #0c0f14; font-weight: 700; }
-    .info-row {
-      display: flex; justify-content: space-between; gap: 12px;
-      padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 14px;
+    .seg-tabs button.active {
+      background: linear-gradient(180deg, #ffe28c 0%, #f0b335 55%, #d6931f 100%);
+      color: #161108; font-weight: 700;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.78);
     }
+
+    .info-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.18); font-size: 14px; }
     .info-row:last-child { border-bottom: none; }
     .faq-btn {
       width: 100%; padding: 15px 0; border: none; background: none; color: var(--text);
-      font-size: 14px; font-weight: 500; text-align: left; display: flex;
+      font-size: 14px; font-weight: 600; text-align: left; display: flex;
       justify-content: space-between; align-items: center; cursor: pointer;
     }
     .faq-ans { font-size: 13px; color: var(--muted); line-height: 1.55; padding: 0 0 14px; }
+
+    /* Exact 1-to-1 Floating Liquid Glass Bottom Dock with Glowing Gold Active Orb */
     .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
-      height: 64px; background: rgba(12,15,20,0.96); backdrop-filter: blur(10px);
-      border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr);
+      position: fixed; bottom: max(12px, env(safe-area-inset-bottom));
+      left: 14px; right: 14px; z-index: 40;
+      height: 68px; padding: 6px 8px; border-radius: 9999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(155,175,240,0.14) 50%, rgba(255,255,255,0.18) 100%);
+      backdrop-filter: blur(28px) saturate(215%); -webkit-backdrop-filter: blur(28px) saturate(215%);
+      border: 1.5px solid rgba(255,255,255,0.56);
+      box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.86), inset 0 -1px 0 rgba(190,220,255,0.42), 0 18px 42px -10px rgba(8,10,36,0.72);
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; align-items: center;
     }
     .bottom-nav button {
-      background: none; border: none; color: var(--dim); font-size: 11px; font-weight: 500;
+      height: 54px; background: none; border: none; border-radius: 9999px;
+      color: rgba(242,246,255,0.84); font-size: 11px; font-weight: 600;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-      cursor: pointer;
+      cursor: pointer; transition: transform 140ms ease, background 200ms ease;
     }
-    .bottom-nav button.active { color: var(--gold); }
-    .bottom-nav .ico { font-size: 18px; line-height: 1; }
+    .bottom-nav button:active { transform: scale(0.93); }
+    .bottom-nav button.active {
+      color: #ffffff;
+      background: radial-gradient(circle at 30% 24%, rgba(255,250,220,0.76) 0%, rgba(248,202,92,0.44) 48%, rgba(212,152,42,0.28) 100%);
+      border: 1.5px solid rgba(255,236,172,0.86);
+      box-shadow: inset 0 1.5px 4px rgba(255,255,255,0.86), 0 0 22px rgba(248,198,88,0.58);
+    }
+    .bottom-nav svg { width: 21px; height: 21px; }
+
+    /* Crystal Glass Toast */
     .toast {
-      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%); z-index: 60;
-      background: var(--elevated); border: 1px solid rgba(229,169,60,0.45);
-      color: var(--text); padding: 10px 16px; border-radius: 11px; font-size: 13px;
-      max-width: 90vw; text-align: center; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      position: fixed; bottom: 94px; left: 50%; transform: translateX(-50%); z-index: 60;
+      background: linear-gradient(180deg, rgba(255,255,255,0.26), rgba(145,165,235,0.22));
+      backdrop-filter: blur(28px) saturate(200%); -webkit-backdrop-filter: blur(28px) saturate(200%);
+      border: 1.5px solid rgba(255,240,192,0.68);
+      color: #fff; padding: 11px 20px; border-radius: 9999px; font-size: 13px; font-weight: 600;
+      max-width: 90vw; text-align: center;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.82), 0 16px 36px rgba(10,12,42,0.58);
     }
     .hidden { display: none !important; }
     @media (min-width: 768px) {
+      .header { max-width: 1120px; margin: 12px auto 0; }
       .desktop-nav { display: flex; }
       .bottom-nav { display: none; }
-      .main { padding: 24px 24px 48px; }
+      .main { padding: 26px 24px 48px; }
       .grid-2 { grid-template-columns: 5fr 7fr; }
-      .toggle-grid { grid-template-columns: 1fr 1fr; }
       .fonts-grid { grid-template-columns: repeat(3, 1fr); }
       .nick-list { grid-template-columns: 1fr 1fr; }
       .tariff-grid { grid-template-columns: repeat(4, 1fr); }
-      .toast { bottom: 24px; }
+      .toast { bottom: 28px; }
     }
   </style>
 </head>
@@ -222,12 +379,12 @@
         <div class="card">
           <div class="dial-row">
             <svg width="88" height="88" viewBox="0 0 120 120" aria-label="Soat">
-              <circle cx="60" cy="60" r="55" fill="#0c0f14" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+              <circle cx="60" cy="60" r="57" fill="rgba(16,20,42,0.78)" stroke="rgba(255,255,255,0.32)" stroke-width="1.5"/>
               <g id="dialTicks"></g>
               <line id="handHour" x1="60" y1="60" x2="60" y2="34" stroke="#f4f6f8" stroke-width="3" stroke-linecap="round"/>
               <line id="handMin" x1="60" y1="60" x2="60" y2="24" stroke="#f4f6f8" stroke-width="2" stroke-linecap="round"/>
-              <line id="handSec" x1="60" y1="68" x2="60" y2="18" stroke="#e5a93c" stroke-width="1.3" stroke-linecap="round"/>
-              <circle cx="60" cy="60" r="3" fill="#e5a93c"/>
+              <line id="handSec" x1="60" y1="68" x2="60" y2="18" stroke="#ffd670" stroke-width="1.3" stroke-linecap="round"/>
+              <circle cx="60" cy="60" r="3" fill="#ffd670"/>
             </svg>
             <div style="min-width:0">
               <div class="clock-big mono" id="liveStyledClock">00:00</div>
@@ -246,13 +403,13 @@
 
           <div class="bio-box">
             <div class="label">Bio ko'rinishi</div>
-            <div id="profBio" style="font-size:14px;color:#d6dde6;line-height:1.45;word-break:break-word;"></div>
+            <div id="profBio" style="font-size:14px;color:#ffffff;line-height:1.45;word-break:break-word;"></div>
           </div>
 
           <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#a2adb9">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:rgba(242,246,255,0.85)">
               <span>Holat</span>
-              <span id="clockStatusText" style="color:#a2adb9">O'rnatilmagan</span>
+              <span id="clockStatusText" style="color:rgba(242,246,255,0.85)">O'rnatilmagan</span>
             </div>
             <button class="btn btn-primary" id="saveClockBtn">Soatni o'rnatish</button>
             <div style="display:flex;gap:8px">
@@ -264,6 +421,18 @@
 
         <div class="card">
           <div class="toggle-grid">
+            <div class="stats-mini">
+              <div class="stat-box"><div class="stat-k">Faol kun</div><div class="stat-v" id="statDays">0 kun</div></div>
+              <div class="stat-box"><div class="stat-k">Hafta</div><div class="stat-v" id="statWeek">52-h</div></div>
+              <div class="stat-box"><div class="stat-k">Yil %</div><div class="stat-v" id="statYearPct">99%</div></div>
+            </div>
+            <div class="stabs" id="soatCatTabs">
+              <button type="button" class="stab active" data-scatbtn="all">Hammasi</button>
+              <button type="button" class="stab" data-scatbtn="calendar">Taqvim</button>
+              <button type="button" class="stab" data-scatbtn="live">Jonli bio</button>
+              <button type="button" class="stab" data-scatbtn="look">Ko'rinish</button>
+              <button type="button" class="stab" data-scatbtn="alerts">Eslatma</button>
+            </div>
             <button class="toggle-row" id="togNick">
               <div><div>Nickdagi soat</div><div class="toggle-sub">Familiya qismida</div></div>
               <div class="switch on"><div class="switch-knob"></div></div>
@@ -274,15 +443,199 @@
             </button>
             <button class="toggle-row" id="togBold">
               <div><div>Bio'da qalin shrift</div><div class="toggle-sub" id="boldSub">Plus va yuqori</div></div>
-              <div class="switch"><div class="switch-knob"></div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
             </button>
             <button class="toggle-row" id="togCountdown">
               <div><div>Yangi yil hisoblagichi</div><div class="toggle-sub" id="cdSub">Plus va yuqori</div></div>
               <div class="switch"><div class="switch-knob"></div></div>
             </button>
+                        <button class="toggle-row" id="togWeekday">
+              <div><div>Hafta kuni</div><div class="toggle-sub" id="wdSub">Starter va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togPrayer">
+              <div><div>Namoz vaqtlari</div><div class="toggle-sub" id="praySub">Plus va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <div class="opt-panel hidden" id="prayerPanel">
+              <span style="font-size:12px;color:rgba(242,246,255,0.85)">Shahar:</span>
+              <select id="inpPrayerCity">
+                <option value="tashkent">Toshkent</option>
+                <option value="samarkand">Samarqand</option>
+                <option value="bukhara">Buxoro</option>
+                <option value="andijan">Andijon</option>
+                <option value="namangan">Namangan</option>
+                <option value="fergana">Farg'ona</option>
+                <option value="karshi">Qarshi</option>
+                <option value="urgench">Urganch</option>
+                <option value="nukus">Nukus</option>
+              </select>
+            </div>
+            <button class="toggle-row" id="togHijri">
+              <div><div>Hijriy sana</div><div class="toggle-sub" id="hijriSub">Plus va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togCustomCd">
+              <div><div>Shaxsiy sanoq</div><div class="toggle-sub" id="ccdSub">Pro va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <div class="opt-panel hidden" id="ccdPanel" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <input id="inpCcdName" type="text" maxlength="28" placeholder="Tadbir nomi" />
+              <input id="inpCcdDate" type="date" />
+            </div>
+            <button class="toggle-row" id="togUsdRate">
+              <div><div>Dollar kursi (USD/UZS)</div><div class="toggle-sub" id="usdSub">Ultra va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togDayNight">
+              <div><div>Tungi/kunduzgi shrift</div><div class="toggle-sub" id="dnSub">Premium va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <div class="opt-panel hidden" id="dnPanel">
+              <span style="font-size:12px;color:rgba(242,246,255,0.85)">Tungi shrift (20:00–06:00):</span>
+              <select id="inpNightFont"></select>
+            </div>
+            <button class="toggle-row" id="togVipBadge">
+              <div><div>VIP belgisi</div><div class="toggle-sub" id="vipSub">VIP va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <div class="opt-panel hidden" id="vipPanel">
+              <span style="font-size:12px;color:rgba(242,246,255,0.85)">Belgi:</span>
+              <div id="vipSymRow" style="display:flex;gap:6px"></div>
+            </div>
+            <button class="toggle-row" id="togAlert">
+              <div><div>Ulanish uzilsa xabar</div><div class="toggle-sub" id="alertSub">Standard va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+                        <button class="toggle-row" id="togSeason" data-scat="calendar">
+              <div><div>Fasl nomi</div><div class="toggle-sub" id="seasonSub">Starter va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togWeekNum" data-scat="calendar">
+              <div><div>Hafta raqami</div><div class="toggle-sub" id="wnSub">Starter va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togYearProg" data-scat="calendar">
+              <div><div>Yil % progress-bar</div><div class="toggle-sub" id="ypSub">Standard va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togDayLen" data-scat="calendar">
+              <div><div>Kun uzunligi</div><div class="toggle-sub" id="dlSub">Plus va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togMoonPhase" data-scat="calendar">
+              <div><div>Oy fazasi</div><div class="toggle-sub" id="mpSub">Plus va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togHoliday" data-scat="calendar">
+              <div><div>Bayramlar sanog'i</div><div class="toggle-sub" id="holSub">Plus va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <div class="opt-panel hidden" id="holPanel" data-scat="calendar">
+              <span style="font-size:12px;color:rgba(242,246,255,0.85)">Bayram:</span>
+              <select id="inpHoliday">
+                <option value="ramadan">🌙 Ramazon oyi</option>
+                <option value="women">💐 8-mart</option>
+                <option value="navruz">🌸 Navro'z</option>
+                <option value="independence">🇺🇿 Mustaqillik kuni</option>
+                <option value="knowledge">📚 Yangi o'quv yili</option>
+                <option value="teachers">🎓 O'qituvchilar kuni</option>
+              </select>
+            </div>
+            <button class="toggle-row" id="togWeather" data-scat="live">
+              <div><div>Ob-havo (jonli)</div><div class="toggle-sub" id="wxSub">Plus va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togMood" data-scat="live">
+              <div><div>Kayfiyat emojisi</div><div class="toggle-sub" id="moodSub">Starter va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togQuote" data-scat="live">
+              <div><div>Kundalik motivatsiya</div><div class="toggle-sub" id="quoteSub">Starter va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togBusy" data-scat="live">
+              <div><div>Avtomatik "Bandman"</div><div class="toggle-sub" id="busySub">Standard va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togFact" data-scat="live">
+              <div><div>Tasodifiy fakt</div><div class="toggle-sub" id="factSub">Standard va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togJoke" data-scat="live">
+              <div><div>Kundalik hazil</div><div class="toggle-sub" id="jokeSub">Standard va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togMultiCity" data-scat="live">
+              <div><div>Ko'p shahar vaqti</div><div class="toggle-sub" id="mcSub">Pro va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togBilingual" data-scat="live">
+              <div><div>Ikki tilli bio (UZ/EN)</div><div class="toggle-sub" id="biSub">Pro va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togEurRate" data-scat="live">
+              <div><div>Euro kursi (EUR/UZS)</div><div class="toggle-sub" id="eurSub">Ultra va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togBtcPrice" data-scat="live">
+              <div><div>Bitkoin narxi (BTC)</div><div class="toggle-sub" id="btcSub">Diamond va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togNightMoon" data-scat="look">
+              <div><div>Tungi "oy" belgisi</div><div class="toggle-sub" id="nmSub">Starter va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togRandFont" data-scat="look">
+              <div><div>Kunlik tasodifiy shrift</div><div class="toggle-sub" id="rfSub">Plus va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togSeasonFr" data-scat="look">
+              <div><div>Mavsumiy bayram ramkasi</div><div class="toggle-sub" id="sfSub">Pro va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togEmojiFr" data-scat="look">
+              <div><div>Shaxsiy emoji-ramka</div><div class="toggle-sub" id="efSub">Pro va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <div class="opt-panel hidden" id="efPanel" data-scat="look">
+              <div id="efRow" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+            </div>
+            <button class="toggle-row" id="togExpiryAlert" data-scat="alerts">
+              <div><div>Tarif tugash eslatmasi</div><div class="toggle-sub" id="eaSub">Standard va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togLowBalAlert" data-scat="alerts">
+              <div><div>Balans kam eslatmasi</div><div class="toggle-sub" id="lbSub">Standard va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togAiTime" data-scat="alerts">
+              <div><div>AI javobga joriy vaqt</div><div class="toggle-sub" id="aitSub">Plus va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togDailyOk" data-scat="alerts">
+              <div><div>Kunlik "Hammasi joyida" hisobot</div><div class="toggle-sub" id="dokSub">Pro va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <button class="toggle-row" id="togReminder" data-scat="alerts">
+              <div><div>Belgilangan vaqtda eslatma</div><div class="toggle-sub" id="remSub">Pro va yuqori</div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
+            </button>
+            <div class="opt-panel hidden" id="remPanel" data-scat="alerts" style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+              <input id="inpRemTime" type="time" value="08:00" />
+              <input id="inpRemText" type="text" maxlength="60" placeholder="Eslatma matni" />
+            </div>
+            <div class="opt-panel" id="extraToolsPanel" data-scat="alerts" style="justify-content:space-between">
+              <button type="button" class="btn btn-soft btn-sm" id="btnExportCfg" style="flex:1;min-height:38px">Export JSON</button>
+              <button type="button" class="btn btn-soft btn-sm" id="btnQrToggle" style="flex:1;min-height:38px">QR ulanish</button>
+            </div>
+            <div class="opt-panel hidden" id="qrPanel" style="flex-direction:column;text-align:center">
+              <img id="qrImg" alt="QR" style="width:150px;height:150px;border-radius:12px;background:#fff;padding:6px" />
+              <span style="font-size:11.5px;color:rgba(255,255,255,0.8)">Skanerlab @arco_ai_javob_bot ni oching</span>
+            </div>
             <button class="toggle-row" id="togOnline">
               <div><div>Online rejim</div><div class="toggle-sub" id="onlineSub">Faqat Premium</div></div>
-              <div class="switch"><div class="switch-knob"></div></div>
+              <div class="switch show-off"><div class="switch-knob"></div></div>
             </button>
             <button class="toggle-row" id="tog24h">
               <div><div>24-soatlik format</div><div class="toggle-sub" id="fmtSub">20:46 ko'rinishi</div></div>
@@ -359,10 +712,10 @@
   </main>
 
   <nav class="bottom-nav" aria-label="Mobil menyu">
-    <button data-tab="soat" class="active"><span class="ico">🕐</span><span>Soat</span></button>
-    <button data-tab="nick"><span class="ico">🤩</span><span>Nik</span></button>
-    <button data-tab="tarif"><span class="ico">🛍</span><span>Tarif</span></button>
-    <button data-tab="account"><span class="ico">👤</span><span>Hisob</span></button>
+    <button data-tab="soat" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Soat</span></button>
+    <button data-tab="nick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M12.2 11.8 11 13M12.2 6.2 11 5M3 21l9-9"/></svg><span>Nik</span></button>
+    <button data-tab="tarif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7z"/></svg><span>Tarif</span></button>
+    <button data-tab="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg><span>Hisob</span></button>
   </nav>
 
   <div class="toast hidden" id="toast"></div>
@@ -445,8 +798,8 @@
         try {
           tg.ready();
           tg.expand();
-          tg.setHeaderColor && tg.setHeaderColor("#0c0f14");
-          tg.setBackgroundColor && tg.setBackgroundColor("#0c0f14");
+          tg.setHeaderColor && tg.setHeaderColor("#171c44");
+          tg.setBackgroundColor && tg.setBackgroundColor("#171c44");
           tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
         } catch (e) {}
       }
@@ -496,7 +849,7 @@
           body: "ARCO AI yangilandi: Soatchi AI Mini App, 100 ta soat shrifti, 20 ta tarif (1 Yillikgacha), nik generator va yangilangan /start menyusi ishga tushdi."
         }),
         cfg: load(CFG_KEY, {
-          enabled: false, nickClock: true, bioClock: false, bioBold: false, bioCountdown: false, onlineMode: false,
+          enabled: false, nickClock: true, bioClock: false, bioBold: false, bioCountdown: false, showWeekday: false, bioPrayer: false, prayerCity: "tashkent", bioHijri: false, bioCustomCountdown: false, customEventName: "Tug'ilgan kun", customEventDate: "2027-01-15", bioUsdRate: false, autoDayNightFont: false, nightFontId: "mono_0", vipBadge: false, vipBadgeSymbol: "✓", disconnectAlert: true, bioSeason: false, showWeekNumber: false, bioYearProgress: false, bioDayLength: false, bioMoonPhase: false, bioHoliday: false, selectedHoliday: "navruz", bioWeather: false, bioEurRate: false, bioBtcPrice: false, multiCityClock: false, bilingualBio: false, bioQuote: false, bioFact: false, bioJoke: false, moodEmoji: false, busyMode: false, randomDailyFont: false, nightMoonIcon: false, seasonalFrame: false, customEmojiFrame: "none", expiryAlert: true, lowBalanceAlert: true, dailyOkReport: false, aiIncludeTime: false, reminderEnabled: false, reminderTime: "08:00", reminderText: "Bugungi rejalarni tekshiring", enabledSince: "", onlineMode: false,
           format24h: true, timezone: "Asia/Tashkent", fontId: "bold_0",
           separator: " · ",
           displayName: tgUser ? (tgUser.first_name || "Foydalanuvchi") : "𝔸ℝℂ𝕆 (𝕁7)",
@@ -604,7 +957,7 @@
         line.setAttribute("y1", 60 - Math.cos(a) * r1);
         line.setAttribute("x2", 60 + Math.sin(a) * 50);
         line.setAttribute("y2", 60 - Math.cos(a) * 50);
-        line.setAttribute("stroke", i % 3 === 0 ? "#e5a93c" : "rgba(255,255,255,0.28)");
+        line.setAttribute("stroke", i % 3 === 0 ? "#ffd670" : "rgba(255,255,255,0.28)");
         line.setAttribute("stroke-width", i % 3 === 0 ? "2" : "1");
         line.setAttribute("stroke-linecap", "round");
         ticks.appendChild(line);
@@ -620,9 +973,119 @@
         return (f.p || "") + out + (f.s || "");
       };
 
+      
+      const UZ_CITIES = {
+        tashkent: [41.2995, 69.2401], samarkand: [39.6542, 66.9597], bukhara: [39.7747, 64.4286],
+        andijan: [40.7821, 72.3442], namangan: [40.9983, 71.6726], fergana: [40.3842, 71.7843],
+        karshi: [38.8606, 65.7891], urgench: [41.55, 60.6333], nukus: [42.4602, 59.6166]
+      };
+      const UZ_WD = ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"];
+      const HIJRI_M = ["Muharram", "Safar", "Rabiul avval", "Rabiul oxir", "Jumadul avval", "Jumadul oxir", "Rajab", "Sha'bon", "Ramazon", "Shavvol", "Zulqada", "Zulhijja"];
+      const VIP_SYMS = ["✓", "★", "✦", "♛", "💎"];
+      let liveUsdRate = "";
+      let usdFetched = false;
+      const loadUsdRate = () => {
+        if (usdFetched) return;
+        usdFetched = true;
+        fetch("https://cbu.uz/uz/arkhiv-kursov-valyut/json/USD/")
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            const raw = Array.isArray(d) ? Number(d[0] && d[0].Rate) : 0;
+            if (raw > 0) { liveUsdRate = Math.round(raw).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm"; updateClock(); renderControls(); }
+          }).catch(() => {});
+      };
+            const QUOTES_UZ = ["Bugungi harakat — ertangi natija.", "Kichik qadamlar katta orzularga eltadi.", "Sabr va mehnat hamma narsani yengadi.", "Vaqtni qadrlagan — hayotni qadrlagan.", "Eng yaxshi investitsiya — bilim."];
+      const FACTS_UZ = ["Fakt: Inson yuragi kuniga 100 000 marta uradi.", "Fakt: Asal hech qachon aynimaydi.", "Fakt: Yorug'lik 1 soniyada 300 000 km bosadi.", "Fakt: Bambuk kuniga 90 sm o'sadi."];
+      const JOKES_UZ = ["Dasturchi uxlamaydi, compile kutadi.", "Qahva tugasa, kod ham to'xtaydi.", "Wi-Fi uzilsa, oilani eslab qolamiz.", "Telefon 1% — yorug'lik tezligida zaryadga."];
+      const EMOJI_FRS = [["none","Oddiy","",""],["bolt","⚡ ⚡","⚡","⚡"],["moon","🌙 🌙","🌙","🌙"],["spark","✨ ✨","✨","✨"],["fire","🔥 🔥","🔥","🔥"],["crown","👑","👑 ",""],["diamond","💎 💎","💎","💎"]];
+      const MULTI_Z = [["TAS","Asia/Tashkent"],["MSK","Europe/Moscow"],["DXB","Asia/Dubai"],["LON","Europe/London"],["NYC","America/New_York"]];
+      const HOL_LIST = { ramadan: ["🌙", "Ramazon oyi", 2, 8], women: ["💐", "8-mart", 3, 8], navruz: ["🌸", "Navro'z", 3, 21], independence: ["🇺🇿", "Mustaqillik kuni", 9, 1], knowledge: ["📚", "Yangi o'quv yili", 9, 2], teachers: ["🎓", "O'qituvchilar kuni", 10, 1] };
+      let liveEurRate = "", eurFetched = false, liveBtc = "", btcFetched = false, liveWx = "", wxKey = "";
+      const loadEur = () => { if (eurFetched) return; eurFetched = true; fetch("https://cbu.uz/uz/arkhiv-kursov-valyut/json/EUR/").then(r=>r.ok?r.json():null).then(d=>{ const v = Array.isArray(d)?Number(d[0]&&d[0].Rate):0; if (v>0){ liveEurRate = Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ")+" so'm"; updateClock(); renderControls(); } }).catch(()=>{}); };
+      const loadBtc = () => { if (btcFetched) return; btcFetched = true; fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd").then(r=>r.ok?r.json():null).then(d=>{ const v = d&&d.bitcoin?Number(d.bitcoin.usd):0; if (v>0){ liveBtc = "$"+Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,","); updateClock(); renderControls(); } }).catch(()=>{}); };
+      const loadWx = (cid) => { if (wxKey === cid && liveWx) return; wxKey = cid; const c = UZ_CITIES[cid]||UZ_CITIES.tashkent; fetch("https://api.open-meteo.com/v1/forecast?latitude="+c[0]+"&longitude="+c[1]+"&current_weather=true").then(r=>r.ok?r.json():null).then(d=>{ const cw = d&&d.current_weather; if (cw && typeof cw.temperature==="number"){ const t = Math.round(cw.temperature); const ic = cw.weathercode===0?"☀️":cw.weathercode<=3?"⛅":cw.weathercode<=48?"🌫":cw.weathercode<=67?"🌧":"❄️"; liveWx = ic+" "+cid.charAt(0).toUpperCase()+cid.slice(1)+" "+(t>0?"+"+t:t)+"°C"; updateClock(); renderControls(); } }).catch(()=>{}); };
+      const getSeason = (d) => { const m = getZoneParts(d,"Asia/Tashkent").m; return m>=3&&m<=5?"🌱 Bahor":m>=6&&m<=8?"☀️ Yoz":m>=9&&m<=11?"🍂 Kuz":"❄️ Qish"; };
+      const getWeekNum = (d) => { const dt = new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const dn = dt.getUTCDay()||7; dt.setUTCDate(dt.getUTCDate()+4-dn); const ys = new Date(Date.UTC(dt.getUTCFullYear(),0,1)); return Math.ceil(((dt-ys)/86400000+1)/7); };
+      const getYearPct = (d) => { const y = d.getFullYear(); const pct = Math.min(100,Math.max(0,Math.round(((d.getTime()-Date.UTC(y,0,1))/(Date.UTC(y+1,0,1)-Date.UTC(y,0,1)))*100))); return { pct, bar: "▓".repeat(Math.round(pct/10))+"░".repeat(10-Math.round(pct/10))+" "+pct+"%" }; };
+      const getMoonPh = (d) => { const ph = (((d.getTime()-Date.UTC(2000,0,6,18,14))/86400000)%29.53058867+29.53058867)%29.53058867; return ph<1.85||ph>27.68?"🌑 Yangi oy":ph<7.38?"🌒 O'suvchi oy":ph<11.07?"🌓 Birinchi chorak":ph<14.77?"🌔 To'lishuvchi oy":ph<16.61?"🌕 To'lin oy":"🌘 Kamayuvchi oy"; };
+      const getDayLen = (d, cid) => { const c = UZ_CITIES[cid]||UZ_CITIES.tashkent, rad=Math.PI/180; const tp=getZoneParts(d,"Asia/Tashkent"); const doy=Math.floor((Date.UTC(tp.y,tp.m-1,tp.d)-Date.UTC(tp.y,0,0))/86400000); const decl=23.44*Math.sin(2*Math.PI/365*(doy-81))*rad; const ch=Math.max(-1,Math.min(1,(Math.sin(-0.833*rad)-Math.sin(c[0]*rad)*Math.sin(decl))/(Math.cos(c[0]*rad)*Math.cos(decl)))); const hf=2*Math.acos(ch)*180/Math.PI/15; return "🌅 Kun: "+Math.floor(hf)+"s "+Math.round((hf-Math.floor(hf))*60)+"d"; };
+      const getHolCd = (d, id) => { const h = HOL_LIST[id]||HOL_LIST.navruz; const tp = getZoneParts(d,"Asia/Tashkent"); let ty = tp.y, tm = Date.UTC(ty,h[2]-1,h[3],-5); if (tm < d.getTime()-86400000) tm = Date.UTC(ty+1,h[2]-1,h[3],-5); const diff = tm - d.getTime(); return diff<=0 ? h[0]+" Bugun "+h[1]+"!" : h[0]+" "+h[1]+"gacha "+Math.floor(diff/86400000)+" kun"; };
+      const getDoy = (d) => Math.floor((d.getTime()-Date.UTC(d.getFullYear(),0,0))/86400000);
+      const getMood = (h) => h<6?"😴":h<9?"☕":h<12?"💪":h<15?"🔥":h<18?"🚀":h<21?"🌇":"🌙";
+      const getSeasonFr = (d) => { const m=getZoneParts(d,"Asia/Tashkent").m; return m===12||m===1?["❄️","🎄"]:m===3?["🌸","🌸"]:m===9?["🇺🇿","🇺🇿"]:["✨","✨"]; };
+      const getZoneParts = (date, tz) => {
+        try {
+          const p = new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short", hour12: false }).formatToParts(date);
+          const g = t => (p.find(x => x.type === t) || {}).value || "";
+          const wm = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+          return { y: Number(g("year")) || date.getFullYear(), m: Number(g("month")) || date.getMonth() + 1, d: Number(g("day")) || date.getDate(), h: Number(g("hour")) % 24, min: Number(g("minute")) || 0, wd: wm[g("weekday")] ?? date.getDay() };
+        } catch { return { y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate(), h: date.getHours(), min: date.getMinutes(), wd: date.getDay() }; }
+      };
+      const getHijriUz = (date) => {
+        try {
+          const p = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Asia/Tashkent" }).formatToParts(date);
+          const d = Number((p.find(x => x.type === "day") || {}).value);
+          const m = Number((p.find(x => x.type === "month") || {}).value);
+          const y = Number((p.find(x => x.type === "year") || {}).value);
+          if (d && m && y) return "🌙 " + d + "-" + (HIJRI_M[m - 1] || "Muharram") + " " + y;
+        } catch {}
+        const jd = Math.floor(date.getTime() / 86400000) + 2440588;
+        const l = jd - 1948440 + 10632, n = Math.floor((l - 1) / 10631), l2 = l - 10631 * n + 354;
+        const j = Math.floor((10985 - l2) / 5316) * Math.floor(50 * l2 / 17719) + Math.floor(l2 / 5670) * Math.floor(43 * l2 / 15238);
+        const l3 = l2 - Math.floor((30 - j) / 15) * Math.floor(17719 * j / 50) - Math.floor(j / 16) * Math.floor(15238 * j / 43) + 29;
+        const m = Math.floor(24 * l3 / 709), d = l3 - Math.floor(709 * m / 24), y = 30 * n + j - 30;
+        return "🌙 " + d + "-" + (HIJRI_M[m - 1] || "Muharram") + " " + y;
+      };
+      const getNextPrayer = (date, cityId) => {
+        const coords = UZ_CITIES[cityId] || UZ_CITIES.tashkent;
+        const lat = coords[0], lon = coords[1], rad = Math.PI / 180, deg = 180 / Math.PI;
+        const tp = getZoneParts(date, "Asia/Tashkent");
+        const a = Math.floor((14 - tp.m) / 12), yy = tp.y + 4800 - a, mm = tp.m + 12 * a - 3;
+        const jd = tp.d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045 - 0.5;
+        const dd = jd - 2451545.0, g = ((357.529 + 0.98560028 * dd) % 360) * rad, q = (280.459 + 0.98564736 * dd) % 360;
+        const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, e = (23.439 - 0.00000036 * dd) * rad;
+        const decl = Math.asin(Math.sin(e) * Math.sin(L));
+        let ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) * deg / 15;
+        ra = ((ra % 24) + 24) % 24;
+        let eqT = q / 15 - ra; if (eqT > 12) eqT -= 24; if (eqT < -12) eqT += 24;
+        const noon = 12 + 5 - lon / 15 - eqT;
+        const ha = ang => {
+          const c = (Math.sin(ang * rad) - Math.sin(lat * rad) * Math.sin(decl)) / (Math.cos(lat * rad) * Math.cos(decl));
+          return (c > 1 || c < -1) ? 6 : Math.acos(c) * deg / 15;
+        };
+        const asrA = Math.atan(1 / (2 + Math.tan(Math.abs(lat * rad - decl)))) * deg;
+        const list = [
+          ["Bomdod", Math.round((noon - ha(-15)) * 60)],
+          ["Peshin", Math.round((noon + 0.05) * 60)],
+          ["Asr", Math.round((noon + ha(asrA)) * 60)],
+          ["Shom", Math.round((noon + ha(-0.833)) * 60)],
+          ["Xufton", Math.round((noon + ha(-15)) * 60)],
+        ];
+        const nowMin = tp.h * 60 + tp.min;
+        let tgt = list.find(x => x[1] > nowMin), diff = tgt ? tgt[1] - nowMin : (1440 - nowMin + list[0][1]);
+        if (!tgt) tgt = list[0];
+        const hh = Math.floor(diff / 60), mi = diff % 60;
+        return hh > 0 ? ("🕌 " + tgt[0] + "gacha " + hh + "s " + mi + "d") : ("🕌 " + tgt[0] + "gacha " + mi + "d");
+      };
+      const getCustomCd = (date, name, dstr) => {
+        const lbl = (name || "Tadbir").trim();
+        const m = String(dstr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return "🎯 " + lbl;
+        const diff = Date.UTC(+m[1], +m[2] - 1, +m[3], -5) - date.getTime();
+        if (diff <= 0) return "🎉 " + lbl + " bugun!";
+        const days = Math.floor(diff / 86400000), hrs = Math.floor(diff % 86400000 / 3600000);
+        return days > 0 ? ("🎯 " + lbl + "gacha " + days + " kun " + hrs + " soat") : ("🎯 " + lbl + "gacha " + hrs + " soat");
+      };
       function updateClock() {
         const now = new Date();
-        const styled = formatClock(now, state.cfg.fontId, state.cfg.timezone, state.cfg.format24h, false);
+        const tpNow = getZoneParts(now, state.cfg.timezone);
+        const isNight = (tpNow.h >= 20 || tpNow.h < 6);
+        const activeFid = (state.cfg.autoDayNightFont && unlocked("premium") && isNight) ? (state.cfg.nightFontId || state.cfg.fontId) : state.cfg.fontId;
+        const styled = formatClock(now, activeFid, state.cfg.timezone, state.cfg.format24h, false);
+        const mc = (state.cfg.multiCityClock && unlocked("pro")) ? MULTI_Z[Math.floor(now.getTime()/60000)%MULTI_Z.length] : null;
+        const clockCore = [mc?mc[0]:"", (state.cfg.showWeekday && unlocked("starter"))?UZ_WD[tpNow.wd]:"", (state.cfg.showWeekNumber && unlocked("starter"))?("H"+getWeekNum(now)):"", styled, (state.cfg.nightMoonIcon && unlocked("starter") && isNight)?"🌙":""].filter(Boolean).join(" ");
+        const efr = (state.cfg.seasonalFrame && unlocked("pro")) ? getSeasonFr(now) : ((state.cfg.customEmojiFrame && state.cfg.customEmojiFrame!=="none" && unlocked("pro")) ? ((EMOJI_FRS.find(x=>x[0]===state.cfg.customEmojiFrame)||EMOJI_FRS[0]).slice(2)) : ["",""]);
+        const clockWithDay = efr[0] + clockCore + efr[1];
         const plain = formatClock(now, "standard", state.cfg.timezone, state.cfg.format24h, true);
         document.getElementById("liveStyledClock").textContent = styled;
         document.getElementById("livePlainClock").textContent = plain + " · " + (state.cfg.format24h ? "24 soat" : "12 soat");
@@ -641,8 +1104,21 @@
         document.getElementById("handHour").setAttribute("transform", "rotate(" + ((h % 12) * 30 + m * 0.5) + " 60 60)");
 
         const baseName = state.cfg.displayName || state.acc.firstName || "ARCO";
-        document.getElementById("profAvatar").textContent = Array.from(baseName)[0].toUpperCase();
-        document.getElementById("profName").textContent = state.cfg.nickClock ? baseName + state.cfg.separator + styled : baseName;
+        const avEl = document.getElementById("profAvatar");
+        if (tgUser && tgUser.photo_url && !avEl.dataset.imgErr) {
+          if (!avEl.querySelector("img")) {
+            avEl.innerHTML = "";
+            const im = document.createElement("img");
+            im.src = tgUser.photo_url; im.alt = baseName;
+            im.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;";
+            im.onerror = () => { avEl.dataset.imgErr = "1"; avEl.textContent = Array.from(baseName)[0].toUpperCase(); };
+            avEl.style.overflow = "hidden"; avEl.style.padding = "0";
+            avEl.appendChild(im);
+          }
+        } else { avEl.textContent = Array.from(baseName)[0].toUpperCase(); }
+        const badge = (state.cfg.vipBadge && unlocked("vip")) ? (" " + (state.cfg.vipBadgeSymbol || "✓")) : "";
+        const dispWithBadge = ((state.cfg.busyMode && unlocked("standard"))?"⛔ ":"") + ((state.cfg.moodEmoji && unlocked("starter"))?(getMood(tpNow.h)+" "):"") + baseName + badge;
+        document.getElementById("profName").textContent = state.cfg.nickClock ? dispWithBadge + state.cfg.separator + clockWithDay : dispWithBadge;
         const st = document.getElementById("profStatus");
         if (false) {
           st.textContent = "online · doimiy rejim"; st.className = "prof-status online";
@@ -658,8 +1134,24 @@
           const d = Math.floor(diff / 86400000), hh = Math.floor(diff % 86400000 / 3600000), mm = Math.floor(diff % 3600000 / 60000);
           bioLine = ("🎊 Yangi yilgacha " + d + " kun " + hh + " soat " + mm + " minut qoldi! " + bioLine).trim();
         }
+        if (state.cfg.bioCustomCountdown && unlocked("pro")) parts.push(getCustomCd(now, state.cfg.customEventName, state.cfg.customEventDate));
+        if (state.cfg.bioPrayer && unlocked("plus")) parts.push(getNextPrayer(now, state.cfg.prayerCity || "tashkent"));
+        if (state.cfg.bioHijri && unlocked("plus")) parts.push(getHijriUz(now));
+        if (state.cfg.bioSeason && unlocked("starter")) parts.push(getSeason(now));
+        if (state.cfg.bioYearProgress && unlocked("standard")) parts.push(getYearPct(now).bar);
+        if (state.cfg.bioDayLength && unlocked("plus")) parts.push(getDayLen(now, state.cfg.prayerCity||"tashkent"));
+        if (state.cfg.bioMoonPhase && unlocked("plus")) parts.push(getMoonPh(now));
+        if (state.cfg.bioHoliday && unlocked("plus")) parts.push(getHolCd(now, state.cfg.selectedHoliday||"navruz"));
+        if (state.cfg.bioWeather && unlocked("plus")) { loadWx(state.cfg.prayerCity||"tashkent"); parts.push(liveWx || "🌤 Ob-havo..."); }
+        if (state.cfg.bioUsdRate && unlocked("ultra")) { loadUsdRate(); parts.push("💵 1$ = " + (liveUsdRate || "CBU...")); }
+        if (state.cfg.bioEurRate && unlocked("ultra")) { loadEur(); parts.push("💶 1€ = " + (liveEurRate || "CBU...")); }
+        if (state.cfg.bioBtcPrice && unlocked("diamond")) { loadBtc(); parts.push("₿ " + (liveBtc || "BTC...")); }
+        if (state.cfg.bioQuote && unlocked("starter")) parts.push("💬 " + QUOTES_UZ[getDoy(now)%QUOTES_UZ.length]);
+        if (state.cfg.bioFact && unlocked("standard")) parts.push(FACTS_UZ[getDoy(now)%FACTS_UZ.length]);
+        if (state.cfg.bioJoke && unlocked("standard")) parts.push("😄 " + JOKES_UZ[getDoy(now)%JOKES_UZ.length]);
+        if (state.cfg.busyMode && unlocked("standard")) parts.push((state.cfg.bilingualBio && unlocked("pro") && now.getMinutes()%2===1)?"Busy right now":"Hozir bandman");
         if (bioLine) parts.push(bioLine);
-        if (bioActive) parts.push("🕒 " + styled);
+        if (bioActive) parts.push("🕒 " + clockWithDay);
         if (!unlocked("standard")) parts.push(FREE_AD);
         document.getElementById("profBio").textContent = parts.join(" ");
         document.querySelectorAll("[data-font-sample]").forEach(el => {
@@ -680,6 +1172,83 @@
         setSw("togCountdown", state.cfg.bioCountdown && unlocked("plus"));
         document.getElementById("boldSub").textContent = unlocked("plus") ? "Bio matnini qalin qiladi" : "Plus va yuqori";
         document.getElementById("cdSub").textContent = unlocked("plus") ? "🎉 Yangi yilgacha ... qoldi" : "Plus va yuqori";
+                const nowRc = new Date();
+        const tpRc = getZoneParts(nowRc, state.cfg.timezone);
+        setSw("togWeekday", state.cfg.showWeekday && unlocked("starter"));
+        document.getElementById("wdSub").textContent = unlocked("starter") ? (UZ_WD[tpRc.wd] + " · soat yonida") : "Starter va yuqori";
+        setSw("togPrayer", state.cfg.bioPrayer && unlocked("plus"));
+        document.getElementById("praySub").textContent = unlocked("plus") ? getNextPrayer(nowRc, state.cfg.prayerCity || "tashkent") : "Plus va yuqori";
+        document.getElementById("prayerPanel").classList.toggle("hidden", !(state.cfg.bioPrayer && unlocked("plus")));
+        document.getElementById("inpPrayerCity").value = state.cfg.prayerCity || "tashkent";
+        setSw("togHijri", state.cfg.bioHijri && unlocked("plus"));
+        document.getElementById("hijriSub").textContent = unlocked("plus") ? getHijriUz(nowRc) : "Plus va yuqori";
+        setSw("togCustomCd", state.cfg.bioCustomCountdown && unlocked("pro"));
+        document.getElementById("ccdSub").textContent = unlocked("pro") ? getCustomCd(nowRc, state.cfg.customEventName, state.cfg.customEventDate) : "Pro va yuqori";
+        document.getElementById("ccdPanel").style.display = (state.cfg.bioCustomCountdown && unlocked("pro")) ? "grid" : "none";
+        document.getElementById("inpCcdName").value = state.cfg.customEventName || "";
+        document.getElementById("inpCcdDate").value = state.cfg.customEventDate || "";
+        setSw("togUsdRate", state.cfg.bioUsdRate && unlocked("ultra"));
+        document.getElementById("usdSub").textContent = unlocked("ultra") ? ("Kunlik Markaziy Bank" + (liveUsdRate ? " · 1$ = " + liveUsdRate : "")) : "Ultra va yuqori";
+        setSw("togDayNight", state.cfg.autoDayNightFont && unlocked("premium"));
+        document.getElementById("dnSub").textContent = unlocked("premium") ? "20:00–06:00 boshqa shrift" : "Premium va yuqori";
+        document.getElementById("dnPanel").classList.toggle("hidden", !(state.cfg.autoDayNightFont && unlocked("premium")));
+        const nfSel = document.getElementById("inpNightFont");
+        if (!nfSel.options.length) { FONTS.forEach(f => { const o = document.createElement("option"); o.value = f.id; o.textContent = f.name; nfSel.appendChild(o); }); }
+        nfSel.value = state.cfg.nightFontId || "mono_0";
+        setSw("togVipBadge", state.cfg.vipBadge && unlocked("vip"));
+        document.getElementById("vipSub").textContent = unlocked("vip") ? ("Ismda: " + (state.cfg.vipBadgeSymbol || "✓")) : "VIP va yuqori";
+        document.getElementById("vipPanel").classList.toggle("hidden", !(state.cfg.vipBadge && unlocked("vip")));
+        const symRow = document.getElementById("vipSymRow");
+        symRow.innerHTML = "";
+        VIP_SYMS.forEach(sym => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "badge-chip" + ((state.cfg.vipBadgeSymbol || "✓") === sym ? " active" : "");
+          b.textContent = sym;
+          b.onclick = () => { state.cfg.vipBadgeSymbol = sym; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true); };
+          symRow.appendChild(b);
+        });
+                document.getElementById("statDays").textContent = (state.cfg.enabled && state.cfg.enabledSince) ? (Math.max(1, Math.floor((Date.now()-new Date(state.cfg.enabledSince).getTime())/86400000)+1) + " kun") : "0 kun";
+        document.getElementById("statWeek").textContent = getWeekNum(nowRc) + "-hafta";
+        document.getElementById("statYearPct").textContent = getYearPct(nowRc).pct + "%";
+        setSw("togSeason", state.cfg.bioSeason && unlocked("starter"));
+        setSw("togWeekNum", state.cfg.showWeekNumber && unlocked("starter"));
+        setSw("togYearProg", state.cfg.bioYearProgress && unlocked("standard"));
+        setSw("togDayLen", state.cfg.bioDayLength && unlocked("plus"));
+        setSw("togMoonPhase", state.cfg.bioMoonPhase && unlocked("plus"));
+        setSw("togHoliday", state.cfg.bioHoliday && unlocked("plus"));
+        document.getElementById("holPanel").classList.toggle("hidden", !(state.cfg.bioHoliday && unlocked("plus")));
+        document.getElementById("inpHoliday").value = state.cfg.selectedHoliday || "navruz";
+        setSw("togWeather", state.cfg.bioWeather && unlocked("plus"));
+        document.getElementById("wxSub").textContent = unlocked("plus") ? (liveWx || "Open-Meteo shahar ob-havosi") : "Plus va yuqori";
+        setSw("togMood", state.cfg.moodEmoji && unlocked("starter"));
+        setSw("togQuote", state.cfg.bioQuote && unlocked("starter"));
+        setSw("togBusy", state.cfg.busyMode && unlocked("standard"));
+        setSw("togFact", state.cfg.bioFact && unlocked("standard"));
+        setSw("togJoke", state.cfg.bioJoke && unlocked("standard"));
+        setSw("togMultiCity", state.cfg.multiCityClock && unlocked("pro"));
+        setSw("togBilingual", state.cfg.bilingualBio && unlocked("pro"));
+        setSw("togEurRate", state.cfg.bioEurRate && unlocked("ultra"));
+        document.getElementById("eurSub").textContent = unlocked("ultra") ? ("Markaziy Bank" + (liveEurRate ? " · 1€ = "+liveEurRate : "")) : "Ultra va yuqori";
+        setSw("togBtcPrice", state.cfg.bioBtcPrice && unlocked("diamond"));
+        document.getElementById("btcSub").textContent = unlocked("diamond") ? ("CoinGecko jonli" + (liveBtc ? " · "+liveBtc : "")) : "Diamond va yuqori";
+        setSw("togNightMoon", state.cfg.nightMoonIcon && unlocked("starter"));
+        setSw("togRandFont", state.cfg.randomDailyFont && unlocked("plus"));
+        setSw("togSeasonFr", state.cfg.seasonalFrame && unlocked("pro"));
+        setSw("togEmojiFr", state.cfg.customEmojiFrame && state.cfg.customEmojiFrame!=="none" && unlocked("pro"));
+        document.getElementById("efPanel").classList.toggle("hidden", !(state.cfg.customEmojiFrame && state.cfg.customEmojiFrame!=="none" && unlocked("pro")));
+        const efRow = document.getElementById("efRow"); efRow.innerHTML = "";
+        EMOJI_FRS.forEach(fr => { const b = document.createElement("button"); b.type="button"; b.className="badge-chip"+((state.cfg.customEmojiFrame||"none")===fr[0]?" active":""); b.textContent=fr[1]; b.onclick=()=>{ state.cfg.customEmojiFrame=fr[0]; save(CFG_KEY,state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false,true); }; efRow.appendChild(b); });
+        setSw("togExpiryAlert", state.cfg.expiryAlert && unlocked("standard"));
+        setSw("togLowBalAlert", state.cfg.lowBalanceAlert && unlocked("standard"));
+        setSw("togAiTime", state.cfg.aiIncludeTime && unlocked("plus"));
+        setSw("togDailyOk", state.cfg.dailyOkReport && unlocked("pro"));
+        setSw("togReminder", state.cfg.reminderEnabled && unlocked("pro"));
+        document.getElementById("remPanel").style.display = (state.cfg.reminderEnabled && unlocked("pro")) ? "grid" : "none";
+        document.getElementById("inpRemTime").value = state.cfg.reminderTime || "08:00";
+        document.getElementById("inpRemText").value = state.cfg.reminderText || "";
+        setSw("togAlert", state.cfg.disconnectAlert && unlocked("standard"));
+        document.getElementById("alertSub").textContent = unlocked("standard") ? "Ulanish uzilsa bot ogohlantiradi" : "Standard va yuqori";
         setSw("togOnline", false);
         setSw("tog24h", state.cfg.format24h);
         document.getElementById("fmtSub").textContent = state.cfg.format24h ? "20:46 ko'rinishi" : "08:46 PM ko'rinishi";
@@ -690,7 +1259,7 @@
         const offBtn = document.getElementById("offClockBtn");
         if (stEl) {
           stEl.textContent = state.cfg.enabled ? "O'rnatilgan ✓ (Faol)" : "O'rnatilmagan";
-          stEl.style.color = state.cfg.enabled ? "#34c38f" : "#a2adb9";
+          stEl.style.color = state.cfg.enabled ? "#44e59b" : "rgba(242,246,255,0.85)";
         }
         if (saveBtn) saveBtn.textContent = state.cfg.enabled ? "Yangilash (O'rnatilgan ✓)" : "Soatni o'rnatish";
         if (offBtn) offBtn.classList.toggle("hidden", !state.cfg.enabled);
@@ -766,10 +1335,10 @@
           const card = document.createElement("div");
           card.className = "tariff-card" + (act ? " active" : "");
           card.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center"><strong>' + p.name + '</strong>' +
-            (act ? '<span style="font-size:12px;color:#e5a93c">Faol</span>' : (p.id === "yearly" ? '<span style="font-size:12px;color:#e5a93c">Eng foydali · -5%</span>' : (p.oldPrice > 0 ? '<span style="font-size:12px;color:#34c38f">-5%</span>' : ''))) + '</div>' +
+            (act ? '<span style="font-size:12px;color:#ffd670">Faol</span>' : (p.id === "yearly" ? '<span style="font-size:12px;color:#ffd670">Eng foydali · -5%</span>' : (p.oldPrice > 0 ? '<span style="font-size:12px;color:#44e59b">-5%</span>' : ''))) + '</div>' +
             '<div class="tariff-price mono">' + (p.price === 0 ? "0 so'm" : som(p.price)) + '</div>' +
-            (p.oldPrice > 0 ? '<div class="mono" style="font-size:12px;color:#768291;text-decoration:line-through">' + som(p.oldPrice) + '</div>' : '') +
-            '<div style="font-size:12px;color:#768291">' + p.dur + '</div>' +
+            (p.oldPrice > 0 ? '<div class="mono" style="font-size:12px;color:rgba(218,228,252,0.72);text-decoration:line-through">' + som(p.oldPrice) + '</div>' : '') +
+            '<div style="font-size:12px;color:rgba(218,228,252,0.72)">' + p.dur + '</div>' +
             '<ul class="feat-list">' +
             '<li><span>Profil soati</span><span class="ok">✓</span></li>' +
             '<li><span>Reklamasiz</span><span class="' + (p.adFree ? "ok" : "") + '">' + (p.adFree ? "✓" : "—") + '</span></li>' +
@@ -805,21 +1374,21 @@
         if (state.subTab === "profile") {
           const plan = TARIFFS.find(t => t.id === state.acc.tariff) || TARIFFS[0];
           body.innerHTML = '<div class="card">' +
-            '<div class="info-row"><span style="color:#a2adb9">ID</span><span class="mono">' + state.acc.id + '</span></div>' +
-            '<div class="info-row"><span style="color:#a2adb9">Username</span><span>' + (state.acc.username ? ("@" + state.acc.username) : "yo'q") + (isAdmin ? ' · <span style="color:#e5a93c">Admin</span>' : '') + '</span></div>' +
-            '<div class="info-row"><span style="color:#a2adb9">Balans</span><span class="mono" style="color:#e5a93c;font-weight:700">' + som(state.acc.balance) + '</span></div>' +
-            '<div class="info-row"><span style="color:#a2adb9">Soat holati</span><span style="color:' + (state.cfg.enabled ? "#34c38f" : "#a2adb9") + '">' + (state.cfg.enabled ? "O'rnatilgan" : "O'rnatilmagan") + '</span></div>' +
-            '<div class="info-row"><span style="color:#a2adb9">Tarif</span><span>' + plan.name + ' · ' + (plan.price === 0 ? "0 so'm" : som(plan.price)) + '</span></div>' +
-            '<div class="info-row"><span style="color:#a2adb9">Tugash sanasi</span><span class="mono" style="color:' + (plan.price > 0 && state.acc.tariffExpiresAt ? "#e5a93c" : "#f4f6f8") + '">' + formatExpiry(state.acc.tariff, state.acc.tariffExpiresAt) + '</span></div>' +
-            '<div class="info-row"><span style="color:#a2adb9">Tug\'ilgan kun</span><span>' + state.acc.birthday + '</span></div>' +
-            '<div class="info-row"><span style="color:#a2adb9">Aloqa</span><span style="color:#e5a93c">' + OWNER + '</span></div>' +
+            '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">ID</span><span class="mono">' + state.acc.id + '</span></div>' +
+            '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">Username</span><span>' + (state.acc.username ? ("@" + state.acc.username) : "yo'q") + (isAdmin ? ' · <span style="color:#ffd670">Admin</span>' : '') + '</span></div>' +
+            '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">Balans</span><span class="mono" style="color:#ffd670;font-weight:700">' + som(state.acc.balance) + '</span></div>' +
+            '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">Soat holati</span><span style="color:' + (state.cfg.enabled ? "#44e59b" : "rgba(242,246,255,0.85)") + '">' + (state.cfg.enabled ? "O'rnatilgan" : "O'rnatilmagan") + '</span></div>' +
+            '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">Tarif</span><span>' + plan.name + ' · ' + (plan.price === 0 ? "0 so'm" : som(plan.price)) + '</span></div>' +
+            '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">Tugash sanasi</span><span class="mono" style="color:' + (plan.price > 0 && state.acc.tariffExpiresAt ? "#ffd670" : "#f4f6f8") + '">' + formatExpiry(state.acc.tariff, state.acc.tariffExpiresAt) + '</span></div>' +
+            '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">Tug\'ilgan kun</span><span>' + state.acc.birthday + '</span></div>' +
+            '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">Aloqa</span><span style="color:#ffd670">' + OWNER + '</span></div>' +
             '</div>';
         } else if (state.subTab === "topup") {
           body.innerHTML = '<div class="card">' +
             '<div class="label">To\'lov usuli</div>' +
             '<div class="sep-row" id="payMethodRow" style="margin-top:4px"></div>' +
             '<div class="label">To\'lov kartasi (Uzcard / Humo)</div>' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:11px;background:#0c0f14;border:1px solid rgba(255,255,255,0.1);margin-bottom:14px">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:11px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.4);margin-bottom:14px">' +
             '<span class="mono" style="font-size:17px">' + state.card + '</span>' +
             '<button class="btn btn-ghost btn-sm" id="copyCardBtn">Nusxa</button></div>' +
             '<div class="sep-row" id="amtRow"></div>' +
@@ -944,7 +1513,7 @@
           const box = document.getElementById("faqBox");
           FAQS.forEach(([q, a], i) => {
             const row = document.createElement("div");
-            row.style.borderBottom = i < FAQS.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none";
+            row.style.borderBottom = i < FAQS.length - 1 ? "1px solid rgba(255,255,255,0.14)" : "none";
             const btn = document.createElement("button");
             btn.className = "faq-btn";
             btn.innerHTML = '<span>' + q + '</span><span>' + (state.openFaq === i ? "−" : "+") + '</span>';
@@ -1003,6 +1572,113 @@
         save(CFG_KEY, state.cfg); renderControls(); updateClock();
         if (state.cfg.enabled) sendSoat(false, true);
       };
+      
+      document.getElementById("togWeekday").onclick = () => {
+        if (!unlocked("starter")) { toast("Hafta kuni uchun Starter va yuqori tarif kerak."); return switchTab("tarif"); }
+        state.cfg.showWeekday = !state.cfg.showWeekday; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
+      };
+      document.getElementById("togPrayer").onclick = () => {
+        if (!unlocked("plus")) { toast("Namoz vaqtlari uchun Plus va yuqori tarif kerak."); return switchTab("tarif"); }
+        state.cfg.bioPrayer = !state.cfg.bioPrayer; if (state.cfg.bioPrayer) state.cfg.bioClock = true;
+        save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
+      };
+      document.getElementById("inpPrayerCity").onchange = e => { state.cfg.prayerCity = e.target.value; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true); };
+      document.getElementById("togHijri").onclick = () => {
+        if (!unlocked("plus")) { toast("Hijriy sana uchun Plus va yuqori tarif kerak."); return switchTab("tarif"); }
+        state.cfg.bioHijri = !state.cfg.bioHijri; if (state.cfg.bioHijri) state.cfg.bioClock = true;
+        save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
+      };
+      document.getElementById("togCustomCd").onclick = () => {
+        if (!unlocked("pro")) { toast("Shaxsiy sanoq uchun Pro va yuqori tarif kerak."); return switchTab("tarif"); }
+        state.cfg.bioCustomCountdown = !state.cfg.bioCustomCountdown; if (state.cfg.bioCustomCountdown) state.cfg.bioClock = true;
+        save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
+      };
+      document.getElementById("inpCcdName").oninput = e => { state.cfg.customEventName = e.target.value; save(CFG_KEY, state.cfg); updateClock(); };
+      document.getElementById("inpCcdDate").onchange = e => { state.cfg.customEventDate = e.target.value; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true); };
+      document.getElementById("togUsdRate").onclick = () => {
+        if (!unlocked("ultra")) { toast("Dollar kursi uchun Ultra va yuqori tarif kerak."); return switchTab("tarif"); }
+        state.cfg.bioUsdRate = !state.cfg.bioUsdRate; if (state.cfg.bioUsdRate) { state.cfg.bioClock = true; loadUsdRate(); }
+        save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
+      };
+      document.getElementById("togDayNight").onclick = () => {
+        if (!unlocked("premium")) { toast("Tungi/kunduzgi shrift uchun Premium va yuqori tarif kerak."); return switchTab("tarif"); }
+        state.cfg.autoDayNightFont = !state.cfg.autoDayNightFont; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
+      };
+      document.getElementById("inpNightFont").onchange = e => { state.cfg.nightFontId = e.target.value; save(CFG_KEY, state.cfg); updateClock(); if (state.cfg.enabled) sendSoat(false, true); };
+      document.getElementById("togVipBadge").onclick = () => {
+        if (!unlocked("vip")) { toast("VIP belgisi uchun VIP va yuqori tarif kerak."); return switchTab("tarif"); }
+        state.cfg.vipBadge = !state.cfg.vipBadge; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
+      };
+      document.getElementById("togAlert").onclick = () => {
+        if (!unlocked("standard")) { toast("Ulanish uzilsa xabar uchun Standard va yuqori tarif kerak."); return switchTab("tarif"); }
+        state.cfg.disconnectAlert = !state.cfg.disconnectAlert; save(CFG_KEY, state.cfg); renderControls(); if (state.cfg.enabled) sendSoat(false, true);
+      };
+      
+      const bindT = (id, key, tier, msg) => {
+        const el = document.getElementById(id); if (!el) return;
+        el.onclick = () => {
+          if (!unlocked(tier)) { toast(msg); return switchTab("tarif"); }
+          state.cfg[key] = !state.cfg[key];
+          if (key === "bioWeather" && state.cfg[key]) loadWx(state.cfg.prayerCity || "tashkent");
+          if (key === "bioEurRate" && state.cfg[key]) loadEur();
+          if (key === "bioBtcPrice" && state.cfg[key]) loadBtc();
+          save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
+        };
+      };
+      bindT("togSeason", "bioSeason", "starter", "Fasl nomi uchun Starter tarif kerak.");
+      bindT("togWeekNum", "showWeekNumber", "starter", "Hafta raqami uchun Starter tarif kerak.");
+      bindT("togYearProg", "bioYearProgress", "standard", "Yil progress-bar uchun Standard tarif kerak.");
+      bindT("togDayLen", "bioDayLength", "plus", "Kun uzunligi uchun Plus tarif kerak.");
+      bindT("togMoonPhase", "bioMoonPhase", "plus", "Oy fazasi uchun Plus tarif kerak.");
+      bindT("togHoliday", "bioHoliday", "plus", "Bayramlar sanog'i uchun Plus tarif kerak.");
+      bindT("togWeather", "bioWeather", "plus", "Ob-havo uchun Plus tarif kerak.");
+      bindT("togMood", "moodEmoji", "starter", "Kayfiyat emojisi uchun Starter tarif kerak.");
+      bindT("togQuote", "bioQuote", "starter", "Kundalik motivatsiya uchun Starter tarif kerak.");
+      bindT("togBusy", "busyMode", "standard", "Bandman holati uchun Standard tarif kerak.");
+      bindT("togFact", "bioFact", "standard", "Tasodifiy fakt uchun Standard tarif kerak.");
+      bindT("togJoke", "bioJoke", "standard", "Kundalik hazil uchun Standard tarif kerak.");
+      bindT("togMultiCity", "multiCityClock", "pro", "Ko'p shahar vaqti uchun Pro tarif kerak.");
+      bindT("togBilingual", "bilingualBio", "pro", "Ikki tilli bio uchun Pro tarif kerak.");
+      bindT("togEurRate", "bioEurRate", "ultra", "Euro kursi uchun Ultra tarif kerak.");
+      bindT("togBtcPrice", "bioBtcPrice", "diamond", "Bitkoin narxi uchun Diamond tarif kerak.");
+      bindT("togNightMoon", "nightMoonIcon", "starter", "Tungi oy belgisi uchun Starter tarif kerak.");
+      bindT("togRandFont", "randomDailyFont", "plus", "Kunlik tasodifiy shrift uchun Plus tarif kerak.");
+      bindT("togSeasonFr", "seasonalFrame", "pro", "Mavsumiy ramka uchun Pro tarif kerak.");
+      bindT("togExpiryAlert", "expiryAlert", "standard", "Tarif eslatmasi uchun Standard tarif kerak.");
+      bindT("togLowBalAlert", "lowBalanceAlert", "standard", "Balans eslatmasi uchun Standard tarif kerak.");
+      bindT("togAiTime", "aiIncludeTime", "plus", "AI javobga vaqt uchun Plus tarif kerak.");
+      bindT("togDailyOk", "dailyOkReport", "pro", "Kunlik hisobot uchun Pro tarif kerak.");
+      bindT("togReminder", "reminderEnabled", "pro", "Shaxsiy eslatma uchun Pro tarif kerak.");
+      document.getElementById("togEmojiFr").onclick = () => {
+        if (!unlocked("pro")) { toast("Emoji-ramka uchun Pro tarif kerak."); return switchTab("tarif"); }
+        state.cfg.customEmojiFrame = (state.cfg.customEmojiFrame && state.cfg.customEmojiFrame !== "none") ? "none" : "bolt";
+        save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
+      };
+      document.getElementById("inpHoliday").onchange = e => { state.cfg.selectedHoliday = e.target.value; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true); };
+      document.getElementById("inpRemTime").onchange = e => { state.cfg.reminderTime = e.target.value; save(CFG_KEY, state.cfg); if (state.cfg.enabled) sendSoat(false, true); };
+      document.getElementById("inpRemText").oninput = e => { state.cfg.reminderText = e.target.value; save(CFG_KEY, state.cfg); };
+      document.getElementById("btnExportCfg").onclick = () => { copy(JSON.stringify(state.cfg, null, 2), "Zaxira JSON"); };
+      document.getElementById("btnQrToggle").onclick = () => {
+        const qp = document.getElementById("qrPanel");
+        const open = qp.classList.toggle("hidden") === false;
+        if (open) document.getElementById("qrImg").src = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + encodeURIComponent("https://t.me/" + BOT_USER + "?start=soat");
+      };
+      document.querySelectorAll("#soatCatTabs .stab").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll("#soatCatTabs .stab").forEach(b => b.classList.toggle("active", b === btn));
+          const cat = btn.dataset.scatbtn;
+          document.querySelectorAll("[data-scat]").forEach(el => {
+            if (cat === "all") el.style.display = "";
+            else el.style.display = (el.dataset.scat === cat) ? "" : "none";
+          });
+        };
+      });
+      document.getElementById("fontSearchInp").oninput = e => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll("#fontGrid button").forEach(btn => {
+          btn.style.display = (!q || btn.textContent.toLowerCase().includes(q)) ? "" : "none";
+        });
+      };
       document.getElementById("togOnline").onclick = () => {
         toast("Telegram botlarga online rejimni boshqarishga ruxsat bermaydi.");
       };
@@ -1019,15 +1695,14 @@
           toast(font.name + " shrifti uchun " + reqName + " tarif kerak.");
           return switchTab("tarif");
         }
-        state.cfg.enabled = true;
-        state.cfg.nickClock = true;
+        state.cfg.enabled = true; state.cfg.nickClock = true; if (!state.cfg.enabledSince) state.cfg.enabledSince = new Date().toISOString();
         save(CFG_KEY, state.cfg);
         renderControls();
         updateClock();
         try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success"); } catch {}
         const btn = document.getElementById("saveClockBtn");
         btn.textContent = "O'rnatildi ✓";
-        btn.style.background = "#34c38f";
+        btn.style.background = "linear-gradient(180deg, #5ef0a8 0%, #2fc480 55%, #1d9a62 100%)";
         setTimeout(() => { btn.style.background = ""; renderControls(); }, 2200);
         sendSoat(false, false);
       };
