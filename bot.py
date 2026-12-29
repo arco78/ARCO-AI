@@ -221,28 +221,28 @@ BOTS = (
     "ARCO AI Yordamchi: AI avtojavobchi va Soatchi AI Mini App bot."
 )
 
-TARIFF_DISCOUNT = 5  # Hamma pullik tariflarga 5% skidka
+TARIFF_DISCOUNT = 0  # doimiy chegirma yo'q
 TARIFF_INFO = {
     "free": ("Free", 0),
-    "starter": ("Starter", 950),
-    "standard": ("Standard", 1900),
-    "plus": ("Plus", 4750),
-    "pro": ("Pro", 6650),
-    "ultra": ("Ultra", 8075),
-    "premium": ("Premium", 9500),
-    "vip": ("VIP", 14250),
-    "diamond": ("Diamond", 23750),
-    "silver": ("Silver", 26600),
-    "gold": ("Gold", 30400),
-    "platinum": ("Platinum", 34200),
-    "emerald": ("Emerald", 38000),
-    "ruby": ("Ruby", 42750),
-    "sapphire": ("Sapphire", 47500),
-    "titan": ("Titan", 52250),
-    "legend": ("Legend", 57000),
-    "royal": ("Royal", 61750),
-    "elite": ("Elite", 66500),
-    "yearly": ("1 Yillik", 75050),
+    "starter": ("Starter", 1000),
+    "standard": ("Standard", 2000),
+    "plus": ("Plus", 5000),
+    "pro": ("Pro", 7000),
+    "ultra": ("Ultra", 8500),
+    "premium": ("Premium", 10000),
+    "vip": ("VIP", 15000),
+    "diamond": ("Diamond", 25000),
+    "silver": ("Silver", 28000),
+    "gold": ("Gold", 32000),
+    "platinum": ("Platinum", 36000),
+    "emerald": ("Emerald", 40000),
+    "ruby": ("Ruby", 45000),
+    "sapphire": ("Sapphire", 50000),
+    "titan": ("Titan", 55000),
+    "legend": ("Legend", 60000),
+    "royal": ("Royal", 65000),
+    "elite": ("Elite", 70000),
+    "yearly": ("1 Yillik", 79000),
 }
 
 COMMANDS = [
@@ -282,6 +282,7 @@ config = {
     "support": "",
     "info": BOTS,
     "app_url": DEFAULT_APP_URL,
+    "discount": {"active": True, "percent": 15, "ends_at": "", "message": ""},
 }
 
 connections, history, paused, langs, waiting, contacts = {}, {}, {}, {}, {}, set()
@@ -447,7 +448,8 @@ def effective_tariff_price(tid):
     pct = active_discount_percent()
     if pct <= 0:
         return base_price
-    return max(0, int(round((base_price * (100 - pct)) / 100.0 / 100.0) * 100))
+    old_price = base_price * 100 // (100 - TARIFF_DISCOUNT)
+    return old_price * (100 - pct) // 100
 
 
 def broadcast_discount(pct, hours, msg, ends_at=""):
@@ -498,7 +500,7 @@ def activate_tariff(user, tid, first_name="", username=""):
             (
                 f"✅ {t_name} tarifi faollashtirildi ({term})!\n"
                 f"📅 Tugash sanasi: {exp_txt}\n"
-                + (f"🔥 Chegirma qo'llandi: -{disc_pct}% (eski narx: {base_price:,} so'm)\n" if disc_pct > 0 and base_price > t_price else "")
+                + (f"🔥 Chegirma qo'llandi: -{disc_pct}% (eski narx: {base_price * 100 // (100 - TARIFF_DISCOUNT):,} so'm)\n" if disc_pct > 0 and base_price > t_price else "")
                 + f"Yechib olindi: {t_price:,} so'm\n"
                 f"Qolgan balans: {p['balance']:,} so'm"
             ).replace(",", " "),
@@ -985,7 +987,8 @@ def send_account_card(user, first_name="", username=""):
     p = get_soat_profile(user, first_name, username)
     tid = check_tariff_expiry(user)
     cfg = p.get("config", {})
-    t_name, t_price = TARIFF_INFO.get(tid, ("Free", 0))
+    t_name = TARIFF_INFO.get(tid, ("Free", 0))[0]
+    t_price = effective_tariff_price(tid)
     status = "O'rnatilgan ✅" if cfg.get("enabled") else "O'rnatilmagan ❌"
     nick_st = "Yoqilgan ✅" if cfg.get("nickClock") else "O'chiq ❌"
     bio_st = "Yoqilgan ✅" if cfg.get("bioClock") else "O'chiq ❌"
@@ -1018,12 +1021,14 @@ def send_tariffs_card(user):
     lines, buttons = [], []
     for i, (tid, (name, price)) in enumerate(TARIFF_INFO.items()):
         term = "1 oy" if i < 8 else ("1 yil" if tid == "yearly" else "3 oy")
-        money = f"{price:,}".replace(",", " ")
+        money = f"{effective_tariff_price(tid):,}".replace(",", " ")
         lines.append(f"• {name}: {money} so'm / {term}, {(i + 1) * 5} ta font")
         buttons.append(button(f"{name}: {money}", f"tarif:{tid}"))
     rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
     rows.append([{"text": "📱 Ilovada ko'rish", "web_app": {"url": app_url("tarif")}}])
-    send(user, "🧾 Tariflar (20 ta · -5% skidka):\n\n" + "\n".join(lines), rows)
+    pct = active_discount_percent()
+    title = f"20 ta · -{pct}% chegirma" if pct else "20 ta"
+    send(user, f"🧾 Tariflar ({title}):\n\n" + "\n".join(lines), rows)
 
 
 def send_topup_card(user):
