@@ -1469,8 +1469,36 @@ def soat_stamp(uid):
     return prefix + stamp.translate(str.maketrans("0123456789", digits)) + suffix
 
 
-def set_clock(cid, last_name):
-    name = connection(cid)["user"].get("first_name", "ARCO")[:64]
+def bio_wanted(uid):
+    cfg = soat_users.get(uid, {}).get("config", {})
+    return bool(cfg.get("bioClock")) and allowed_fonts(uid) >= 20  # Plus va undan yuqori
+
+
+def set_bio(uid, cid, stamp):
+    """Bio oxiriga soat qo'shadi; o'chirilsa asl matnni qaytaradi."""
+    cfg = soat_users.get(uid, {}).get("config", {})
+    on = bool(stamp) and bio_wanted(uid)
+    if not on and not cfg.get("bio_on"):
+        return
+    if not (connection(cid).get("rights") or {}).get("can_edit_bio"):
+        return
+    base = str(cfg.get("bioTemplate", "")).split(" 🕒")[0].strip()
+    tail = f" 🕒 {stamp}" if on else ""
+    bio = (base[: 70 - len(tail)] + tail).strip()  # Premium'siz bio chegarasi: 70
+    tg("setBusinessAccountBio", business_connection_id=cid, bio=bio)
+    cfg["bio_on"] = on
+    save_soat()
+
+
+def set_clock(cid, stamp):
+    user = connection(cid)["user"]
+    cfg = soat_users.get(str(user["id"]), {}).get("config", {})
+    name = user.get("first_name", "ARCO")
+    if cfg.get("nameEdited") and str(cfg.get("displayName", "")).strip():
+        name = str(cfg["displayName"]).strip()
+    name = name[:64]
+    sep = str(cfg.get("separator", "")).strip()[:3]
+    last_name = f"{sep} {stamp}".strip() if stamp else ""
     tg("setBusinessAccountName", business_connection_id=cid, first_name=name, last_name=last_name)
 
 
@@ -1486,12 +1514,20 @@ def soat_on(user):
         if not (conn["is_enabled"] and (conn.get("rights") or {}).get("can_edit_name")):
             send(user, "Botga ruxsat bering: Chat avtomatlashtirish → Profilni boshqarish → Ismni o'zgartirish. Keyin /soaton yuboring.")
             return
-        set_clock(cid, soat_stamp(uid))
+        stamp = soat_stamp(uid)
+        set_clock(cid, stamp)
+        if bio_wanted(uid) and not (conn.get("rights") or {}).get("can_edit_bio"):
+            send(user, "Bio'dagi soat uchun ruxsat bering: Chat avtomatlashtirish → Profilni boshqarish → Bio'ni o'zgartirish.")
+        set_bio(uid, cid, stamp)
     except Exception as e:
         print("soat:", type(e).__name__, e)
         send(user, f"Soat o'rnatilmadi. Xato: {type(e).__name__} {e}")
         return
     config.setdefault("clocks", {})[uid] = cid
+    cfgs = config.setdefault("cfgs", {})
+    cfgs[uid] = dict(soat_users.get(uid, {}).get("config", {}), tariff=soat_users.get(uid, {}).get("tariff", "free"))
+    if len(json.dumps(config, ensure_ascii=False).encode("utf-16-le")) // 2 > 3900:
+        del cfgs[uid]  # qadalgan xabarga sig'maydi
     save_config()
     send(user, "✅ Soat yoqildi. O'chirish: /soatoff")
 
@@ -1502,6 +1538,7 @@ def soat_off(user):
         save_config()
         try:
             set_clock(cid, "")
+            set_bio(str(user), cid, "")
         except Exception as e:
             print("soat:", type(e).__name__, e)
     send(user, "⛔ Soat o'chirildi.")
@@ -1596,10 +1633,24 @@ def apply_from_app(body):
         fontId=font,
         format24h=bool(new.get("format24h", True)),
         timezone=str(new.get("timezone", "Asia/Tashkent"))[:40],
+        bioClock=bool(new.get("bioClock")),
+        bioTemplate=str(new.get("bioTemplate", ""))[:70],
+        separator=str(new.get("separator", ""))[:5],
+        displayName=str(new.get("displayName", ""))[:64],
+        nameEdited=bool(new.get("nameEdited")),
     )
     save_soat()
     soat_on(user)
     return str(user) in config.get("clocks", {})
+
+
+def restore_clocks():
+    for uid, saved in config.get("cfgs", {}).items():
+        fresh = uid not in soat_users  # server fayli o'chgan
+        p = get_soat_profile(int(uid))
+        if fresh:
+            p["config"] = {k: v for k, v in saved.items() if k != "tariff"}
+            p["tariff"] = saved.get("tariff", "free")
 
 
 def clock_loop():
@@ -1611,6 +1662,7 @@ def clock_loop():
                 if last.get(uid) == stamp or time.time() < wait.get(uid, 0):
                     continue
                 set_clock(cid, stamp)
+                set_bio(uid, cid, stamp)
                 last[uid] = stamp
             except Exception as e:
                 # xato bo'lsa (masalan, limit) 2 daqiqa kutamiz
@@ -1663,6 +1715,7 @@ def main():
     set_commands()
     set_menu_button()
     load_clones()
+    restore_clocks()
     threading.Thread(target=clock_loop, daemon=True).start()
     offset = 0
     while True:

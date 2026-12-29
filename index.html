@@ -570,7 +570,7 @@
         document.getElementById("profAvatar").textContent = Array.from(baseName)[0].toUpperCase();
         document.getElementById("profName").textContent = state.cfg.nickClock ? baseName + state.cfg.separator + styled : baseName;
         const st = document.getElementById("profStatus");
-        if (state.cfg.onlineMode && unlocked("ultra")) {
+        if (false) {
           st.textContent = "online · doimiy rejim"; st.className = "prof-status online";
         } else { st.textContent = "yaqinda onlayn bo'lgan"; st.className = "prof-status"; }
         const parts = [];
@@ -592,11 +592,11 @@
         const setSw = (id, on) => document.querySelector("#" + id + " .switch").classList.toggle("on", !!on);
         setSw("togNick", state.cfg.nickClock);
         setSw("togBio", state.cfg.bioClock && unlocked("plus"));
-        setSw("togOnline", state.cfg.onlineMode && unlocked("ultra"));
+        setSw("togOnline", false);
         setSw("tog24h", state.cfg.format24h);
         document.getElementById("fmtSub").textContent = state.cfg.format24h ? "20:46 ko'rinishi" : "08:46 PM ko'rinishi";
         document.getElementById("bioSub").textContent = unlocked("plus") ? "Bio oxirida ko'rsatiladi" : "Plus va yuqori";
-        document.getElementById("onlineSub").textContent = unlocked("ultra") ? "Doim online ko'rinish" : "Ultra va yuqori";
+        document.getElementById("onlineSub").textContent = "Telegram botlarga buni ruxsat bermaydi";
         const stEl = document.getElementById("clockStatusText");
         const saveBtn = document.getElementById("saveClockBtn");
         const offBtn = document.getElementById("offClockBtn");
@@ -890,14 +890,14 @@
       document.getElementById("togNick").onclick = () => { state.cfg.nickClock = !state.cfg.nickClock; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); };
       document.getElementById("togBio").onclick = () => {
         if (!unlocked("plus")) { toast("Biodagi soat uchun Plus yoki Premium kerak."); return switchTab("tarif"); }
-        state.cfg.bioClock = !state.cfg.bioClock; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock();
+        state.cfg.bioClock = !state.cfg.bioClock; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false);
       };
       document.getElementById("togOnline").onclick = () => {
         if (!unlocked("ultra")) { toast("Online rejim Ultra va yuqori tariflarda."); return switchTab("tarif"); }
         state.cfg.onlineMode = !state.cfg.onlineMode; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock();
       };
       document.getElementById("tog24h").onclick = () => { state.cfg.format24h = !state.cfg.format24h; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); };
-      document.getElementById("inpName").oninput = e => { state.cfg.displayName = e.target.value; save("soatchi_cfg_v1", state.cfg); updateClock(); };
+      document.getElementById("inpName").oninput = e => { state.cfg.displayName = e.target.value; state.cfg.nameEdited = true; save("soatchi_cfg_v1", state.cfg); updateClock(); };
       document.getElementById("inpBio").oninput = e => { state.cfg.bioTemplate = e.target.value; save("soatchi_cfg_v1", state.cfg); updateClock(); };
       document.getElementById("inpTz").onchange = e => { state.cfg.timezone = e.target.value; save("soatchi_cfg_v1", state.cfg); updateClock(); };
       document.getElementById("nickInput").oninput = renderNicks;
