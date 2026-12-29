@@ -405,12 +405,78 @@ def check_tariff_expiry(uid):
     return tid
 
 
+def active_discount_info():
+    disc = config.get("discount")
+    if not isinstance(disc, dict) or not disc.get("active"):
+        return None
+    try:
+        pct = int(disc.get("percent", 0))
+    except (TypeError, ValueError):
+        return None
+    if pct <= 0 or pct > 90:
+        return None
+    ends_at = str(disc.get("ends_at") or "").strip()
+    if ends_at:
+        try:
+            end_dt = datetime.datetime.strptime(ends_at[:16].replace("T", " "), "%Y-%m-%d %H:%M")
+            if end_dt <= _now_tashkent():
+                disc["active"] = False
+                save_config()
+                return None
+        except ValueError:
+            pass
+    return {
+        "active": True,
+        "percent": pct,
+        "ends_at": ends_at,
+        "message": str(disc.get("message") or "").strip(),
+    }
+
+
+def active_discount_percent():
+    d = active_discount_info()
+    return d["percent"] if d else 0
+
+
+def effective_tariff_price(tid):
+    if tid not in TARIFF_INFO:
+        return 0
+    _, base_price = TARIFF_INFO[tid]
+    if base_price <= 0:
+        return 0
+    pct = active_discount_percent()
+    if pct <= 0:
+        return base_price
+    return max(0, int(round((base_price * (100 - pct)) / 100.0 / 100.0) * 100))
+
+
+def broadcast_discount(pct, hours, msg, ends_at=""):
+    text_msg = (
+        f"🔥 CHEGIRMA AKSIYASI: -{pct}%!\n\n"
+        f"{msg or f'Barcha tariflarga -{pct}% chegirma amal qilmoqda!'}\n"
+        + (f"⏰ Tugash vaqti: {ends_at.replace('T', ' ')}\n" if ends_at else f"⏰ Muddat: {hours} soat\n")
+        + "\nTariflar bo'limida yangi narxlar avtomatik qo'llandi!"
+    )
+    sent = 0
+    for uid_str in list(soat_users.keys()):
+        if not str(uid_str).isdigit():
+            continue
+        try:
+            send(int(uid_str), text_msg)
+            sent += 1
+        except Exception:
+            pass
+    return sent
+
+
 def activate_tariff(user, tid, first_name="", username=""):
     if tid not in TARIFF_INFO:
         send(user, "Tarif topilmadi.")
         return
     p = get_soat_profile(user, first_name, username)
-    t_name, t_price = TARIFF_INFO[tid]
+    t_name, base_price = TARIFF_INFO[tid]
+    disc_pct = active_discount_percent()
+    t_price = effective_tariff_price(tid)
     term = tariff_term(tid)
     if int(user) == int(OWNER_ID) or t_price == 0:
         p["tariff"] = tid
@@ -429,10 +495,13 @@ def activate_tariff(user, tid, first_name="", username=""):
         exp_txt = format_expiry_text(tid, p["tariff_expires_at"])
         send(
             user,
-            f"✅ {t_name} tarifi faollashtirildi ({term})!\n"
-            f"📅 Tugash sanasi: {exp_txt}\n"
-            f"Yechib olindi: {t_price:,} so'm\n"
-            f"Qolgan balans: {p['balance']:,} so'm".replace(",", " "),
+            (
+                f"✅ {t_name} tarifi faollashtirildi ({term})!\n"
+                f"📅 Tugash sanasi: {exp_txt}\n"
+                + (f"🔥 Chegirma qo'llandi: -{disc_pct}% (eski narx: {base_price:,} so'm)\n" if disc_pct > 0 and base_price > t_price else "")
+                + f"Yechib olindi: {t_price:,} so'm\n"
+                f"Qolgan balans: {p['balance']:,} so'm"
+            ).replace(",", " "),
         )
         return
     diff = t_price - bal
@@ -1180,6 +1249,32 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
                 except Exception:
                     pass
         return True
+    if user == OWNER_ID and action == "admin_set_discount":
+        try:
+            pct = max(1, min(90, int(payload.get("percent", 0))))
+        except (TypeError, ValueError):
+            send(OWNER_ID, "Foiz 1–90 oralig'ida bo'lishi kerak.")
+            return True
+        try:
+            hours = max(1, int(payload.get("hours", 24)))
+        except (TypeError, ValueError):
+            hours = 24
+        ends_at = str(payload.get("endsAt") or "").strip()[:16]
+        if not ends_at:
+            ends_at = (_now_tashkent() + datetime.timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M")
+        msg = str(payload.get("message") or "").strip()
+        config["discount"] = {"active": True, "percent": pct, "ends_at": ends_at, "message": msg}
+        save_config()
+        sent = 0
+        if payload.get("announce", True):
+            sent = broadcast_discount(pct, hours, msg, ends_at)
+        send(OWNER_ID, f"🔥 -{pct}% chegirma yoqildi!\n⏰ Tugash: {ends_at.replace('T', ' ')}\n📢 E'lon yuborildi: {sent} ta foydalanuvchi.")
+        return True
+    if user == OWNER_ID and action == "admin_clear_discount":
+        config["discount"] = {"active": False, "percent": 0, "ends_at": "", "message": ""}
+        save_config()
+        send(OWNER_ID, "✅ Chegirma to'xtatildi. Tariflar odatiy narxga qaytdi.")
+        return True
     if user == OWNER_ID and action == "admin_reset_all_balances":
         for rec in soat_users.values():
             rec["balance"] = 0
@@ -1334,6 +1429,36 @@ def on_message(m):
                 f"Soatchi AI foydalanuvchilari: {len(soat_users)}\n"
                 f"Sotilgan nusxalar: {len(clone_bots)}",
             )
+            return
+        if text.startswith("/chegirma_ochir"):
+            config["discount"] = {"active": False, "percent": 0, "ends_at": "", "message": ""}
+            save_config()
+            send(user, "✅ Chegirma to'xtatildi. Tariflar odatiy narxga qaytdi.")
+            return
+        if text.startswith("/chegirma"):
+            parts = text.split(None, 3)
+            if len(parts) < 3 or not parts[1].isdigit() or not parts[2].isdigit():
+                cur = active_discount_info()
+                cur_txt = f"Hozir faol: -{cur['percent']}% (tugash: {cur['ends_at']})" if cur else "Hozir chegirma o'chiq."
+                send(
+                    user,
+                    f"{cur_txt}\n\n"
+                    "Foydalanish: /chegirma <foiz> <soat> [e'lon matni]\n"
+                    "Masalan: /chegirma 2 24 Bugun barcha tariflarga -2% chegirma!\n"
+                    "O'chirish: /chegirma_ochir",
+                )
+                return
+            pct = int(parts[1])
+            hours = max(1, int(parts[2]))
+            if pct < 1 or pct > 90:
+                send(user, "Foiz 1 dan 90 gacha bo'lishi kerak.")
+                return
+            msg = parts[3].strip() if len(parts) >= 4 else f"Barcha tariflarga -{pct}% chegirma amal qilmoqda!"
+            ends_at = (_now_tashkent() + datetime.timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M")
+            config["discount"] = {"active": True, "percent": pct, "ends_at": ends_at, "message": msg}
+            save_config()
+            sent = broadcast_discount(pct, hours, msg, ends_at)
+            send(user, f"🔥 -{pct}% chegirma yoqildi!\n⏰ Tugash: {ends_at}\n📢 E'lon yuborildi: {sent} ta foydalanuvchiga.")
             return
         if text.startswith("/addbal"):
             parts = text.split()
