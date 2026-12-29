@@ -30,7 +30,9 @@ DEFAULT_APP_URL = (
 PAUSE = 600
 MAX_VOICE = 120
 MARK = "⚙️SOZLAMA "
+CONFIG_FILE = "config.json"
 SOAT_FILE = "soat_users.json"
+BOT_USERNAME = ""
 SOAT_FONTS = {
     "std_0": ("0123456789", "", ""),
     "bold_0": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "", ""),
@@ -219,27 +221,28 @@ BOTS = (
     "ARCO AI Yordamchi: AI avtojavobchi va Soatchi AI Mini App bot."
 )
 
+TARIFF_DISCOUNT = 5  # Hamma pullik tariflarga 5% skidka
 TARIFF_INFO = {
     "free": ("Free", 0),
-    "starter": ("Starter", 1000),
-    "standard": ("Standard", 2000),
-    "plus": ("Plus", 5000),
-    "pro": ("Pro", 7000),
-    "ultra": ("Ultra", 8500),
-    "premium": ("Premium", 10000),
-    "vip": ("VIP", 15000),
-    "diamond": ("Diamond", 25000),
-    "silver": ("Silver", 28000),
-    "gold": ("Gold", 32000),
-    "platinum": ("Platinum", 36000),
-    "emerald": ("Emerald", 40000),
-    "ruby": ("Ruby", 45000),
-    "sapphire": ("Sapphire", 50000),
-    "titan": ("Titan", 55000),
-    "legend": ("Legend", 60000),
-    "royal": ("Royal", 65000),
-    "elite": ("Elite", 70000),
-    "yearly": ("1 Yillik", 79000),
+    "starter": ("Starter", 950),
+    "standard": ("Standard", 1900),
+    "plus": ("Plus", 4750),
+    "pro": ("Pro", 6650),
+    "ultra": ("Ultra", 8075),
+    "premium": ("Premium", 9500),
+    "vip": ("VIP", 14250),
+    "diamond": ("Diamond", 23750),
+    "silver": ("Silver", 26600),
+    "gold": ("Gold", 30400),
+    "platinum": ("Platinum", 34200),
+    "emerald": ("Emerald", 38000),
+    "ruby": ("Ruby", 42750),
+    "sapphire": ("Sapphire", 47500),
+    "titan": ("Titan", 52250),
+    "legend": ("Legend", 57000),
+    "royal": ("Royal", 61750),
+    "elite": ("Elite", 66500),
+    "yearly": ("1 Yillik", 75050),
 }
 
 COMMANDS = [
@@ -258,6 +261,10 @@ COMMANDS = [
 OWNER_COMMANDS = [
     ("panel", "Boshqaruv paneli"),
     ("setapp", "Mini App URL o'rnatish"),
+    ("addbal", "Balans qo'shish"),
+    ("settarif", "Tarif berish"),
+    ("users", "Foydalanuvchilar ro'yxati"),
+    ("resetall", "Hammaning balansini 0 qilish"),
     ("info", "Botlar ma'lumotini yozish"),
     ("on", "Avtojavobni yoqish"),
     ("off", "Avtojavobni o'chirish"),
@@ -321,10 +328,120 @@ def load_soat():
 
 def save_soat():
     try:
-        with open(SOAT_FILE, "w", encoding="utf-8") as f:
+        tmp = SOAT_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(soat_users, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, SOAT_FILE)
     except Exception as e:
         print("soat saqlanmadi:", type(e).__name__, e)
+
+
+def tariff_days(tid):
+    if tid == "free":
+        return 0
+    if tid == "yearly":
+        return 365
+    ids = list(TARIFF_INFO)
+    idx = ids.index(tid) if tid in ids else 0
+    return 30 if idx < 8 else 90
+
+
+def tariff_term(tid):
+    days = tariff_days(tid)
+    if days == 0:
+        return "cheksiz"
+    if days == 365:
+        return "1 yil"
+    return "1 oy" if days == 30 else "3 oy"
+
+
+def _now_tashkent():
+    tz = datetime.timezone(datetime.timedelta(hours=5))
+    return datetime.datetime.now(tz).replace(tzinfo=None)
+
+
+def make_expiry_str(tid):
+    days = tariff_days(tid)
+    if days <= 0:
+        return ""
+    return (_now_tashkent() + datetime.timedelta(days=days)).strftime("%Y-%m-%d %H:%M")
+
+
+def format_expiry_text(tid, expires_at):
+    if tid == "free" or not expires_at:
+        return "Cheksiz (Free)"
+    try:
+        dt = datetime.datetime.strptime(expires_at, "%Y-%m-%d %H:%M")
+    except ValueError:
+        return str(expires_at)
+    diff_sec = int((dt - _now_tashkent()).total_seconds())
+    if diff_sec <= 0:
+        return f"{expires_at} (muddati tugagan)"
+    days = diff_sec // 86400
+    hours = (diff_sec % 86400) // 3600
+    if days > 0:
+        return f"{expires_at} ({days} kun qoldi)"
+    return f"{expires_at} ({hours} soat qoldi)"
+
+
+def check_tariff_expiry(uid):
+    if int(uid) == int(OWNER_ID):
+        return soat_users.get(str(uid), {}).get("tariff", "free")
+    p = soat_users.get(str(uid))
+    if not p:
+        return "free"
+    tid = p.get("tariff", "free")
+    exp = p.get("tariff_expires_at", "")
+    if tid != "free" and exp:
+        try:
+            dt = datetime.datetime.strptime(exp, "%Y-%m-%d %H:%M")
+            if dt <= _now_tashkent():
+                p["tariff"] = "free"
+                p["tariff_expires_at"] = ""
+                save_soat()
+                return "free"
+        except ValueError:
+            pass
+    return tid
+
+
+def activate_tariff(user, tid, first_name="", username=""):
+    if tid not in TARIFF_INFO:
+        send(user, "Tarif topilmadi.")
+        return
+    p = get_soat_profile(user, first_name, username)
+    t_name, t_price = TARIFF_INFO[tid]
+    term = tariff_term(tid)
+    if int(user) == int(OWNER_ID) or t_price == 0:
+        p["tariff"] = tid
+        p["tariff_expires_at"] = make_expiry_str(tid)
+        save_soat()
+        exp_txt = format_expiry_text(tid, p["tariff_expires_at"])
+        note = " (Owner — bepul)" if int(user) == int(OWNER_ID) and t_price > 0 else ""
+        send(user, f"✅ {t_name} tarifi faollashtirildi ({term}){note}.\n📅 Tugash sanasi: {exp_txt}")
+        return
+    bal = int(p.get("balance", 0))
+    if bal >= t_price:
+        p["balance"] = bal - t_price
+        p["tariff"] = tid
+        p["tariff_expires_at"] = make_expiry_str(tid)
+        save_soat()
+        exp_txt = format_expiry_text(tid, p["tariff_expires_at"])
+        send(
+            user,
+            f"✅ {t_name} tarifi faollashtirildi ({term})!\n"
+            f"📅 Tugash sanasi: {exp_txt}\n"
+            f"Yechib olindi: {t_price:,} so'm\n"
+            f"Qolgan balans: {p['balance']:,} so'm".replace(",", " "),
+        )
+        return
+    diff = t_price - bal
+    send(
+        user,
+        f"🛍 {t_name} tarifi: {t_price:,} so'm / {term}\n"
+        f"Balans yetarli emas. Yana {diff:,} so'm kerak.".replace(",", " "),
+    )
+    send_topup_card(user)
 
 
 def get_soat_profile(user_id, first_name="", username=""):
@@ -336,6 +453,7 @@ def get_soat_profile(user_id, first_name="", username=""):
             "username": username,
             "balance": 0,
             "tariff": "free",
+            "tariff_expires_at": "",
             "joined_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
             "birthday": "Belgilanmagan",
             "config": {
@@ -459,18 +577,54 @@ def reply_menu_keyboard():
     }
 
 
-def load_config():
+def cleanup_pinned_settings():
+    """Eski chatga qadalgan ⚙️SOZLAMA JSON xabarini olib tashlaydi."""
     try:
-        text = (tg("getChat", chat_id=OWNER_ID).get("pinned_message") or {}).get("text", "")
-        if text.startswith(MARK):
-            config.update(json.loads(text[len(MARK):]))
+        pin = tg("getChat", chat_id=OWNER_ID).get("pinned_message") or {}
+        if pin.get("text", "").startswith(MARK):
+            mid = pin.get("message_id")
+            try:
+                tg("unpinChatMessage", chat_id=OWNER_ID, message_id=mid)
+            except Exception:
+                pass
+            try:
+                tg("deleteMessage", chat_id=OWNER_ID, message_id=mid)
+            except Exception:
+                pass
+            return pin.get("text", "")
     except Exception as e:
-        print("sozlama o'qilmadi:", type(e).__name__, e)
+        print("pin tozalash:", type(e).__name__, e)
+    return ""
+
+
+def load_config():
+    loaded = False
+    if os.path.isfile(CONFIG_FILE):
+        try:
+            with open(CONFIG_FILE, encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                config.update(data)
+                loaded = True
+        except Exception as e:
+            print("config o'qilmadi:", type(e).__name__, e)
+    old_pin_text = cleanup_pinned_settings()
+    if old_pin_text and not loaded:
+        try:
+            config.update(json.loads(old_pin_text[len(MARK):]))
+            save_config()
+        except Exception as e:
+            print("eski pin ko'chirilmadi:", type(e).__name__, e)
 
 
 def save_config():
-    m = send(OWNER_ID, MARK + json.dumps(config, ensure_ascii=False), disable_notification=True)
-    tg("pinChatMessage", chat_id=OWNER_ID, message_id=m["message_id"], disable_notification=True)
+    try:
+        tmp = CONFIG_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(config, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, CONFIG_FILE)
+    except Exception as e:
+        print("config saqlanmadi:", type(e).__name__, e)
 
 
 def ask_ai(messages, system=None):
@@ -745,25 +899,29 @@ def welcome(user, name, username=""):
 
 def send_account_card(user, first_name="", username=""):
     p = get_soat_profile(user, first_name, username)
+    tid = check_tariff_expiry(user)
     cfg = p.get("config", {})
-    t_name, t_price = TARIFF_INFO.get(p.get("tariff", "free"), ("Free", 0))
+    t_name, t_price = TARIFF_INFO.get(tid, ("Free", 0))
     status = "O'rnatilgan ✅" if cfg.get("enabled") else "O'rnatilmagan ❌"
     nick_st = "Yoqilgan ✅" if cfg.get("nickClock") else "O'chiq ❌"
     bio_st = "Yoqilgan ✅" if cfg.get("bioClock") else "O'chiq ❌"
     online_st = "Yoqilgan ✅" if cfg.get("onlineMode") else "O'chiq ❌"
+    term = tariff_term(tid)
+    exp_txt = format_expiry_text(tid, p.get("tariff_expires_at", ""))
     uname = f"@{username}" if username else (f"@{p['username']}" if p.get("username") else "yo'q")
     text = (
         f"👤 Sizning hisobingiz:\n\n"
         f"ID: {user}\n"
         f"Username: {uname}\n"
-        f"Ism: {p.get('name') or first_name}\n"
+        f"Ism: {p.get('name') or first_name or 'Foydalanuvchi'}\n"
         f"Hisobdagi mablag': {p.get('balance', 0):,} so'm\n"
         f"Qo'shilgan sana: {p.get('joined_at')}\n\n"
         f"Soat: {status}\n"
         f"Nickdagi soat: {nick_st}\n"
         f"Biodagi soat: {bio_st}\n"
         f"Online rejim: {online_st}\n\n"
-        f"Tarif: {t_name} ({t_price:,} so'm / oy)"
+        f"Tarif: {t_name} ({t_price:,} so'm / {term})\n"
+        f"Tugash sanasi: {exp_txt}"
     ).replace(",", " ")
     send(
         user,
@@ -781,7 +939,7 @@ def send_tariffs_card(user):
         buttons.append(button(f"{name}: {money}", f"tarif:{tid}"))
     rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
     rows.append([{"text": "📱 Ilovada ko'rish", "web_app": {"url": app_url("tarif")}}])
-    send(user, "🧾 Tariflar (20 ta):\n\n" + "\n".join(lines), rows)
+    send(user, "🧾 Tariflar (20 ta · -5% skidka):\n\n" + "\n".join(lines), rows)
 
 
 def send_topup_card(user):
@@ -937,39 +1095,36 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
     action = payload.get("action")
     p = get_soat_profile(user, first_name, username)
     if action == "soat_config":
-        p["config"] = payload.get("config", {})
-        save_soat()
-        cfg = p["config"]
-        send(
-            user,
-            f"✅ Soatchi AI sozlamasi saqlandi!\n\n"
-            f"Font: {cfg.get('fontId', 'standard')}\n"
-            f"Vaqt mintaqasi: {cfg.get('timezone', 'Asia/Tashkent')}\n"
-            f"Nick soat: {'Yoqilgan' if cfg.get('nickClock') else 'O‘chiq'}\n"
-            f"Bio soat: {'Yoqilgan' if cfg.get('bioClock') else 'O‘chiq'}\n"
-            f"Online rejim: {'Yoqilgan' if cfg.get('onlineMode') else 'O‘chiq'}\n\n"
-            "Profil soati: /soaton (o'chirish: /soatoff)",
-        )
+        new_cfg = payload.get("config", {})
+        if isinstance(new_cfg, dict):
+            font = new_cfg.get("fontId", "std_0")
+            if font not in SOAT_FONTS or list(SOAT_FONTS).index(font) >= allowed_fonts(user):
+                send(user, "🔒 Bu shrift uchun yuqoriroq tarif kerak.")
+                return True
+            p["config"] = new_cfg
+            save_soat()
+        cfg = p.get("config", {})
         if cfg.get("enabled") and cfg.get("nickClock"):
-            soat_on(user)
+            ok, err = soat_on_result(user, quiet=True)
+            if ok:
+                send(
+                    user,
+                    f"✅ Soatchi AI yoqildi!\n\n"
+                    f"Font: {cfg.get('fontId', 'std_0')}\n"
+                    f"Vaqt mintaqasi: {cfg.get('timezone', 'Asia/Tashkent')}\n"
+                    f"Bio soat: {'Yoqilgan' if cfg.get('bioClock') else 'O‘chiq'}\n\n"
+                    "O'chirish: /soatoff",
+                )
+            elif err:
+                send(user, err)
         else:
             soat_off(user)
-        send(OWNER_ID, f"🕐 {first_name} ({user}) soat sozlamasini yangiladi: {cfg.get('fontId')}")
+        if user != OWNER_ID:
+            send(OWNER_ID, f"🕐 {first_name} ({user}) soat sozlamasini yangiladi: {cfg.get('fontId')}")
         return True
     if action == "tariff_request":
-        tid = payload.get("tariff", "free")
-        t_name, t_price = TARIFF_INFO.get(tid, ("Free", 0))
-        if t_price == 0:
-            p["tariff"] = "free"
-            save_soat()
-            send(user, "✅ Free tarif faollashtirildi.")
-        else:
-            send(
-                user,
-                f"🛍 {t_name} tarifi tanlandi ({t_price:,} so'm / oy).\n"
-                f"Hisobni to'ldirish uchun karta: {CARD}".replace(",", " "),
-            )
-            orders[user] = "topup_screenshot"
+        tid = str(payload.get("tariff", "free")).lower()
+        activate_tariff(user, tid, first_name, username)
         return True
     if action == "topup_request":
         try:
@@ -1012,14 +1167,16 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
             target["balance"] = max(0, int(target.get("balance", 0)) + delta)
             if tid in TARIFF_INFO:
                 target["tariff"] = tid
+                target["tariff_expires_at"] = make_expiry_str(tid)
             save_soat()
+            exp_txt = format_expiry_text(target.get("tariff", "free"), target.get("tariff_expires_at", ""))
             send(
                 OWNER_ID,
-                f"✅ Admin yangiladi: ID {uid}\nBalans: {target['balance']:,} so'm\nTarif: {target['tariff']}".replace(",", " "),
+                f"✅ Admin yangiladi: ID {uid}\nBalans: {target['balance']:,} so'm\nTarif: {target['tariff']}\nTugash sanasi: {exp_txt}".replace(",", " "),
             )
             if uid != OWNER_ID:
                 try:
-                    send(uid, f"🎉 Admin hisobingizni yangiladi!\nBalans: {target['balance']:,} so'm\nTarif: {target['tariff']}".replace(",", " "))
+                    send(uid, f"🎉 Admin hisobingizni yangiladi!\nBalans: {target['balance']:,} so'm\nTarif: {target['tariff']}\n📅 Tugash sanasi: {exp_txt}".replace(",", " "))
                 except Exception:
                     pass
         return True
@@ -1074,7 +1231,7 @@ def on_message(m):
     if text == "Hisobni To'ldirish 💰":
         return send_topup_card(user)
     if text == "Referral 💸":
-        me = tg("getMe")["username"]
+        me = BOT_USERNAME or tg("getMe")["username"]
         link = f"https://t.me/{me}?start=ref_{user}"
         return send(
             user,
@@ -1206,11 +1363,13 @@ def on_message(m):
             uid, tid = int(parts[1]), parts[2].lower()
             target = get_soat_profile(uid)
             target["tariff"] = tid
+            target["tariff_expires_at"] = make_expiry_str(tid)
             save_soat()
-            send(user, f"✅ ID {uid} tarifi: {TARIFF_INFO[tid][0]}.")
+            exp_txt = format_expiry_text(tid, target["tariff_expires_at"])
+            send(user, f"✅ ID {uid} tarifi: {TARIFF_INFO[tid][0]}\n📅 Tugash sanasi: {exp_txt}")
             if uid != OWNER_ID:
                 try:
-                    send(uid, f"🎉 Tarifingiz yangilandi: {TARIFF_INFO[tid][0]}!")
+                    send(uid, f"🎉 Tarifingiz yangilandi: {TARIFF_INFO[tid][0]}!\n📅 Tugash sanasi: {exp_txt}")
                 except Exception:
                     pass
             return
@@ -1398,14 +1557,7 @@ def on_callback(q):
         passed(user)
     elif data.startswith("tarif:"):
         tid = data.split(":")[1]
-        t_name, t_price = TARIFF_INFO.get(tid, ("Free", 0))
-        if t_price == 0:
-            p = get_soat_profile(user, first_name, username)
-            p["tariff"] = "free"
-            save_soat()
-            send(user, "✅ Free tarif faollashtirildi.")
-        else:
-            send_topup_card(user)
+        activate_tariff(user, tid, first_name, username)
     elif user == OWNER_ID:
         if data.startswith("ok_order:"):
             parts = data.split(":")
@@ -1435,6 +1587,7 @@ def on_callback(q):
         if data.startswith("no_order:"):
             buyer = int(data.split(":")[1])
             orders.pop(buyer, None)
+            pending_topups.pop(buyer, None)
             send(buyer, f"❌ To'lov tasdiqlanmadi. Savol bo'lsa, {OWNER_USERNAME} ga yozing.")
             return
         if data.startswith("unban:"):
@@ -1476,17 +1629,21 @@ class Health(BaseHTTPRequestHandler):
         self.wfile.write(b"ok")
 
     def do_POST(self):
-        ok = False
+        ok, err = False, ""
         try:
             size = int(self.headers.get("Content-Length", 0))
             if self.path.split("?")[0] == "/soat" and 0 < size <= 10000:
-                ok = apply_from_app(json.loads(self.rfile.read(size)))
+                payload = json.loads(self.rfile.read(size))
+                ok, err = apply_from_app(payload)
+            else:
+                err = "Noto'g'ri so'rov."
         except Exception as e:
             print("soat post:", type(e).__name__, e)
+            err = "So'rovni o'qib bo'lmadi."
         self.send_response(200)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
         self.end_headers()
-        self.wfile.write(json.dumps({"ok": ok}).encode())
+        self.wfile.write(json.dumps({"ok": ok, "error": err}, ensure_ascii=False).encode())
 
     def do_HEAD(self):
         self.send_response(200)
@@ -1513,12 +1670,13 @@ def soat_stamp(uid):
 
 
 FREE_AD = "· @arco_ai_javob_bot bilan soat o'rnating"
+FREE_AD_SHORT = "· @arco_ai_javob_bot"
 
 
 def is_free_tier(uid):
     if int(uid) == int(OWNER_ID):
         return False
-    tid = soat_users.get(str(uid), {}).get("tariff", "free")
+    tid = check_tariff_expiry(uid)
     ids = list(TARIFF_INFO)
     return (ids.index(tid) if tid in ids else 0) < 2  # Standard'dan past
 
@@ -1563,17 +1721,22 @@ def set_bio(uid, cid, stamp):
         return
     if not (connection(cid).get("rights") or {}).get("can_edit_bio"):
         return
-    base = str(cfg.get("bioTemplate", "")).split(" 🕒")[0].split(FREE_AD)[0].strip()
+    base = str(cfg.get("bioTemplate", "")).split(" 🕒")[0]
+    for old_ad in (FREE_AD, FREE_AD_SHORT, "· @ArcoAI_Bot bilan soat o'rnating"):
+        base = base.replace(old_ad, "")
+    base = base.strip()
     if cfg.get("bioBold") and on:
         base = bold(base)
     if cfg.get("bioCountdown") and on:
         cd = new_year_countdown()
         if cd:
             base = (cd + " " + base).strip() if base else cd
-    if is_free_tier(uid):
-        base = (base + " " + FREE_AD).strip()
     tail = f" 🕒 {stamp}" if on else ""
-    bio = (base[: 70 - len(tail)] + tail).strip()  # Premium'siz bio chegarasi: 70
+    ad = ""
+    if is_free_tier(uid):
+        ad = f" {FREE_AD}" if len(tail) + len(FREE_AD) + 1 <= 70 else f" {FREE_AD_SHORT}"
+    max_base = max(0, 70 - len(tail) - len(ad))
+    bio = (base[:max_base].strip() + ad + tail).strip()[:70]
     tg("setBusinessAccountBio", business_connection_id=cid, bio=bio)
     cfg["bio_on"] = on
     save_soat()
@@ -1582,27 +1745,31 @@ def set_bio(uid, cid, stamp):
 def set_clock(cid, stamp):
     user = connection(cid)["user"]
     cfg = soat_users.get(str(user["id"]), {}).get("config", {})
-    name = user.get("first_name", "ARCO")
+    name = (user.get("first_name") or "ARCO").strip()
     if cfg.get("nameEdited") and str(cfg.get("displayName", "")).strip():
         name = str(cfg["displayName"]).strip()
-    name = name[:64]
+    name = (name or "ARCO")[:64]
     sep = str(cfg.get("separator", "")).strip()[:3]
-    last_name = f"{sep} {stamp}".strip() if stamp else ""
+    last_name = (f"{sep} {stamp}".strip() if stamp else "")[:64]
     tg("setBusinessAccountName", business_connection_id=cid, first_name=name, last_name=last_name)
 
 
-def soat_on(user):
+def soat_on_result(user, quiet=False):
     uid = str(user)
     cid = soat_users.get(uid, {}).get("biz") or config.get("clocks", {}).get(uid)
     if not cid:
-        send(user, "Bot profilingizga ulanmagan. Telegram Sozlamalar → Chat avtomatlashtirish bo'limida botni o'chirib, qayta ulang.")
-        return
+        msg = "Bot profilingizga ulanmagan. Telegram Sozlamalar → Chat avtomatlashtirish bo'limida botni o'chirib, qayta ulang."
+        if not quiet:
+            send(user, msg)
+        return False, msg
     try:
         connections.pop(cid, None)
         conn = connection(cid)
         if not (conn["is_enabled"] and (conn.get("rights") or {}).get("can_edit_name")):
-            send(user, "Botga ruxsat bering: Chat avtomatlashtirish → Profilni boshqarish → Ismni o'zgartirish. Keyin /soaton yuboring.")
-            return
+            msg = "Botga ruxsat bering: Chat avtomatlashtirish → Profilni boshqarish → Ismni o'zgartirish. Keyin /soaton yuboring."
+            if not quiet:
+                send(user, msg)
+            return False, msg
         stamp = soat_stamp(uid)
         set_clock(cid, stamp)
         if bio_wanted(uid) and not (conn.get("rights") or {}).get("can_edit_bio"):
@@ -1610,15 +1777,23 @@ def soat_on(user):
         set_bio(uid, cid, stamp)
     except Exception as e:
         print("soat:", type(e).__name__, e)
-        send(user, f"Soat o'rnatilmadi. Xato: {type(e).__name__} {e}")
-        return
+        msg = f"Soat o'rnatilmadi. Xato: {type(e).__name__} {e}"
+        if not quiet:
+            send(user, msg)
+        return False, msg
     config.setdefault("clocks", {})[uid] = cid
-    cfgs = config.setdefault("cfgs", {})
-    cfgs[uid] = dict(soat_users.get(uid, {}).get("config", {}), tariff=soat_users.get(uid, {}).get("tariff", "free"))
-    if len(json.dumps(config, ensure_ascii=False).encode("utf-16-le")) // 2 > 3900:
-        del cfgs[uid]  # qadalgan xabarga sig'maydi
+    config.setdefault("cfgs", {})[uid] = dict(
+        soat_users.get(uid, {}).get("config", {}),
+        tariff=soat_users.get(uid, {}).get("tariff", "free"),
+    )
     save_config()
-    send(user, "✅ Soat yoqildi. O'chirish: /soatoff")
+    if not quiet:
+        send(user, "✅ Soat yoqildi. O'chirish: /soatoff")
+    return True, ""
+
+
+def soat_on(user, quiet=False):
+    soat_on_result(user, quiet=quiet)
 
 
 def soat_off(user):
@@ -1644,6 +1819,9 @@ def soat_link(user, code, first_name="", username=""):
     if len(parts) != 4 or parts[1] not in SOAT_FONTS:
         send(user, "Sozlama o'qilmadi. Ilovadan qaytadan yuboring.")
         return
+    if list(SOAT_FONTS).index(parts[1]) >= allowed_fonts(user):
+        send(user, "🔒 Bu shrift uchun yuqoriroq tarif kerak.")
+        return
     cfg.update(
         enabled=True,
         nickClock=True,
@@ -1658,7 +1836,7 @@ def soat_link(user, code, first_name="", username=""):
 def allowed_fonts(user):
     if int(user) == int(OWNER_ID):
         return len(SOAT_FONTS)
-    tid = soat_users.get(str(user), {}).get("tariff", "free")
+    tid = check_tariff_expiry(user)
     ids = list(TARIFF_INFO)
     return ((ids.index(tid) if tid in ids else 0) + 1) * 5
 
@@ -1697,25 +1875,36 @@ def pick_font(user, font_id, first_name="", username=""):
 
 def apply_from_app(body):
     """Mini App so'rovi: Telegram imzosini tekshirib, soatni darhol qo'yadi."""
-    data = dict(urllib.parse.parse_qsl(body["initData"]))
+    if not isinstance(body, dict) or not body.get("initData"):
+        return False, "initData topilmadi."
+    data = dict(urllib.parse.parse_qsl(str(body["initData"])))
     their_hash = data.pop("hash", "")
+    if not their_hash or "auth_date" not in data or "user" not in data:
+        return False, "Telegram imzosi noto'g'ri."
     check = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
-    secret = hmac.new(b"WebAppData", os.environ["BOT_TOKEN"].encode(), hashlib.sha256).digest()
+    secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
     if not hmac.compare_digest(hmac.new(secret, check.encode(), hashlib.sha256).hexdigest(), their_hash):
-        return False
-    if time.time() - int(data["auth_date"]) > 86400:
-        return False
-    user = json.loads(data["user"])["id"]
-    new = body.get("config", {})
+        return False, "Telegram tekshiruvidan o'tmadi."
+    try:
+        if time.time() - int(data["auth_date"]) > 86400:
+            return False, "Ilova sessiyasi eskirgan, qayta oching."
+        user = int(json.loads(data["user"])["id"])
+    except Exception:
+        return False, "Foydalanuvchi ma'lumoti xato."
+    new = body.get("config") or {}
+    if not isinstance(new, dict):
+        return False, "Sozlama formati noto'g'ri."
     cfg = get_soat_profile(user).setdefault("config", {})
     if not (new.get("enabled") and new.get("nickClock")):
         cfg["enabled"] = False
         save_soat()
         soat_off(user)
-        return True
+        return True, ""
     font = new.get("fontId")
-    if font not in SOAT_FONTS or list(SOAT_FONTS).index(font) >= allowed_fonts(user):
-        return False
+    if font not in SOAT_FONTS:
+        return False, "Shrift topilmadi."
+    if list(SOAT_FONTS).index(font) >= allowed_fonts(user):
+        return False, "Bu shrift uchun yuqoriroq tarif kerak."
     cfg.update(
         enabled=True,
         nickClock=True,
@@ -1731,8 +1920,7 @@ def apply_from_app(body):
         nameEdited=bool(new.get("nameEdited")),
     )
     save_soat()
-    soat_on(user)
-    return str(user) in config.get("clocks", {})
+    return soat_on_result(user, quiet=True)
 
 
 def restore_clocks():
@@ -1749,12 +1937,23 @@ def clock_loop():
     while True:
         for uid, cid in list(config.get("clocks", {}).items()):
             try:
+                cfg = soat_users.get(uid, {}).get("config", {})
                 stamp = soat_stamp(uid)
-                if last.get(uid) == stamp or time.time() < wait.get(uid, 0):
+                sig = (
+                    stamp,
+                    cfg.get("displayName", ""),
+                    bool(cfg.get("nameEdited")),
+                    cfg.get("separator", ""),
+                    cfg.get("bioTemplate", ""),
+                    bool(cfg.get("bioBold")),
+                    bool(cfg.get("bioCountdown")),
+                    bool(cfg.get("bioClock")),
+                )
+                if last.get(uid) == sig or time.time() < wait.get(uid, 0):
                     continue
                 set_clock(cid, stamp)
                 set_bio(uid, cid, stamp)
-                last[uid] = stamp
+                last[uid] = sig
             except Exception as e:
                 # xato bo'lsa (masalan, limit) 2 daqiqa kutamiz
                 wait[uid] = time.time() + 120
@@ -1783,7 +1982,7 @@ def handle(u):
     elif "deleted_business_messages" in u:
         on_deleted(u["deleted_business_messages"])
     elif "edited_message" in u:
-        if u["edited_message"]["chat"].get("type") in ("group", "supergroup"):
+        if u["edited_message"].get("chat", {}).get("type") in ("group", "supergroup"):
             moderate(u["edited_message"])
     elif "contact" in u.get("message", {}):
         m = u["message"]
@@ -1798,9 +1997,14 @@ def handle(u):
 
 
 def main():
+    global BOT_USERNAME
     port = int(os.environ.get("PORT", 10000))
     server = ThreadingHTTPServer(("0.0.0.0", port), Health)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        BOT_USERNAME = tg("getMe").get("username", "")
+    except Exception:
+        BOT_USERNAME = ""
     load_config()
     load_soat()
     set_commands()
