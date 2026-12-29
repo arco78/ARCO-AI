@@ -940,6 +940,53 @@
       syncNews();
       syncPromoBanner();
       setInterval(syncPromoBanner, 30000);
+      async function syncServerPromo() {
+        try {
+          const r = await fetch("promo", { cache: "no-store" });
+          if (!r.ok) return;
+          const d = await r.json();
+          if (!d || !d.ok) return;
+          if (d.discount && typeof d.discount === "object") {
+            state.promo = {
+              active: !!d.discount.active,
+              percent: Number(d.discount.percent) || 0,
+              endsAt: String(d.discount.endsAt || ""),
+              message: String(d.discount.message || "")
+            };
+            save(PROMO_KEY, state.promo);
+            syncPromoBanner();
+          }
+          if (d.news && d.news.title) {
+            state.news = { title: String(d.news.title), body: String(d.news.body || "") };
+            save("soatchi_news_v3", state.news);
+            syncNews();
+          }
+          if (state.tab === "tarif") renderTariffs();
+        } catch (e) {}
+      }
+      async function syncServerStatus() {
+        try {
+          const uidQ = (tgUser && tgUser.id) ? String(tgUser.id) : "";
+          if (!uidQ) return;
+          const r = await fetch("status?id=" + encodeURIComponent(uidQ), { cache: "no-store" });
+          if (!r.ok) return;
+          const d = await r.json();
+          if (!d || !d.ok) return;
+          const st = document.getElementById("statusTxt");
+          if (st && state.cfg.enabled) {
+            if (d.lastError && !d.clockRunning) {
+              st.textContent = "Server xatosi: " + String(d.lastError).slice(0, 48);
+              st.style.color = "#ff8fa3";
+            } else if (d.activeClock && d.clockRunning) {
+              st.textContent = "O\'rnatilgan ✓ (Faol)";
+              st.style.color = "#44e59b";
+            }
+          }
+        } catch (e) {}
+      }
+      syncServerPromo();
+      syncServerStatus();
+      setInterval(syncServerStatus, 30000);
 
       const som = n => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
       const tariffDays = tid => {
@@ -1171,17 +1218,26 @@
 
         const baseName = state.cfg.displayName || state.acc.firstName || "ARCO";
         const avEl = document.getElementById("profAvatar");
-        if (tgUser && tgUser.photo_url && !avEl.dataset.imgErr) {
-          if (!avEl.querySelector("img")) {
+        const _avUrl = (tgUser && tgUser.photo_url && !avEl.dataset.tgErr) ? tgUser.photo_url : ((tgUser && tgUser.id && !avEl.dataset.srvErr) ? ("avatar?id=" + encodeURIComponent(String(tgUser.id))) : "");
+        if (_avUrl && !avEl.dataset.imgErr) {
+          const _curImg = avEl.querySelector("img");
+          if (!_curImg || _curImg.getAttribute("src") !== _avUrl) {
             avEl.innerHTML = "";
             const im = document.createElement("img");
-            im.src = tgUser.photo_url; im.alt = baseName;
+            im.src = _avUrl; im.alt = baseName;
             im.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;";
-            im.onerror = () => { avEl.dataset.imgErr = "1"; avEl.textContent = Array.from(baseName)[0].toUpperCase(); };
+            im.onerror = () => {
+              if (tgUser && tgUser.photo_url && _avUrl === tgUser.photo_url && !avEl.dataset.tgErr) { avEl.dataset.tgErr = "1"; im.src = "avatar?id=" + encodeURIComponent(String(tgUser.id)); return; }
+              avEl.dataset.srvErr = "1"; avEl.dataset.imgErr = "1"; avEl.style.overflow = ""; avEl.style.padding = "";
+              avEl.textContent = Array.from(baseName)[0].toUpperCase();
+            };
             avEl.style.overflow = "hidden"; avEl.style.padding = "0";
             avEl.appendChild(im);
           }
-        } else { avEl.textContent = Array.from(baseName)[0].toUpperCase(); }
+        } else {
+          avEl.style.overflow = ""; avEl.style.padding = "";
+          avEl.textContent = Array.from(baseName)[0].toUpperCase();
+        }
         const badge = (state.cfg.vipBadge && unlocked("vip")) ? (" " + (state.cfg.vipBadgeSymbol || "✓")) : "";
         const dispWithBadge = ((state.cfg.busyMode && unlocked("standard"))?"⛔ ":"") + ((state.cfg.moodEmoji && unlocked("starter"))?(getMood(tpNow.h)+" "):"") + baseName + badge;
         document.getElementById("profName").textContent = state.cfg.nickClock ? dispWithBadge + state.cfg.separator + clockWithDay : dispWithBadge;
@@ -1606,7 +1662,11 @@
             state.news = { title: document.getElementById("admNewsT").value.trim() || "Yangi bo'timiz", body: document.getElementById("admNewsB").value.trim() };
             state.card = document.getElementById("admCard").value.trim() || CARD;
             save("soatchi_news_v3", state.news); localStorage.setItem("soatchi_card_v1", state.card);
-            syncNews(); toast("Arco News va karta saqlandi.");
+            syncNews();
+            if (tg && tg.initData) {
+              fetch("promo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData: tg.initData, action: "news", title: state.news.title, body: state.news.body }) }).catch(() => {});
+            }
+            toast("Arco News va karta saqlandi.");
           };
           const pctInp = document.getElementById("admPromoPct");
           const endInp = document.getElementById("admPromoEnd");
@@ -1643,7 +1703,7 @@
             const msg = (msgInp.value || ("Barcha tariflarga -" + pct + "% chegirma!")).trim();
             return { pct, hrs, endStr: endInp.value || toLocalDatetimeInput(endMs), msg, cmd: "/chegirma " + pct + " " + hrs + " " + msg };
           }
-          document.getElementById("admPromoApply").onclick = () => {
+          document.getElementById("admPromoApply").onclick = async () => {
             const pVal = Math.round(Number(pctInp.value) || 0);
             if (pVal < 1 || pVal > 90) return toast("Foiz 1 dan 90 gacha bo\'lishi kerak.");
             const info = buildPromoCmd();
@@ -1652,22 +1712,36 @@
             state.news = { title: "🔥 -" + info.pct + "% CHEGIRMA AKSIYASI!", body: info.msg + " (Muddat: " + info.endStr.replace("T", " ") + ")" };
             save("soatchi_news_v3", state.news);
             syncNews(); syncPromoBanner(); renderTariffs(); renderAccount();
-            if (tg && tg.sendData) {
+            if (tg && tg.initData) {
               try {
-                tg.sendData(JSON.stringify({ action: "admin_set_discount", percent: info.pct, hours: info.hrs, endsAt: info.endStr, message: info.msg, announce: true }));
-                toast("-" + info.pct + "% chegirma qo\'yildi va botga yuborildi!");
-                return;
+                const r = await fetch("promo", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ initData: tg.initData, action: "set", percent: info.pct, hours: info.hrs, endsAt: info.endStr, message: info.msg, announce: true, updateNews: true })
+                });
+                if (r.ok) {
+                  const d = await r.json();
+                  if (d.ok) { toast("-" + info.pct + "% qo\'yildi! E\'lon " + (d.sent || 0) + " kishiga yuborildi ✓"); return; }
+                  if (d.error) { toast(d.error); return; }
+                }
               } catch (e) {}
             }
             copy(info.cmd, "Chegirma buyrug\'i");
-            toast("-" + info.pct + "% chegirma yoqildi! Buyruq nusxalandi.");
+            toast("-" + info.pct + "% yoqildi! Buyruq nusxalandi.");
           };
-          document.getElementById("admPromoStop").onclick = () => {
+          document.getElementById("admPromoStop").onclick = async () => {
             state.promo = { active: false, percent: 0, endsAt: "", message: "" };
             save(PROMO_KEY, state.promo);
             syncPromoBanner(); renderTariffs(); renderAccount();
-            if (tg && tg.sendData) {
-              try { tg.sendData(JSON.stringify({ action: "admin_clear_discount" })); } catch (e) {}
+            if (tg && tg.initData) {
+              try {
+                const r = await fetch("promo", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ initData: tg.initData, action: "clear" })
+                });
+                if (r.ok) { toast("Chegirma serverda to\'xtatildi ✓"); return; }
+              } catch (e) {}
             }
             toast("Chegirma to\'xtatildi.");
           };

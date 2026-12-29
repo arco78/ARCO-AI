@@ -532,26 +532,41 @@ def get_soat_profile(user_id, first_name="", username=""):
                 "onlineMode": False,
                 "format24h": True,
                 "timezone": "Asia/Tashkent",
-                "fontId": "standard",
+                "fontId": "std_0",
             },
         }
         save_soat()
     return soat_users[uid]
 
 
-def post(url, data, headers=None):
+def post(url, data, headers=None, timeout=90):
     req = urllib.request.Request(
         url,
         json.dumps(data).encode(),
         {"Content-Type": "application/json", **(headers or {})},
     )
-    with urllib.request.urlopen(req, timeout=90) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        detail = ""
+        retry_after = 0
+        try:
+            raw_err = e.read().decode("utf-8", "ignore")
+            j_err = json.loads(raw_err)
+            detail = str(j_err.get("description") or raw_err)[:220]
+            retry_after = int((j_err.get("parameters") or {}).get("retry_after") or 0)
+        except Exception:
+            detail = str(e)
+        err = RuntimeError(f"HTTP {e.code}: {detail}")
+        err.http_code = e.code
+        err.retry_after = retry_after
+        raise err from None
 
 
-def tg(method, **data):
+def tg(method, timeout=90, **data):
     token = getattr(_local, "token", None) or BOT_TOKEN
-    return post(f"https://api.telegram.org/bot{token}/{method}", data)["result"]
+    return post(f"https://api.telegram.org/bot{token}/{method}", data, timeout=timeout)["result"]
 
 
 def set_avatar(path="arco-ai-avatar.mp4"):
@@ -1737,9 +1752,147 @@ def on_callback(q):
         panel()
 
 
+_clock_state = {
+    "started_at": 0.0,
+    "last_tick_at": 0.0,
+    "last_ok_at": 0.0,
+    "last_error": "",
+    "ticks": 0,
+    "users": {},
+}
+_avatar_cache = {}  # str(uid) -> (ts, bytes_or_None, mime)
+
+
+def _utf16_len(s):
+    return len(str(s or "").encode("utf-16-le")) // 2
+
+
+def _utf16_slice(s, max_units):
+    if max_units <= 0:
+        return ""
+    out = []
+    used = 0
+    for ch in str(s or ""):
+        u = 2 if ord(ch) > 0xFFFF else 1
+        if used + u > max_units:
+            break
+        out.append(ch)
+        used += u
+    return "".join(out)
+
+
+def verify_init_data(init_data):
+    if not init_data:
+        return None, "initData topilmadi."
+    data = dict(urllib.parse.parse_qsl(str(init_data)))
+    their_hash = data.pop("hash", "")
+    if not their_hash or "auth_date" not in data or "user" not in data:
+        return None, "Telegram imzosi noto'g'ri."
+    check = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
+    secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+    if not hmac.compare_digest(hmac.new(secret, check.encode(), hashlib.sha256).hexdigest(), their_hash):
+        return None, "Telegram tekshiruvidan o'tmadi."
+    try:
+        if time.time() - int(data["auth_date"]) > 86400:
+            return None, "Ilova sessiyasi eskirgan, qayta oching."
+        uid = int(json.loads(data["user"])["id"])
+        return uid, ""
+    except Exception:
+        return None, "Foydalanuvchi ma'lumoti xato."
+
+
+def get_avatar_bytes(uid):
+    uid_s = str(uid).strip()
+    if not uid_s.isdigit():
+        return None, "image/jpeg"
+    now_ts = time.time()
+    cached = _avatar_cache.get(uid_s)
+    if cached and (now_ts - cached[0]) < 600:
+        return cached[1], cached[2]
+    try:
+        res = tg("getUserProfilePhotos", timeout=10, user_id=int(uid_s), limit=1)
+        photos = res.get("photos") or []
+        if not photos or not photos[0]:
+            _avatar_cache[uid_s] = (now_ts, None, "image/jpeg")
+            return None, "image/jpeg"
+        best = photos[0][-1]
+        data = download(best["file_id"])
+        _avatar_cache[uid_s] = (now_ts, data, "image/jpeg")
+        return data, "image/jpeg"
+    except Exception:
+        _avatar_cache[uid_s] = (now_ts, None, "image/jpeg")
+        return None, "image/jpeg"
+
+
+def public_promo_payload():
+    disc = active_discount_info() or {"active": False, "percent": 0, "ends_at": "", "message": ""}
+    news = config.get("news") if isinstance(config.get("news"), dict) else None
+    return {
+        "ok": True,
+        "discount": {
+            "active": bool(disc.get("active")),
+            "percent": int(disc.get("percent") or 0),
+            "endsAt": str(disc.get("ends_at") or ""),
+            "message": str(disc.get("message") or ""),
+        },
+        "news": news,
+    }
+
+
+def apply_promo_from_app(body):
+    uid, err = verify_init_data((body or {}).get("initData"))
+    if uid is None:
+        return {"ok": False, "error": err}
+    if int(uid) != int(OWNER_ID):
+        return {"ok": False, "error": "Faqat Owner o'zgartira oladi."}
+    action = str((body or {}).get("action") or "set")
+    if action == "news":
+        title = str((body or {}).get("title") or "Yangi bo'timiz").strip()[:100]
+        msg_body = str((body or {}).get("body") or "").strip()[:400]
+        config["news"] = {"title": title, "body": msg_body}
+        save_config()
+        return {"ok": True, "news": config["news"]}
+    if action == "clear":
+        config["discount"] = {"active": False, "percent": 0, "ends_at": "", "message": ""}
+        save_config()
+        return {"ok": True, **public_promo_payload()}
+    try:
+        pct = max(1, min(90, int((body or {}).get("percent", 0))))
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "Foiz 1–90 oralig'ida bo'lishi kerak."}
+    try:
+        hours = max(1, int((body or {}).get("hours", 24)))
+    except (TypeError, ValueError):
+        hours = 24
+    ends_at = str((body or {}).get("endsAt") or "").strip()[:16]
+    if not ends_at:
+        ends_at = (_now_tashkent() + datetime.timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M")
+    msg = str((body or {}).get("message") or "").strip()[:280]
+    config["discount"] = {"active": True, "percent": pct, "ends_at": ends_at, "message": msg}
+    if (body or {}).get("updateNews", True):
+        config["news"] = {
+            "title": f"🔥 -{pct}% CHEGIRMA AKSIYASI!",
+            "body": (msg or f"Barcha tariflarga -{pct}% chegirma amal qilmoqda!") + f" (Muddat: {ends_at.replace('T', ' ')})",
+        }
+    save_config()
+    sent = 0
+    if (body or {}).get("announce", True):
+        sent = broadcast_discount(pct, hours, msg, ends_at)
+    return {"ok": True, "sent": sent, **public_promo_payload()}
+
+
 class Health(BaseHTTPRequestHandler):
+    def _send_json(self, obj, code=200):
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(json.dumps(obj, ensure_ascii=False).encode())
+
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
         if path in ("/", "/index.html") and os.path.isfile("index.html"):
             with open("index.html", "rb") as f:
                 body = f.read()
@@ -1749,26 +1902,61 @@ class Health(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/promo":
+            self._send_json(public_promo_payload())
+            return
+        if path == "/avatar":
+            uid_q = (qs.get("id") or [""])[0]
+            img, mime = get_avatar_bytes(uid_q)
+            if not img:
+                self.send_response(404)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", mime)
+            self.send_header("Cache-Control", "public, max-age=600")
+            self.end_headers()
+            self.wfile.write(img)
+            return
+        if path == "/status":
+            uid_q = (qs.get("id") or [""])[0]
+            ust = _clock_state["users"].get(uid_q, {}) if uid_q else {}
+            prof = soat_users.get(uid_q, {}) if uid_q else {}
+            self._send_json({
+                "ok": True,
+                "clockRunning": (time.time() - _clock_state["last_tick_at"]) < 30 if _clock_state["last_tick_at"] else False,
+                "ticks": _clock_state["ticks"],
+                "lastOkAt": _clock_state["last_ok_at"],
+                "lastError": ust.get("last_error") or _clock_state["last_error"],
+                "activeClock": uid_q in config.get("clocks", {}) if uid_q else False,
+                "tariff": prof.get("tariff", "free") if prof else "free",
+                "balance": int(prof.get("balance", 0)) if prof else 0,
+                "discount": public_promo_payload()["discount"],
+            })
+            return
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b"ok")
 
     def do_POST(self):
-        ok, err = False, ""
+        path = self.path.split("?")[0]
         try:
             size = int(self.headers.get("Content-Length", 0))
-            if self.path.split("?")[0] == "/soat" and 0 < size <= 10000:
-                payload = json.loads(self.rfile.read(size))
+            if size <= 0 or size > 20000:
+                self._send_json({"ok": False, "error": "Noto'g'ri so'rov."})
+                return
+            payload = json.loads(self.rfile.read(size))
+            if path == "/soat":
                 ok, err = apply_from_app(payload)
-            else:
-                err = "Noto'g'ri so'rov."
+                self._send_json({"ok": ok, "error": err})
+                return
+            if path == "/promo":
+                self._send_json(apply_promo_from_app(payload))
+                return
+            self._send_json({"ok": False, "error": "Manzil topilmadi."})
         except Exception as e:
-            print("soat post:", type(e).__name__, e)
-            err = "So'rovni o'qib bo'lmadi."
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.end_headers()
-        self.wfile.write(json.dumps({"ok": ok, "error": err}, ensure_ascii=False).encode())
+            print("http post:", path, type(e).__name__, e)
+            self._send_json({"ok": False, "error": "So'rovni o'qib bo'lmadi."})
 
     def do_HEAD(self):
         self.send_response(200)
@@ -2210,11 +2398,18 @@ def set_bio(uid, cid, stamp):
     ad = ""
     if is_free_tier(uid):
         ad = f" {FREE_AD}" if len(tail) + len(FREE_AD) + 1 <= 70 else f" {FREE_AD_SHORT}"
-    max_base = max(0, 70 - len(tail) - len(ad))
-    bio = (base[:max_base].strip() + ad + tail).strip()[:70]
-    tg("setBusinessAccountBio", business_connection_id=cid, bio=bio)
-    cfg["bio_on"] = on
-    save_soat()
+    prev_on = bool(cfg.get("bio_on"))
+    max_base = max(0, 70 - _utf16_len(tail) - _utf16_len(ad))
+    bio = _utf16_slice((_utf16_slice(base, max_base).strip() + ad + tail).strip(), 70)
+    try:
+        tg("setBusinessAccountBio", timeout=20, business_connection_id=cid, bio=bio)
+    except Exception as e:
+        msg_l = str(e).lower()
+        if "not modified" not in msg_l:
+            raise
+    if prev_on != on:
+        cfg["bio_on"] = on
+        save_soat()
 
 
 def set_clock(cid, stamp):
@@ -2236,7 +2431,12 @@ def set_clock(cid, stamp):
     name = (name or "ARCO")[:64]
     sep = str(cfg.get("separator", "")).strip()[:3]
     last_name = (f"{sep} {stamp}".strip() if stamp else "")[:64]
-    tg("setBusinessAccountName", business_connection_id=cid, first_name=name, last_name=last_name)
+    try:
+        tg("setBusinessAccountName", timeout=20, business_connection_id=cid, first_name=name, last_name=last_name)
+    except Exception as e:
+        msg_l = str(e).lower()
+        if "not modified" not in msg_l:
+            raise
 
 
 def soat_on_result(user, quiet=False):
@@ -2360,22 +2560,11 @@ def pick_font(user, font_id, first_name="", username=""):
 
 def apply_from_app(body):
     """Mini App so'rovi: Telegram imzosini tekshirib, soatni darhol qo'yadi."""
-    if not isinstance(body, dict) or not body.get("initData"):
-        return False, "initData topilmadi."
-    data = dict(urllib.parse.parse_qsl(str(body["initData"])))
-    their_hash = data.pop("hash", "")
-    if not their_hash or "auth_date" not in data or "user" not in data:
-        return False, "Telegram imzosi noto'g'ri."
-    check = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
-    secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
-    if not hmac.compare_digest(hmac.new(secret, check.encode(), hashlib.sha256).hexdigest(), their_hash):
-        return False, "Telegram tekshiruvidan o'tmadi."
-    try:
-        if time.time() - int(data["auth_date"]) > 86400:
-            return False, "Ilova sessiyasi eskirgan, qayta oching."
-        user = int(json.loads(data["user"])["id"])
-    except Exception:
-        return False, "Foydalanuvchi ma'lumoti xato."
+    if not isinstance(body, dict):
+        return False, "So'rov formati noto'g'ri."
+    user, v_err = verify_init_data(body.get("initData"))
+    if user is None:
+        return False, v_err
     new = body.get("config") or {}
     if not isinstance(new, dict):
         return False, "Sozlama formati noto'g'ri."
@@ -2459,63 +2648,114 @@ def restore_clocks():
 
 
 def clock_loop():
-    last, wait = {}, {}
+    last_name, last_bio, wait_name, wait_bio = {}, {}, {}, {}
+    _clock_state["started_at"] = time.time()
+    print("clock_loop ishga tushdi!")
     while True:
-        for uid, cid in list(config.get("clocks", {}).items()):
-            try:
-                cfg = soat_users.get(uid, {}).get("config", {})
-                stamp = soat_stamp(uid)
-                sig = (
-                    stamp,
-                    cfg.get("displayName", ""),
-                    bool(cfg.get("nameEdited")),
-                    cfg.get("separator", ""),
-                    cfg.get("bioTemplate", ""),
-                    bool(cfg.get("bioBold")),
-                    bool(cfg.get("bioCountdown")),
-                    bool(cfg.get("bioClock")),
-                    bool(cfg.get("showWeekday")),
-                    bool(cfg.get("bioPrayer")),
-                    str(cfg.get("prayerCity", "tashkent")),
-                    bool(cfg.get("bioHijri")),
-                    bool(cfg.get("bioCustomCountdown")),
-                    str(cfg.get("customEventName", "")),
-                    str(cfg.get("customEventDate", "")),
-                    bool(cfg.get("bioUsdRate")),
-                    bool(cfg.get("autoDayNightFont")),
-                    str(cfg.get("nightFontId", "")),
-                    bool(cfg.get("vipBadge")),
-                    str(cfg.get("vipBadgeSymbol", "")),
-                )
-                now_al = _now_tashkent()
-                day_k = now_al.strftime("%Y-%m-%d")
-                if cfg.get("expiryAlert", True) and has_tariff(uid, "standard"):
-                    exp_s = soat_users.get(uid, {}).get("tariff_expires_at", "")
-                    if exp_s and not _alert_sent.get((uid, "exp", day_k)):
+        try:
+            _clock_state["last_tick_at"] = time.time()
+            _clock_state["ticks"] += 1
+            for uid, cid in list(config.get("clocks", {}).items()):
+                ust = _clock_state["users"].setdefault(uid, {"last_ok_at": 0.0, "last_error": ""})
+                try:
+                    cfg = soat_users.get(uid, {}).get("config", {})
+                    stamp = soat_stamp(uid)
+                    now_al = _now_tashkent()
+                    day_k = now_al.strftime("%Y-%m-%d")
+                    if cfg.get("expiryAlert", True) and has_tariff(uid, "standard"):
+                        exp_s = soat_users.get(uid, {}).get("tariff_expires_at", "")
+                        if exp_s and not _alert_sent.get((uid, "exp", day_k)):
+                            try:
+                                diff_h = (datetime.datetime.strptime(exp_s, "%Y-%m-%d %H:%M") - now_al).total_seconds() / 3600.0
+                                if 0 < diff_h <= 24:
+                                    send(int(uid), f"⏰ Eslatma: tarifingiz tugashiga {int(diff_h)} soat qoldi ({exp_s}).")
+                                    _alert_sent[(uid, "exp", day_k)] = True
+                            except Exception:
+                                pass
+                    if cfg.get("dailyOkReport") and has_tariff(uid, "pro") and now_al.strftime("%H:%M") == "09:00":
+                        if not _alert_sent.get((uid, "ok", day_k)):
+                            send(int(uid), "✅ Kunlik hisobot: Soatchi AI faol va hammasi joyida ishlayapti.")
+                            _alert_sent[(uid, "ok", day_k)] = True
+                    if cfg.get("reminderEnabled") and has_tariff(uid, "pro") and now_al.strftime("%H:%M") == str(cfg.get("reminderTime", "08:00")):
+                        if not _alert_sent.get((uid, "rem", day_k)):
+                            send(int(uid), f"🔔 Eslatma: {cfg.get('reminderText', 'Rejalaringizni tekshiring')}")
+                            _alert_sent[(uid, "rem", day_k)] = True
+                    name_sig = (
+                        stamp,
+                        cfg.get("displayName", ""),
+                        bool(cfg.get("nameEdited")),
+                        cfg.get("separator", ""),
+                        bool(cfg.get("moodEmoji")),
+                        bool(cfg.get("busyMode")),
+                        bool(cfg.get("vipBadge")),
+                        str(cfg.get("vipBadgeSymbol", "")),
+                    )
+                    bio_sig = (
+                        stamp,
+                        cfg.get("bioTemplate", ""),
+                        bool(cfg.get("bioBold")),
+                        bool(cfg.get("bioCountdown")),
+                        bool(cfg.get("bioClock")),
+                        bool(cfg.get("bioPrayer")),
+                        str(cfg.get("prayerCity", "tashkent")),
+                        bool(cfg.get("bioHijri")),
+                        bool(cfg.get("bioCustomCountdown")),
+                        str(cfg.get("customEventName", "")),
+                        str(cfg.get("customEventDate", "")),
+                        bool(cfg.get("bioUsdRate")),
+                        bool(cfg.get("bioEurRate")),
+                        bool(cfg.get("bioBtcPrice")),
+                        bool(cfg.get("bioWeather")),
+                        bool(cfg.get("bioSeason")),
+                        bool(cfg.get("bioYearProgress")),
+                        bool(cfg.get("bioDayLength")),
+                        bool(cfg.get("bioMoonPhase")),
+                        bool(cfg.get("bioHoliday")),
+                        str(cfg.get("selectedHoliday", "navruz")),
+                        bool(cfg.get("bioQuote")),
+                        bool(cfg.get("bioFact")),
+                        bool(cfg.get("bioJoke")),
+                        bool(cfg.get("busyMode")),
+                        bool(cfg.get("bilingualBio")),
+                    )
+                    now_ts = time.time()
+                    # 1) Ismdagi soatni alohida yangilash (bio xatosi soatni to'xtatib qo'ymaydi!)
+                    if last_name.get(uid) != name_sig and now_ts >= wait_name.get(uid, 0):
                         try:
-                            diff_h = (datetime.datetime.strptime(exp_s, "%Y-%m-%d %H:%M") - now_al).total_seconds() / 3600.0
-                            if 0 < diff_h <= 24:
-                                send(int(uid), f"⏰ Eslatma: tarifingiz tugashiga {int(diff_h)} soat qoldi ({exp_s}).")
-                                _alert_sent[(uid, "exp", day_k)] = True
-                        except Exception:
-                            pass
-                if cfg.get("dailyOkReport") and has_tariff(uid, "pro") and now_al.strftime("%H:%M") == "09:00":
-                    if not _alert_sent.get((uid, "ok", day_k)):
-                        send(int(uid), "✅ Kunlik hisobot: Soatchi AI faol va hammasi joyida ishlayapti.")
-                        _alert_sent[(uid, "ok", day_k)] = True
-                if cfg.get("reminderEnabled") and has_tariff(uid, "pro") and now_al.strftime("%H:%M") == str(cfg.get("reminderTime", "08:00")):
-                    if not _alert_sent.get((uid, "rem", day_k)):
-                        send(int(uid), f"🔔 Eslatma: {cfg.get('reminderText', 'Rejalaringizni tekshiring')}")
-                        _alert_sent[(uid, "rem", day_k)] = True
-                if last.get(uid) == sig or time.time() < wait.get(uid, 0):
-                    continue
-                set_clock(cid, stamp)
-                set_bio(uid, cid, stamp)
-                last[uid] = sig
-            except Exception as e:
-                # xato bo'lsa (masalan, limit) 2 daqiqa kutamiz
-                wait[uid] = time.time() + 120
-                print("soat:", uid, type(e).__name__, e)
+                            set_clock(cid, stamp)
+                            last_name[uid] = name_sig
+                            ust["last_ok_at"] = time.time()
+                            ust["last_error"] = ""
+                            _clock_state["last_ok_at"] = ust["last_ok_at"]
+                            _clock_state["last_error"] = ""
+                        except Exception as e:
+                            retry = getattr(e, "retry_after", 0)
+                            delay = (retry + 2) if retry > 0 else 20
+                            if "business_connection_invalid" in str(e).lower():
+                                connections.pop(cid, None)
+                                delay = 60
+                            wait_name[uid] = time.time() + delay
+                            ust["last_error"] = str(e)[:180]
+                            _clock_state["last_error"] = ust["last_error"]
+                            print("soat-name:", uid, type(e).__name__, e)
+                    # 2) Bio'ni alohida yangilash
+                    if last_bio.get(uid) != bio_sig and now_ts >= wait_bio.get(uid, 0):
+                        try:
+                            set_bio(uid, cid, stamp)
+                            last_bio[uid] = bio_sig
+                            ust["last_ok_at"] = time.time()
+                        except Exception as e:
+                            retry = getattr(e, "retry_after", 0)
+                            delay = (retry + 2) if retry > 0 else 30
+                            wait_bio[uid] = time.time() + delay
+                            print("soat-bio:", uid, type(e).__name__, e)
+                except Exception as e:
+                    ust["last_error"] = str(e)[:180]
+                    _clock_state["last_error"] = ust["last_error"]
+                    print("soat-user:", uid, type(e).__name__, e)
+        except Exception as e:
+            _clock_state["last_error"] = str(e)[:180]
+            print("clock_loop outer xato:", type(e).__name__, e)
         time.sleep(5)
 
 
@@ -2577,6 +2817,10 @@ def main():
         BOT_USERNAME = tg("getMe").get("username", "")
     except Exception:
         BOT_USERNAME = ""
+    try:
+        tg("deleteWebhook", timeout=15, drop_pending_updates=False)
+    except Exception as e:
+        print("deleteWebhook:", type(e).__name__, e)
     load_config()
     load_soat()
     set_commands()
