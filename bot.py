@@ -3,6 +3,8 @@ Faqat standart Python kutubxonasi (qo'shimcha paket shart emas).
 """
 import base64
 import datetime
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -245,6 +247,7 @@ COMMANDS = [
     ("soat", "Soatchi AI rejimi"),
     ("soaton", "Profil soatini yoqish"),
     ("soatoff", "Profil soatini o'chirish"),
+    ("font", "Soat shriftini tanlash"),
     ("arcocoin", "Arco Coin haqida"),
     ("botlar", "Egasining botlari"),
     ("sotib_olish", "ARCO AI nusxasini sotib olish"),
@@ -448,7 +451,7 @@ def reply_menu_keyboard():
              {"text": "Mening Hisobim 👤"}],
             [{"text": "Savollar (FAQ) ❓"}, {"text": "Nik yaratish 🤩", "web_app": {"url": app_url("nick")}}],
             [{"text": "Hisobni To'ldirish 💰"}, {"text": "Tariflar 🛍"}],
-            [{"text": "Referral 💸"}],
+            [{"text": "Referral 💸"}, {"text": "Shriftlar 🔤"}],
         ],
         "resize_keyboard": True,
         "is_persistent": True,
@@ -1005,6 +1008,9 @@ def on_message(m):
 
     if text == "/soaton":
         return soat_on(user)
+    if text in ("/font", "Shriftlar 🔤"):
+        send(user, "Shriftni bosing:", font_keyboard(user, 0))
+        return
     if text == "/soatoff":
         return soat_off(user)
 
@@ -1319,7 +1325,19 @@ def on_callback(q):
     username = q["from"].get("username", "")
     tg("answerCallbackQuery", callback_query_id=q["id"])
 
-    if data.startswith("lang:") and data[5:] in T:
+    if data.startswith("font:"):
+        pick_font(user, data[5:], first_name, username)
+    elif data.startswith("fpage:"):
+        try:
+            tg(
+                "editMessageReplyMarkup",
+                chat_id=user,
+                message_id=q["message"]["message_id"],
+                reply_markup={"inline_keyboard": font_keyboard(user, int(data[6:]))},
+            )
+        except Exception as e:
+            print("font:", type(e).__name__, e)
+    elif data.startswith("lang:") and data[5:] in T:
         langs[user] = data[5:]
         if passed(user):
             welcome(user, first_name, username)
@@ -1414,6 +1432,19 @@ class Health(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b"ok")
 
+    def do_POST(self):
+        ok = False
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if self.path.split("?")[0] == "/soat" and 0 < size <= 10000:
+                ok = apply_from_app(json.loads(self.rfile.read(size)))
+        except Exception as e:
+            print("soat post:", type(e).__name__, e)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps({"ok": ok}).encode())
+
     def do_HEAD(self):
         self.send_response(200)
         self.end_headers()
@@ -1496,6 +1527,79 @@ def soat_link(user, code, first_name="", username=""):
     )
     save_soat()
     soat_on(user)
+
+
+def allowed_fonts(user):
+    if int(user) == int(OWNER_ID):
+        return len(SOAT_FONTS)
+    tid = soat_users.get(str(user), {}).get("tariff", "free")
+    ids = list(TARIFF_INFO)
+    return ((ids.index(tid) if tid in ids else 0) + 1) * 5
+
+
+def font_keyboard(user, page):
+    ids = list(SOAT_FONTS)
+    pages = (len(ids) + 9) // 10
+    page %= pages
+    buttons = []
+    for i in range(page * 10, min(page * 10 + 10, len(ids))):
+        digits, prefix, suffix = SOAT_FONTS[ids[i]]
+        label = prefix + "12:45".translate(str.maketrans("0123456789", digits)) + suffix
+        if i >= allowed_fonts(user):
+            label = "🔒 " + label
+        buttons.append(button(label, f"font:{ids[i]}"))
+    rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+    rows.append([
+        button("⬅️", f"fpage:{(page - 1) % pages}"),
+        button(f"{page + 1}/{pages}", f"fpage:{page}"),
+        button("➡️", f"fpage:{(page + 1) % pages}"),
+    ])
+    return rows
+
+
+def pick_font(user, font_id, first_name="", username=""):
+    if font_id not in SOAT_FONTS:
+        return
+    if list(SOAT_FONTS).index(font_id) >= allowed_fonts(user):
+        send(user, "🔒 Bu shrift uchun yuqoriroq tarif kerak.")
+        return
+    cfg = get_soat_profile(user, first_name, username).setdefault("config", {})
+    cfg.update(fontId=font_id, enabled=True, nickClock=True)
+    save_soat()
+    soat_on(user)
+
+
+def apply_from_app(body):
+    """Mini App so'rovi: Telegram imzosini tekshirib, soatni darhol qo'yadi."""
+    data = dict(urllib.parse.parse_qsl(body["initData"]))
+    their_hash = data.pop("hash", "")
+    check = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
+    secret = hmac.new(b"WebAppData", os.environ["BOT_TOKEN"].encode(), hashlib.sha256).digest()
+    if not hmac.compare_digest(hmac.new(secret, check.encode(), hashlib.sha256).hexdigest(), their_hash):
+        return False
+    if time.time() - int(data["auth_date"]) > 86400:
+        return False
+    user = json.loads(data["user"])["id"]
+    new = body.get("config", {})
+    cfg = get_soat_profile(user).setdefault("config", {})
+    if not (new.get("enabled") and new.get("nickClock")):
+        cfg["enabled"] = False
+        save_soat()
+        soat_off(user)
+        return True
+    font = new.get("fontId")
+    if font not in SOAT_FONTS or list(SOAT_FONTS).index(font) >= allowed_fonts(user):
+        return False
+    cfg.update(
+        enabled=True,
+        nickClock=True,
+        fontId=font,
+        format24h=bool(new.get("format24h", True)),
+        timezone=str(new.get("timezone", "Asia/Tashkent"))[:40],
+    )
+    save_soat()
+    soat_on(user)
+    return str(user) in config.get("clocks", {})
 
 
 def clock_loop():

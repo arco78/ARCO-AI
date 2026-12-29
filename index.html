@@ -485,8 +485,23 @@
       const som = n => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
       const unlocked = req => isAdmin || (RANK[state.acc.tariff] || 0) >= (RANK[req] || 0);
       const canSendData = () => !!(tg && tg.initData && !(tg.initDataUnsafe && tg.initDataUnsafe.query_id));
-      const sendSoat = off => {
-        sendSoat(!state.cfg.nickClock);
+      const sendSoat = async off => {
+        const c = state.cfg;
+        if (canSendData()) {
+          try { tg.sendData(JSON.stringify({ action: "soat_config", config: c })); return; } catch {}
+        }
+        // darhol qo'yish: to'g'ridan-to'g'ri bot serveriga
+        if (tg && tg.initData) {
+          try {
+            const r = await fetch("soat", { method: "POST", body: JSON.stringify({ initData: tg.initData, config: c }) });
+            const d = await r.json();
+            if (d.ok) { toast(off ? "Soat o'chirildi ✓" : "Profilga qo'yildi ✓"); return; }
+          } catch {}
+        }
+        const code = off ? "s-off" : ["s", c.fontId, c.format24h ? 1 : 0, c.timezone.replace("/", "-")].join("-");
+        const url = "https://t.me/" + BOT_USER + "?start=" + code;
+        if (tg && tg.initData && tg.openTelegramLink) { tg.openTelegramLink(url); tg.close(); }
+        else window.open(url, "_blank");
       };
       let toastTimer = null;
       const toast = msg => {
@@ -612,7 +627,7 @@
           b.innerHTML = '<div class="font-sample" data-font-sample="' + f.id + '">00:00</div>' +
             '<div class="font-meta"><span>' + f.name + '</span>' +
             (locked ? '<span class="lock-txt">' + reqName + '</span>' : '') + '</div>';
-          b.onclick = () => { state.cfg.fontId = f.id; save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); };
+          b.onclick = () => { if (locked) { toast("Bu shrift uchun: " + reqName); return; } Object.assign(state.cfg, { fontId: f.id, enabled: true, nickClock: true }); save("soatchi_cfg_v1", state.cfg); renderControls(); updateClock(); sendSoat(false); };
           fg.appendChild(b);
         });
       }
@@ -903,12 +918,7 @@
         btn.textContent = "O'rnatildi ✓";
         btn.style.background = "#34c38f";
         setTimeout(() => { btn.style.background = ""; renderControls(); }, 2200);
-        if (canSendData()) {
-          try { tg.sendData(JSON.stringify({ action: "soat_config", config: state.cfg })); } catch {}
-          toast("Sozlama botga yuborildi ✓");
-        } else {
-          toast("Saqlandi. Profilda yoqish uchun botga /soaton yuboring.");
-        }
+        sendSoat(!state.cfg.nickClock);
       };
 
       document.getElementById("sendClockBotBtn").onclick = () => {
