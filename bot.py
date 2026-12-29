@@ -1654,19 +1654,319 @@ class Health(BaseHTTPRequestHandler):
 
 
 # ---- profil soati (Telegram Business orqali) ----
+UZ_CITIES = {
+    "tashkent": (41.2995, 69.2401),
+    "samarkand": (39.6542, 66.9597),
+    "bukhara": (39.7747, 64.4286),
+    "andijan": (40.7821, 72.3442),
+    "namangan": (40.9983, 71.6726),
+    "fergana": (40.3842, 71.7843),
+    "karshi": (38.8606, 65.7891),
+    "urgench": (41.55, 60.6333),
+    "nukus": (42.4602, 59.6166),
+}
+UZ_WEEKDAYS = ("Dush", "Sesh", "Chor", "Pay", "Jum", "Shan", "Yak")
+HIJRI_MONTHS_UZ = (
+    "Muharram", "Safar", "Rabiul avval", "Rabiul oxir",
+    "Jumadul avval", "Jumadul oxir", "Rajab", "Sha'bon",
+    "Ramazon", "Shavvol", "Zulqada", "Zulhijja",
+)
+VIP_BADGE_SYMBOLS = ("✓", "★", "✦", "♛", "💎")
+_usd_cache = {"ts": 0.0, "text": ""}
+
+
+def has_tariff(uid, min_tid):
+    if int(uid) == int(OWNER_ID):
+        return True
+    tid = check_tariff_expiry(uid)
+    ids = list(TARIFF_INFO)
+    cur_i = ids.index(tid) if tid in ids else 0
+    req_i = ids.index(min_tid) if min_tid in ids else 0
+    return cur_i >= req_i
+
+
+def get_usd_uzs_rate():
+    now_ts = time.time()
+    if _usd_cache["text"] and (now_ts - _usd_cache["ts"]) < 3600:
+        return _usd_cache["text"]
+    try:
+        req = urllib.request.Request(
+            "https://cbu.uz/uz/arkhiv-kursov-valyut/json/USD/",
+            headers={"User-Agent": "ARCO-AI-Bot/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as r:
+            data = json.load(r)
+        raw = float(data[0]["Rate"]) if isinstance(data, list) and data else 0.0
+        if raw > 0:
+            _usd_cache["text"] = f"{round(raw):,} so'm".replace(",", " ")
+            _usd_cache["ts"] = now_ts
+    except Exception as e:
+        print("usd kurs xato:", type(e).__name__, e)
+    return _usd_cache["text"]
+
+
+def hijri_date_uz():
+    tz = datetime.timezone(datetime.timedelta(hours=5))
+    now = datetime.datetime.now(tz)
+    jd = now.date().toordinal() + 1721425
+    l = jd - 1948440 + 10632
+    n = (l - 1) // 10631
+    l = l - 10631 * n + 354
+    j = (((10985 - l) // 5316) * ((50 * l) // 17719)) + ((l // 5670) * ((43 * l) // 15238))
+    l = l - (((30 - j) // 15) * ((17719 * j) // 50)) - ((j // 16) * ((15238 * j) // 43)) + 29
+    m = (24 * l) // 709
+    d = l - ((709 * m) // 24)
+    y = 30 * n + j - 30
+    return f"🌙 {d}-{HIJRI_MONTHS_UZ[max(0, min(11, m - 1))]} {y}"
+
+
+def next_prayer_text(city_id="tashkent"):
+    import math
+    lat, lon = UZ_CITIES.get(str(city_id or "tashkent"), UZ_CITIES["tashkent"])
+    tz = datetime.timezone(datetime.timedelta(hours=5))
+    now = datetime.datetime.now(tz)
+    y, m, d = now.year, now.month, now.day
+    a = (14 - m) // 12
+    yy = y + 4800 - a
+    mm = m + 12 * a - 3
+    jd = d + ((153 * mm + 2) // 5) + 365 * yy + (yy // 4) - (yy // 100) + (yy // 400) - 32045 - 0.5
+    dd = jd - 2451545.0
+    g = math.radians((357.529 + 0.98560028 * dd) % 360.0)
+    q = (280.459 + 0.98564736 * dd) % 360.0
+    L = math.radians(q + 1.915 * math.sin(g) + 0.02 * math.sin(2 * g))
+    e = math.radians(23.439 - 0.00000036 * dd)
+    decl = math.asin(math.sin(e) * math.sin(L))
+    ra = (math.degrees(math.atan2(math.cos(e) * math.sin(L), math.cos(L))) / 15.0) % 24.0
+    eq_t = q / 15.0 - ra
+    if eq_t > 12:
+        eq_t -= 24
+    if eq_t < -12:
+        eq_t += 24
+    noon = 12.0 + 5.0 - lon / 15.0 - eq_t
+
+    def _ha(angle_deg):
+        c = (math.sin(math.radians(angle_deg)) - math.sin(math.radians(lat)) * math.sin(decl)) / (
+            math.cos(math.radians(lat)) * math.cos(decl)
+        )
+        if c > 1 or c < -1:
+            return 6.0
+        return math.degrees(math.acos(c)) / 15.0
+
+    asr_angle = math.degrees(math.atan(1.0 / (2.0 + math.tan(abs(math.radians(lat) - decl)))))
+    times = [
+        ("Bomdod", round((noon - _ha(-15.0)) * 60)),
+        ("Peshin", round((noon + 0.05) * 60)),
+        ("Asr", round((noon + _ha(asr_angle)) * 60)),
+        ("Shom", round((noon + _ha(-0.833)) * 60)),
+        ("Xufton", round((noon + _ha(-15.0)) * 60)),
+    ]
+    now_min = now.hour * 60 + now.minute
+    target = next((t for t in times if t[1] > now_min), None)
+    if target:
+        diff = target[1] - now_min
+    else:
+        target = times[0]
+        diff = 1440 - now_min + target[1]
+    h, mnt = diff // 60, diff % 60
+    return f"🕌 {target[0]}gacha {h}s {mnt}d" if h > 0 else f"🕌 {target[0]}gacha {mnt}d"
+
+
+def custom_countdown_text(name, date_str):
+    lbl = (str(name or "Tadbir")).strip()[:28] or "Tadbir"
+    try:
+        dt = datetime.datetime.strptime(str(date_str or "").strip(), "%Y-%m-%d")
+    except ValueError:
+        return ""
+    tz = datetime.timezone(datetime.timedelta(hours=5))
+    target = dt.replace(tzinfo=tz)
+    diff = (target - datetime.datetime.now(tz)).total_seconds()
+    if diff <= 0:
+        return f"🎉 {lbl} bugun!"
+    days = int(diff // 86400)
+    hrs = int((diff % 86400) // 3600)
+    return f"🎯 {lbl}gacha {days} kun {hrs} soat" if days > 0 else f"🎯 {lbl}gacha {hrs} soat"
+
+
+_eur_cache = {"ts": 0.0, "text": ""}
+_btc_cache = {"ts": 0.0, "text": ""}
+_wx_cache = {}
+_alert_sent = {}  # (uid, kind, day_str) -> True
+QUOTES_UZ = ("Bugungi harakat — ertangi natija.", "Kichik qadamlar katta orzularga eltadi.", "Sabr va mehnat hamma narsani yengadi.", "Vaqtni qadrlagan — hayotni qadrlagan.", "Eng yaxshi investitsiya — bilim.")
+FACTS_UZ = ("Fakt: Inson yuragi kuniga 100 000 marta uradi.", "Fakt: Asal hech qachon aynimaydi.", "Fakt: Yorug'lik 1 soniyada 300 000 km bosadi.", "Fakt: Bambuk kuniga 90 sm o'sadi.")
+JOKES_UZ = ("Dasturchi uxlamaydi, compile kutadi.", "Qahva tugasa, kod ham to'xtaydi.", "Wi-Fi uzilsa, oilani eslab qolamiz.", "Telefon 1% — yorug'lik tezligida zaryadga.")
+MULTI_CITIES = (("TAS", "Asia/Tashkent"), ("MSK", "Europe/Moscow"), ("DXB", "Asia/Dubai"), ("LON", "Europe/London"), ("NYC", "America/New_York"))
+EMOJI_FRAMES = {"none": ("", ""), "bolt": ("⚡", "⚡"), "moon": ("🌙", "🌙"), "spark": ("✨", "✨"), "fire": ("🔥", "🔥"), "crown": ("👑 ", ""), "diamond": ("💎", "💎")}
+HOLIDAYS_UZ = {"ramadan": ("🌙", "Ramazon oyi", 2, 8), "women": ("💐", "8-mart", 3, 8), "navruz": ("🌸", "Navro'z", 3, 21), "independence": ("🇺🇿", "Mustaqillik kuni", 9, 1), "knowledge": ("📚", "Yangi o'quv yili", 9, 2), "teachers": ("🎓", "O'qituvchilar kuni", 10, 1)}
+
+
+def get_eur_uzs_rate():
+    now_ts = time.time()
+    if _eur_cache["text"] and (now_ts - _eur_cache["ts"]) < 3600:
+        return _eur_cache["text"]
+    try:
+        req = urllib.request.Request("https://cbu.uz/uz/arkhiv-kursov-valyut/json/EUR/", headers={"User-Agent": "ARCO-AI/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            data = json.load(r)
+        raw = float(data[0]["Rate"]) if isinstance(data, list) and data else 0.0
+        if raw > 0:
+            _eur_cache["text"] = f"{round(raw):,} so'm".replace(",", " ")
+            _eur_cache["ts"] = now_ts
+    except Exception:
+        pass
+    return _eur_cache["text"]
+
+
+def get_btc_usd_price():
+    now_ts = time.time()
+    if _btc_cache["text"] and (now_ts - _btc_cache["ts"]) < 600:
+        return _btc_cache["text"]
+    try:
+        req = urllib.request.Request("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd", headers={"User-Agent": "ARCO-AI/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            data = json.load(r)
+        raw = float((data.get("bitcoin") or {}).get("usd") or 0)
+        if raw > 0:
+            _btc_cache["text"] = f"${round(raw):,}"
+            _btc_cache["ts"] = now_ts
+    except Exception:
+        pass
+    return _btc_cache["text"]
+
+
+def get_weather_uz(city_id="tashkent"):
+    now_ts = time.time()
+    cid = str(city_id or "tashkent")
+    cached = _wx_cache.get(cid)
+    if cached and (now_ts - cached[0]) < 1800:
+        return cached[1]
+    lat, lon = UZ_CITIES.get(cid, UZ_CITIES["tashkent"])
+    try:
+        url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current_weather=true"
+        req = urllib.request.Request(url, headers={"User-Agent": "ARCO-AI/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            cw = (json.load(r) or {}).get("current_weather") or {}
+        if "temperature" in cw:
+            t = round(float(cw["temperature"]))
+            wc = int(cw.get("weathercode") or 0)
+            ic = "☀️" if wc == 0 else ("⛅" if wc <= 3 else ("🌫" if wc <= 48 else ("🌧" if wc <= 67 else "❄️")))
+            txt = f"{ic} {cid.capitalize()} {f'+{t}' if t > 0 else t}°C"
+            _wx_cache[cid] = (now_ts, txt)
+            return txt
+    except Exception:
+        pass
+    return cached[1] if cached else ""
+
+
+def season_uz(dt):
+    m = dt.month
+    return "🌱 Bahor" if 3 <= m <= 5 else ("☀️ Yoz" if 6 <= m <= 8 else ("🍂 Kuz" if 9 <= m <= 11 else "❄️ Qish"))
+
+
+def year_progress_uz(dt):
+    start = datetime.datetime(dt.year, 1, 1, tzinfo=dt.tzinfo)
+    end = datetime.datetime(dt.year + 1, 1, 1, tzinfo=dt.tzinfo)
+    pct = max(0, min(100, round(((dt - start).total_seconds() / (end - start).total_seconds()) * 100)))
+    f = round(pct / 10)
+    return ("▓" * f) + ("░" * (10 - f)) + f" {pct}%"
+
+
+def day_length_uz(city_id="tashkent"):
+    import math
+    lat, _ = UZ_CITIES.get(str(city_id or "tashkent"), UZ_CITIES["tashkent"])
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5)))
+    doy = now.timetuple().tm_yday
+    decl = math.radians(23.44 * math.sin(2.0 * math.pi / 365.0 * (doy - 81)))
+    ch = (math.sin(math.radians(-0.833)) - math.sin(math.radians(lat)) * math.sin(decl)) / (math.cos(math.radians(lat)) * math.cos(decl))
+    ch = max(-1.0, min(1.0, ch))
+    hf = 2.0 * math.degrees(math.acos(ch)) / 15.0
+    return f"🌅 Kun: {int(hf)}s {round((hf - int(hf)) * 60)}d"
+
+
+def moon_phase_uz():
+    known = datetime.datetime(2000, 1, 6, 18, 14, tzinfo=datetime.timezone.utc)
+    days = (datetime.datetime.now(datetime.timezone.utc) - known).total_seconds() / 86400.0
+    ph = days % 29.53058867
+    if ph < 1.85 or ph > 27.68:
+        return "🌑 Yangi oy"
+    if ph < 7.38:
+        return "🌒 O'suvchi oy"
+    if ph < 11.07:
+        return "🌓 Birinchi chorak"
+    if ph < 14.77:
+        return "🌔 To'lishuvchi oy"
+    if ph < 16.61:
+        return "🌕 To'lin oy"
+    return "🌘 Kamayuvchi oy"
+
+
+def holiday_countdown_uz(hid="navruz"):
+    em, nm, mm, dd = HOLIDAYS_UZ.get(str(hid or "navruz"), HOLIDAYS_UZ["navruz"])
+    tz = datetime.timezone(datetime.timedelta(hours=5))
+    now = datetime.datetime.now(tz)
+    tgt = datetime.datetime(now.year, mm, dd, tzinfo=tz)
+    if (tgt - now).total_seconds() < -86400:
+        tgt = datetime.datetime(now.year + 1, mm, dd, tzinfo=tz)
+    diff = (tgt - now).total_seconds()
+    return f"{em} Bugun {nm}!" if diff <= 0 else f"{em} {nm}gacha {int(diff // 86400)} kun"
+
+
+def mood_emoji(hour):
+    return "😴" if hour < 6 else ("☕" if hour < 9 else ("💪" if hour < 12 else ("🔥" if hour < 15 else ("🚀" if hour < 18 else ("🌇" if hour < 21 else "🌙")))))
+
+
+def seasonal_frame(dt):
+    if dt.month == 12 or dt.month == 1:
+        return ("❄️", "🎄")
+    if dt.month == 3:
+        return ("🌸", "🌸")
+    if dt.month == 9:
+        return ("🇺🇿", "🇺🇿")
+    return ("✨", "✨")
+
+
 def soat_stamp(uid):
     cfg = soat_users.get(uid, {}).get("config", {})
     try:
         tz = ZoneInfo(cfg.get("timezone", "Asia/Tashkent"))
     except Exception:
         tz = datetime.timezone(datetime.timedelta(hours=5))
+    now_dt = datetime.datetime.now(tz)
     fmt = "%H:%M" if cfg.get("format24h", True) else "%I:%M"
-    stamp = datetime.datetime.now(tz).strftime(fmt)
-    font = SOAT_FONTS.get(cfg.get("fontId"))
-    if not font:
-        return stamp
-    digits, prefix, suffix = font
-    return prefix + stamp.translate(str.maketrans("0123456789", digits)) + suffix
+    stamp = now_dt.strftime(fmt)
+    font_id = cfg.get("fontId")
+    if cfg.get("autoDayNightFont") and (now_dt.hour >= 20 or now_dt.hour < 6) and has_tariff(uid, "premium"):
+        nf = cfg.get("nightFontId")
+        if nf in SOAT_FONTS:
+            font_id = nf
+    font = SOAT_FONTS.get(font_id)
+    if font:
+        digits, prefix, suffix = font
+        stamp = prefix + stamp.translate(str.maketrans("0123456789", digits)) + suffix
+    city_tag = ""
+    if cfg.get("multiCityClock") and has_tariff(uid, "pro"):
+        city_tag, c_tz = MULTI_CITIES[int(time.time() // 60) % len(MULTI_CITIES)]
+        try:
+            now_dt = datetime.datetime.now(ZoneInfo(c_tz))
+            stamp = now_dt.strftime(fmt)
+            if font:
+                stamp = font[1] + stamp.translate(str.maketrans("0123456789", font[0])) + font[2]
+        except Exception:
+            pass
+    if cfg.get("randomDailyFont") and has_tariff(uid, "plus"):
+        all_keys = list(SOAT_FONTS)[:allowed_fonts(uid)]
+        if all_keys:
+            rf = SOAT_FONTS.get(all_keys[now_dt.timetuple().tm_yday % len(all_keys)])
+            if rf:
+                stamp = rf[1] + now_dt.strftime(fmt).translate(str.maketrans("0123456789", rf[0])) + rf[2]
+    parts = [p for p in (city_tag, UZ_WEEKDAYS[now_dt.weekday()] if cfg.get("showWeekday") and has_tariff(uid, "starter") else "", f"H{now_dt.isocalendar()[1]}" if cfg.get("showWeekNumber") and has_tariff(uid, "starter") else "", stamp, "🌙" if cfg.get("nightMoonIcon") and has_tariff(uid, "starter") and (now_dt.hour >= 20 or now_dt.hour < 6) else "") if p]
+    out_stamp = " ".join(parts)
+    if cfg.get("seasonalFrame") and has_tariff(uid, "pro"):
+        pf, sf = seasonal_frame(now_dt)
+        out_stamp = f"{pf}{out_stamp}{sf}"
+    elif cfg.get("customEmojiFrame") and cfg.get("customEmojiFrame") != "none" and has_tariff(uid, "pro"):
+        pf, sf = EMOJI_FRAMES.get(str(cfg.get("customEmojiFrame")), ("", ""))
+        out_stamp = f"{pf}{out_stamp}{sf}"
+    return out_stamp
 
 
 FREE_AD = "· @arco_ai_javob_bot bilan soat o'rnating"
@@ -1710,7 +2010,8 @@ def new_year_countdown():
 
 def bio_wanted(uid):
     cfg = soat_users.get(uid, {}).get("config", {})
-    return bool(cfg.get("bioClock")) and allowed_fonts(uid) >= 20  # Plus va undan yuqori
+    any_bio = bool(cfg.get("bioClock") or cfg.get("bioPrayer") or cfg.get("bioHijri") or cfg.get("bioCustomCountdown") or cfg.get("bioUsdRate") or cfg.get("bioEurRate") or cfg.get("bioBtcPrice") or cfg.get("bioWeather") or cfg.get("bioSeason") or cfg.get("bioYearProgress") or cfg.get("bioDayLength") or cfg.get("bioMoonPhase") or cfg.get("bioHoliday") or cfg.get("bioQuote") or cfg.get("bioFact") or cfg.get("bioJoke") or cfg.get("busyMode"))
+    return any_bio and has_tariff(uid, "starter")
 
 
 def set_bio(uid, cid, stamp):
@@ -1727,10 +2028,59 @@ def set_bio(uid, cid, stamp):
     base = base.strip()
     if cfg.get("bioBold") and on:
         base = bold(base)
+    extra_parts = []
     if cfg.get("bioCountdown") and on:
         cd = new_year_countdown()
         if cd:
-            base = (cd + " " + base).strip() if base else cd
+            extra_parts.append(cd)
+    if cfg.get("bioCustomCountdown") and has_tariff(uid, "pro"):
+        ccd = custom_countdown_text(cfg.get("customEventName", ""), cfg.get("customEventDate", ""))
+        if ccd:
+            extra_parts.append(ccd)
+    if cfg.get("bioPrayer") and has_tariff(uid, "plus"):
+        extra_parts.append(next_prayer_text(cfg.get("prayerCity", "tashkent")))
+    if cfg.get("bioHijri") and has_tariff(uid, "plus"):
+        extra_parts.append(hijri_date_uz())
+    now_tz = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5)))
+    doy = now_tz.timetuple().tm_yday
+    if cfg.get("bioSeason") and has_tariff(uid, "starter"):
+        extra_parts.append(season_uz(now_tz))
+    if cfg.get("bioYearProgress") and has_tariff(uid, "standard"):
+        extra_parts.append(year_progress_uz(now_tz))
+    if cfg.get("bioDayLength") and has_tariff(uid, "plus"):
+        extra_parts.append(day_length_uz(cfg.get("prayerCity", "tashkent")))
+    if cfg.get("bioMoonPhase") and has_tariff(uid, "plus"):
+        extra_parts.append(moon_phase_uz())
+    if cfg.get("bioHoliday") and has_tariff(uid, "plus"):
+        extra_parts.append(holiday_countdown_uz(cfg.get("selectedHoliday", "navruz")))
+    if cfg.get("bioWeather") and has_tariff(uid, "plus"):
+        wx = get_weather_uz(cfg.get("prayerCity", "tashkent"))
+        if wx:
+            extra_parts.append(wx)
+    if cfg.get("bioUsdRate") and has_tariff(uid, "ultra"):
+        rate_txt = get_usd_uzs_rate()
+        if rate_txt:
+            extra_parts.append(f"💵 1$ = {rate_txt}")
+    if cfg.get("bioEurRate") and has_tariff(uid, "ultra"):
+        eur_txt = get_eur_uzs_rate()
+        if eur_txt:
+            extra_parts.append(f"💶 1€ = {eur_txt}")
+    if cfg.get("bioBtcPrice") and has_tariff(uid, "diamond"):
+        btc_txt = get_btc_usd_price()
+        if btc_txt:
+            extra_parts.append(f"₿ {btc_txt}")
+    if cfg.get("bioQuote") and has_tariff(uid, "starter"):
+        extra_parts.append("💬 " + QUOTES_UZ[doy % len(QUOTES_UZ)])
+    if cfg.get("bioFact") and has_tariff(uid, "standard"):
+        extra_parts.append(FACTS_UZ[doy % len(FACTS_UZ)])
+    if cfg.get("bioJoke") and has_tariff(uid, "standard"):
+        extra_parts.append("😄 " + JOKES_UZ[doy % len(JOKES_UZ)])
+    if cfg.get("busyMode") and has_tariff(uid, "standard"):
+        en_flip = cfg.get("bilingualBio") and has_tariff(uid, "pro") and (now_tz.minute % 2 == 1)
+        extra_parts.append("Busy right now" if en_flip else "Hozir bandman")
+    if extra_parts:
+        prefix_txt = " ".join(extra_parts)
+        base = (prefix_txt + " " + base).strip() if base else prefix_txt
     tail = f" 🕒 {stamp}" if on else ""
     ad = ""
     if is_free_tier(uid):
@@ -1748,6 +2098,16 @@ def set_clock(cid, stamp):
     name = (user.get("first_name") or "ARCO").strip()
     if cfg.get("nameEdited") and str(cfg.get("displayName", "")).strip():
         name = str(cfg["displayName"]).strip()
+    uid_s = str(user["id"])
+    now_h = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5))).hour
+    if cfg.get("moodEmoji") and has_tariff(uid_s, "starter"):
+        name = f"{mood_emoji(now_h)} {name}"
+    if cfg.get("busyMode") and has_tariff(uid_s, "standard"):
+        name = f"⛔ {name}"
+    if cfg.get("vipBadge") and has_tariff(uid_s, "vip"):
+        sym = str(cfg.get("vipBadgeSymbol", "✓"))
+        if sym in VIP_BADGE_SYMBOLS:
+            name = f"{name} {sym}"
     name = (name or "ARCO")[:64]
     sep = str(cfg.get("separator", "")).strip()[:3]
     last_name = (f"{sep} {stamp}".strip() if stamp else "")[:64]
@@ -1914,6 +2274,47 @@ def apply_from_app(body):
         bioClock=bool(new.get("bioClock")),
         bioBold=bool(new.get("bioBold")),
         bioCountdown=bool(new.get("bioCountdown")),
+        showWeekday=bool(new.get("showWeekday")),
+        bioPrayer=bool(new.get("bioPrayer")),
+        prayerCity=str(new.get("prayerCity", "tashkent"))[:20],
+        bioHijri=bool(new.get("bioHijri")),
+        bioCustomCountdown=bool(new.get("bioCustomCountdown")),
+        customEventName=str(new.get("customEventName", ""))[:28],
+        customEventDate=str(new.get("customEventDate", ""))[:12],
+        bioUsdRate=bool(new.get("bioUsdRate")),
+        autoDayNightFont=bool(new.get("autoDayNightFont")),
+        nightFontId=str(new.get("nightFontId", "mono_0"))[:20],
+        vipBadge=bool(new.get("vipBadge")),
+        vipBadgeSymbol=str(new.get("vipBadgeSymbol", "✓"))[:4],
+        disconnectAlert=bool(new.get("disconnectAlert", True)),
+        bioSeason=bool(new.get("bioSeason")),
+        showWeekNumber=bool(new.get("showWeekNumber")),
+        bioYearProgress=bool(new.get("bioYearProgress")),
+        bioDayLength=bool(new.get("bioDayLength")),
+        bioMoonPhase=bool(new.get("bioMoonPhase")),
+        bioHoliday=bool(new.get("bioHoliday")),
+        selectedHoliday=str(new.get("selectedHoliday", "navruz"))[:20],
+        bioWeather=bool(new.get("bioWeather")),
+        bioEurRate=bool(new.get("bioEurRate")),
+        bioBtcPrice=bool(new.get("bioBtcPrice")),
+        multiCityClock=bool(new.get("multiCityClock")),
+        bilingualBio=bool(new.get("bilingualBio")),
+        bioQuote=bool(new.get("bioQuote")),
+        bioFact=bool(new.get("bioFact")),
+        bioJoke=bool(new.get("bioJoke")),
+        moodEmoji=bool(new.get("moodEmoji")),
+        busyMode=bool(new.get("busyMode")),
+        randomDailyFont=bool(new.get("randomDailyFont")),
+        nightMoonIcon=bool(new.get("nightMoonIcon")),
+        seasonalFrame=bool(new.get("seasonalFrame")),
+        customEmojiFrame=str(new.get("customEmojiFrame", "none"))[:16],
+        expiryAlert=bool(new.get("expiryAlert", True)),
+        lowBalanceAlert=bool(new.get("lowBalanceAlert", True)),
+        dailyOkReport=bool(new.get("dailyOkReport")),
+        aiIncludeTime=bool(new.get("aiIncludeTime")),
+        reminderEnabled=bool(new.get("reminderEnabled")),
+        reminderTime=str(new.get("reminderTime", "08:00"))[:5],
+        reminderText=str(new.get("reminderText", ""))[:60],
         bioTemplate=str(new.get("bioTemplate", ""))[:70],
         separator=str(new.get("separator", ""))[:5],
         displayName=str(new.get("displayName", ""))[:64],
@@ -1948,7 +2349,39 @@ def clock_loop():
                     bool(cfg.get("bioBold")),
                     bool(cfg.get("bioCountdown")),
                     bool(cfg.get("bioClock")),
+                    bool(cfg.get("showWeekday")),
+                    bool(cfg.get("bioPrayer")),
+                    str(cfg.get("prayerCity", "tashkent")),
+                    bool(cfg.get("bioHijri")),
+                    bool(cfg.get("bioCustomCountdown")),
+                    str(cfg.get("customEventName", "")),
+                    str(cfg.get("customEventDate", "")),
+                    bool(cfg.get("bioUsdRate")),
+                    bool(cfg.get("autoDayNightFont")),
+                    str(cfg.get("nightFontId", "")),
+                    bool(cfg.get("vipBadge")),
+                    str(cfg.get("vipBadgeSymbol", "")),
                 )
+                now_al = _now_tashkent()
+                day_k = now_al.strftime("%Y-%m-%d")
+                if cfg.get("expiryAlert", True) and has_tariff(uid, "standard"):
+                    exp_s = soat_users.get(uid, {}).get("tariff_expires_at", "")
+                    if exp_s and not _alert_sent.get((uid, "exp", day_k)):
+                        try:
+                            diff_h = (datetime.datetime.strptime(exp_s, "%Y-%m-%d %H:%M") - now_al).total_seconds() / 3600.0
+                            if 0 < diff_h <= 24:
+                                send(int(uid), f"⏰ Eslatma: tarifingiz tugashiga {int(diff_h)} soat qoldi ({exp_s}).")
+                                _alert_sent[(uid, "exp", day_k)] = True
+                        except Exception:
+                            pass
+                if cfg.get("dailyOkReport") and has_tariff(uid, "pro") and now_al.strftime("%H:%M") == "09:00":
+                    if not _alert_sent.get((uid, "ok", day_k)):
+                        send(int(uid), "✅ Kunlik hisobot: Soatchi AI faol va hammasi joyida ishlayapti.")
+                        _alert_sent[(uid, "ok", day_k)] = True
+                if cfg.get("reminderEnabled") and has_tariff(uid, "pro") and now_al.strftime("%H:%M") == str(cfg.get("reminderTime", "08:00")):
+                    if not _alert_sent.get((uid, "rem", day_k)):
+                        send(int(uid), f"🔔 Eslatma: {cfg.get('reminderText', 'Rejalaringizni tekshiring')}")
+                        _alert_sent[(uid, "rem", day_k)] = True
                 if last.get(uid) == sig or time.time() < wait.get(uid, 0):
                     continue
                 set_clock(cid, stamp)
@@ -1964,8 +2397,22 @@ def clock_loop():
 def on_connection(c):
     connections[c["id"]] = c
     uid = str(c["user"]["id"])
-    get_soat_profile(c["user"]["id"], c["user"].get("first_name", ""))["biz"] = c["id"]
+    prof = get_soat_profile(c["user"]["id"], c["user"].get("first_name", ""))
+    prof["biz"] = c["id"]
     save_soat()
+    if not c.get("is_enabled", True):
+        cfg = prof.get("config", {})
+        if cfg.get("disconnectAlert", True) and has_tariff(uid, "standard"):
+            try:
+                send(
+                    c["user"]["id"],
+                    "⚠️ Diqqat! Telegram Business ulanishingiz uzilib qoldi. "
+                    "Soatingiz to'xtab qolmasligi uchun Sozlamalar → Chat avtomatlashtirish "
+                    "bo'limida botni qayta ulang.",
+                )
+            except Exception as e:
+                print("disconnect alert xato:", type(e).__name__, e)
+        return
     if uid in config.get("clocks", {}):
         config["clocks"][uid] = c["id"]
         save_config()
