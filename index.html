@@ -72,7 +72,7 @@
       color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 0 18px rgba(248,198,88,0.42);
     }
 
-    .main { max-width: 1120px; margin: 0 auto; padding: 16px 14px 108px; }
+    .main { max-width: 1120px; margin: 0 auto; padding: 16px 14px 128px; }
     .page-title { font-size: 25px; font-weight: 700; margin: 4px 0 4px; letter-spacing: -0.025em; text-shadow: 0 2px 12px rgba(10,14,44,0.45); }
     .page-sub { font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.45; }
 
@@ -201,6 +201,9 @@
     .stat-v { font-size: 14px; font-weight: 700; color: #ffd670; margin-top: 2px; }
     .font-search { width: 100%; min-height: 38px; padding: 0 14px; border-radius: 9999px; background: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.32); color: #fff; font-size: 12.5px; margin-bottom: 10px; outline: none; }
     .font-search::placeholder { color: rgba(255,255,255,0.55); }
+    .opt-panel.hidden { display: none !important; }
+    .opt-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .opt-grid-12 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
     .opt-panel { padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.32); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
     .opt-panel select, .opt-panel input { min-height: 36px; padding: 0 10px; border-radius: 10px; background: rgba(24,32,70,0.82); border: 1px solid rgba(255,255,255,0.28); color: #fff; font-size: 12.5px; outline: none; }
     .opt-panel select:focus, .opt-panel input:focus { border-color: #ffd670; }
@@ -479,7 +482,7 @@
               <div><div>Shaxsiy sanoq</div><div class="toggle-sub" id="ccdSub">Pro va yuqori</div></div>
               <div class="switch show-off"><div class="switch-knob"></div></div>
             </button>
-            <div class="opt-panel hidden" id="ccdPanel" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="opt-panel opt-grid-2 hidden" id="ccdPanel">
               <input id="inpCcdName" type="text" maxlength="28" placeholder="Tadbir nomi" />
               <input id="inpCcdDate" type="date" />
             </div>
@@ -621,7 +624,7 @@
               <div><div>Belgilangan vaqtda eslatma</div><div class="toggle-sub" id="remSub">Pro va yuqori</div></div>
               <div class="switch show-off"><div class="switch-knob"></div></div>
             </button>
-            <div class="opt-panel hidden" id="remPanel" data-scat="alerts" style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+            <div class="opt-panel opt-grid-12 hidden" id="remPanel" data-scat="alerts">
               <input id="inpRemTime" type="time" value="08:00" />
               <input id="inpRemText" type="text" maxlength="60" placeholder="Eslatma matni" />
             </div>
@@ -670,7 +673,8 @@
           </div>
 
           <div class="label" style="margin-top:8px">Soat shriftlari (100 ta)</div>
-          <div class="fonts-grid" id="fontsGrid"></div>
+          <input class="font-search" id="fontSearchInp" type="text" placeholder="Shrift qidirish (Bold, Doira, Wide...)" />
+          <div class="fonts-grid" id="fontsGrid" style="max-height:400px;overflow-y:auto;padding-right:2px"></div>
         </div>
       </div>
 
@@ -1086,7 +1090,7 @@
         const clockCore = [mc?mc[0]:"", (state.cfg.showWeekday && unlocked("starter"))?UZ_WD[tpNow.wd]:"", (state.cfg.showWeekNumber && unlocked("starter"))?("H"+getWeekNum(now)):"", styled, (state.cfg.nightMoonIcon && unlocked("starter") && isNight)?"🌙":""].filter(Boolean).join(" ");
         const efr = (state.cfg.seasonalFrame && unlocked("pro")) ? getSeasonFr(now) : ((state.cfg.customEmojiFrame && state.cfg.customEmojiFrame!=="none" && unlocked("pro")) ? ((EMOJI_FRS.find(x=>x[0]===state.cfg.customEmojiFrame)||EMOJI_FRS[0]).slice(2)) : ["",""]);
         const clockWithDay = efr[0] + clockCore + efr[1];
-        const plain = formatClock(now, "standard", state.cfg.timezone, state.cfg.format24h, true);
+        const plain = formatClock(now, "std_0", state.cfg.timezone, state.cfg.format24h, true);
         document.getElementById("liveStyledClock").textContent = styled;
         document.getElementById("livePlainClock").textContent = plain + " · " + (state.cfg.format24h ? "24 soat" : "12 soat");
         try {
@@ -1153,7 +1157,7 @@
         if (bioLine) parts.push(bioLine);
         if (bioActive) parts.push("🕒 " + clockWithDay);
         if (!unlocked("standard")) parts.push(FREE_AD);
-        document.getElementById("profBio").textContent = parts.join(" ");
+        document.getElementById("profBio").textContent = parts.join(" ") || "Bio matni kiritilmagan";
         document.querySelectorAll("[data-font-sample]").forEach(el => {
           el.textContent = formatClock(now, el.dataset.fontSample, state.cfg.timezone, state.cfg.format24h, false);
         });
@@ -1184,7 +1188,7 @@
         document.getElementById("hijriSub").textContent = unlocked("plus") ? getHijriUz(nowRc) : "Plus va yuqori";
         setSw("togCustomCd", state.cfg.bioCustomCountdown && unlocked("pro"));
         document.getElementById("ccdSub").textContent = unlocked("pro") ? getCustomCd(nowRc, state.cfg.customEventName, state.cfg.customEventDate) : "Pro va yuqori";
-        document.getElementById("ccdPanel").style.display = (state.cfg.bioCustomCountdown && unlocked("pro")) ? "grid" : "none";
+        document.getElementById("ccdPanel").classList.toggle("hidden", !(state.cfg.bioCustomCountdown && unlocked("pro")));
         document.getElementById("inpCcdName").value = state.cfg.customEventName || "";
         document.getElementById("inpCcdDate").value = state.cfg.customEventDate || "";
         setSw("togUsdRate", state.cfg.bioUsdRate && unlocked("ultra"));
@@ -1244,7 +1248,7 @@
         setSw("togAiTime", state.cfg.aiIncludeTime && unlocked("plus"));
         setSw("togDailyOk", state.cfg.dailyOkReport && unlocked("pro"));
         setSw("togReminder", state.cfg.reminderEnabled && unlocked("pro"));
-        document.getElementById("remPanel").style.display = (state.cfg.reminderEnabled && unlocked("pro")) ? "grid" : "none";
+        document.getElementById("remPanel").classList.toggle("hidden", !(state.cfg.reminderEnabled && unlocked("pro")));
         document.getElementById("inpRemTime").value = state.cfg.reminderTime || "08:00";
         document.getElementById("inpRemText").value = state.cfg.reminderText || "";
         setSw("togAlert", state.cfg.disconnectAlert && unlocked("standard"));
@@ -1373,7 +1377,9 @@
         const body = document.getElementById("accBody");
         if (state.subTab === "profile") {
           const plan = TARIFFS.find(t => t.id === state.acc.tariff) || TARIFFS[0];
+          const _accAvHtml = (tgUser && tgUser.photo_url) ? '<img src="' + tgUser.photo_url + '" alt="Profil" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(255,255,255,0.65);flex-shrink:0" onerror="this.style.display=\"none\"" />' : '<div class="prof-avatar" style="width:48px;height:48px;flex-shrink:0">' + Array.from(state.acc.firstName || "A")[0].toUpperCase() + '</div>';
           body.innerHTML = '<div class="card">' +
+            '<div style="display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.14)">' + _accAvHtml + '<div><div style="font-size:16px;font-weight:700;color:#fff">' + (state.cfg.displayName || state.acc.firstName) + '</div><div style="font-size:12px;color:rgba(242,246,255,0.72)">' + (state.acc.username ? "@" + state.acc.username : "yo'q") + '</div></div></div>' +
             '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">ID</span><span class="mono">' + state.acc.id + '</span></div>' +
             '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">Username</span><span>' + (state.acc.username ? ("@" + state.acc.username) : "yo'q") + (isAdmin ? ' · <span style="color:#ffd670">Admin</span>' : '') + '</span></div>' +
             '<div class="info-row"><span style="color:rgba(242,246,255,0.85)">Balans</span><span class="mono" style="color:#ffd670;font-weight:700">' + som(state.acc.balance) + '</span></div>' +
@@ -1673,9 +1679,9 @@
           });
         };
       });
-      document.getElementById("fontSearchInp").oninput = e => {
+      const _fsi = document.getElementById("fontSearchInp"); if (_fsi) _fsi.oninput = e => {
         const q = e.target.value.trim().toLowerCase();
-        document.querySelectorAll("#fontGrid button").forEach(btn => {
+        document.querySelectorAll("#fontsGrid button").forEach(btn => {
           btn.style.display = (!q || btn.textContent.toLowerCase().includes(q)) ? "" : "none";
         });
       };
