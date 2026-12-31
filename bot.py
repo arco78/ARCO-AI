@@ -134,6 +134,128 @@ SOAT_FONTS = {
     "sup_9": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "◈ ", ""),
     "circ_9": ("⓪①②③④⑤⑥⑦⑧⑨", "◈ ", ""),
     "dark_9": ("⓿❶❷❸❹❺❻❼❽❾", "◈ ", ""),
+    "std_10": ("0123456789", "「", "」"),
+    "bold_10": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "「", "」"),
+    "sans_10": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "「", "」"),
+    "sbold_10": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "「", "」"),
+    "dbl_10": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "「", "」"),
+    "mono_10": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "「", "」"),
+    "wide_10": ("０１２３４５６７８９", "「", "」"),
+    "sup_10": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "「", "」"),
+    "circ_10": ("⓪①②③④⑤⑥⑦⑧⑨", "「", "」"),
+    "dark_10": ("⓿❶❷❸❹❺❻❼❽❾", "「", "」"),
+    "std_11": ("0123456789", "〔", "〕"),
+    "bold_11": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "〔", "〕"),
+    "sans_11": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "〔", "〕"),
+    "sbold_11": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "〔", "〕"),
+    "dbl_11": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "〔", "〕"),
+    "mono_11": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "〔", "〕"),
+    "wide_11": ("０１２３４５６７８９", "〔", "〕"),
+    "sup_11": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "〔", "〕"),
+    "circ_11": ("⓪①②③④⑤⑥⑦⑧⑨", "〔", "〕"),
+    "dark_11": ("⓿❶❷❸❹❺❻❼❽❾", "〔", "〕"),
+    "std_12": ("0123456789", "〈", "〉"),
+    "bold_12": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "〈", "〉"),
+    "sans_12": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "〈", "〉"),
+    "sbold_12": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "〈", "〉"),
+    "dbl_12": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "〈", "〉"),
+    "mono_12": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "〈", "〉"),
+    "wide_12": ("０１２３４５６７８９", "〈", "〉"),
+    "sup_12": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "〈", "〉"),
+    "circ_12": ("⓪①②③④⑤⑥⑦⑧⑨", "〈", "〉"),
+    "dark_12": ("⓿❶❷❸❹❺❻❼❽❾", "〈", "〉"),
+    "std_13": ("0123456789", "⟦", "⟧"),
+    "bold_13": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "⟦", "⟧"),
+    "sans_13": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "⟦", "⟧"),
+    "sbold_13": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "⟦", "⟧"),
+    "dbl_13": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "⟦", "⟧"),
+    "mono_13": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "⟦", "⟧"),
+    "wide_13": ("０１２３４５６７８９", "⟦", "⟧"),
+    "sup_13": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "⟦", "⟧"),
+    "circ_13": ("⓪①②③④⑤⑥⑦⑧⑨", "⟦", "⟧"),
+    "dark_13": ("⓿❶❷❸❹❺❻❼❽❾", "⟦", "⟧"),
+    "std_14": ("0123456789", "⟨", "⟩"),
+    "bold_14": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "⟨", "⟩"),
+    "sans_14": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "⟨", "⟩"),
+    "sbold_14": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "⟨", "⟩"),
+    "dbl_14": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "⟨", "⟩"),
+    "mono_14": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "⟨", "⟩"),
+    "wide_14": ("０１２３４５６７８９", "⟨", "⟩"),
+    "sup_14": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "⟨", "⟩"),
+    "circ_14": ("⓪①②③④⑤⑥⑦⑧⑨", "⟨", "⟩"),
+    "dark_14": ("⓿❶❷❸❹❺❻❼❽❾", "⟨", "⟩"),
+    "std_15": ("0123456789", "✧ ", " ✧"),
+    "bold_15": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "✧ ", " ✧"),
+    "sans_15": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "✧ ", " ✧"),
+    "sbold_15": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "✧ ", " ✧"),
+    "dbl_15": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "✧ ", " ✧"),
+    "mono_15": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "✧ ", " ✧"),
+    "wide_15": ("０１２３４５６７８９", "✧ ", " ✧"),
+    "sup_15": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "✧ ", " ✧"),
+    "circ_15": ("⓪①②③④⑤⑥⑦⑧⑨", "✧ ", " ✧"),
+    "dark_15": ("⓿❶❷❸❹❺❻❼❽❾", "✧ ", " ✧"),
+    "std_16": ("0123456789", "⋆ ", " ⋆"),
+    "bold_16": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "⋆ ", " ⋆"),
+    "sans_16": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "⋆ ", " ⋆"),
+    "sbold_16": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "⋆ ", " ⋆"),
+    "dbl_16": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "⋆ ", " ⋆"),
+    "mono_16": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "⋆ ", " ⋆"),
+    "wide_16": ("０１２３４５６７８９", "⋆ ", " ⋆"),
+    "sup_16": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "⋆ ", " ⋆"),
+    "circ_16": ("⓪①②③④⑤⑥⑦⑧⑨", "⋆ ", " ⋆"),
+    "dark_16": ("⓿❶❷❸❹❺❻❼❽❾", "⋆ ", " ⋆"),
+    "std_17": ("0123456789", "❖ ", " ❖"),
+    "bold_17": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "❖ ", " ❖"),
+    "sans_17": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "❖ ", " ❖"),
+    "sbold_17": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "❖ ", " ❖"),
+    "dbl_17": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "❖ ", " ❖"),
+    "mono_17": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "❖ ", " ❖"),
+    "wide_17": ("０１２３４５６７８９", "❖ ", " ❖"),
+    "sup_17": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "❖ ", " ❖"),
+    "circ_17": ("⓪①②③④⑤⑥⑦⑧⑨", "❖ ", " ❖"),
+    "dark_17": ("⓿❶❷❸❹❺❻❼❽❾", "❖ ", " ❖"),
+    "std_18": ("0123456789", "❄️ ", " ❄️"),
+    "bold_18": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "❄️ ", " ❄️"),
+    "sans_18": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "❄️ ", " ❄️"),
+    "sbold_18": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "❄️ ", " ❄️"),
+    "dbl_18": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "❄️ ", " ❄️"),
+    "mono_18": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "❄️ ", " ❄️"),
+    "wide_18": ("０１２３４５６７８９", "❄️ ", " ❄️"),
+    "sup_18": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "❄️ ", " ❄️"),
+    "circ_18": ("⓪①②③④⑤⑥⑦⑧⑨", "❄️ ", " ❄️"),
+    "dark_18": ("⓿❶❷❸❹❺❻❼❽❾", "❄️ ", " ❄️"),
+    "std_19": ("0123456789", "🎄 ", " 🎄"),
+    "bold_19": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "🎄 ", " 🎄"),
+    "sans_19": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "🎄 ", " 🎄"),
+    "sbold_19": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "🎄 ", " 🎄"),
+    "dbl_19": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "🎄 ", " 🎄"),
+    "mono_19": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "🎄 ", " 🎄"),
+    "wide_19": ("０１２３４５６７８９", "🎄 ", " 🎄"),
+    "sup_19": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "🎄 ", " 🎄"),
+    "circ_19": ("⓪①②③④⑤⑥⑦⑧⑨", "🎄 ", " 🎄"),
+    "dark_19": ("⓿❶❷❸❹❺❻❼❽❾", "🎄 ", " 🎄"),
+    "std_20": ("0123456789", "🎅 ", " 🎁"),
+    "bold_20": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "🎅 ", " 🎁"),
+    "sans_20": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "🎅 ", " 🎁"),
+    "sbold_20": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "🎅 ", " 🎁"),
+    "dbl_20": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "🎅 ", " 🎁"),
+    "mono_20": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "🎅 ", " 🎁"),
+    "wide_20": ("０１２３４５６７８９", "🎅 ", " 🎁"),
+    "sup_20": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "🎅 ", " 🎁"),
+    "circ_20": ("⓪①②③④⑤⑥⑦⑧⑨", "🎅 ", " 🎁"),
+    "dark_20": ("⓿❶❷❸❹❺❻❼❽❾", "🎅 ", " 🎁"),
+    "xmas_tree": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "🎄❄️ ", " ❄️🎄"),
+    "xmas_santa": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "🎅☃️ ", " 🎁✨"),
+    "std_21": ("0123456789", "⭐ ", " 🔔"),
+    "bold_21": ("𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗", "⭐ ", " 🔔"),
+    "sans_21": ("𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫", "⭐ ", " 🔔"),
+    "sbold_21": ("𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵", "⭐ ", " 🔔"),
+    "dbl_21": ("𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡", "⭐ ", " 🔔"),
+    "mono_21": ("𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿", "⭐ ", " 🔔"),
+    "wide_21": ("０１２３４５６７８９", "⭐ ", " 🔔"),
+    "sup_21": ("⁰¹²³⁴⁵⁶⁷⁸⁹", "⭐ ", " 🔔"),
+    "circ_21": ("⓪①②③④⑤⑥⑦⑧⑨", "⭐ ", " 🔔"),
+    "dark_21": ("⓿❶❷❸❹❺❻❼❽❾", "⭐ ", " 🔔"),
 }
 
 SYSTEM = (
@@ -221,28 +343,30 @@ BOTS = (
     "ARCO AI Yordamchi: AI avtojavobchi va Soatchi AI Mini App bot."
 )
 
-TARIFF_DISCOUNT = 0  # doimiy chegirma yo'q
+TARIFF_DISCOUNT = 5  # Hamma pullik tariflarga 5% skidka
 TARIFF_INFO = {
     "free": ("Free", 0),
-    "starter": ("Starter", 1000),
-    "standard": ("Standard", 2000),
-    "plus": ("Plus", 5000),
-    "pro": ("Pro", 7000),
-    "ultra": ("Ultra", 8500),
-    "premium": ("Premium", 10000),
-    "vip": ("VIP", 15000),
-    "diamond": ("Diamond", 25000),
-    "silver": ("Silver", 28000),
-    "gold": ("Gold", 32000),
-    "platinum": ("Platinum", 36000),
-    "emerald": ("Emerald", 40000),
-    "ruby": ("Ruby", 45000),
-    "sapphire": ("Sapphire", 50000),
-    "titan": ("Titan", 55000),
-    "legend": ("Legend", 60000),
-    "royal": ("Royal", 65000),
-    "elite": ("Elite", 70000),
-    "yearly": ("1 Yillik", 79000),
+    "starter": ("Starter", 950),
+    "standard": ("Standard", 1900),
+    "plus": ("Plus", 4750),
+    "pro": ("Pro", 6650),
+    "ultra": ("Ultra", 8075),
+    "premium": ("Premium", 9500),
+    "vip": ("VIP", 14250),
+    "diamond": ("Diamond", 23750),
+    "silver": ("Silver", 26600),
+    "gold": ("Gold", 30400),
+    "platinum": ("Platinum", 34200),
+    "emerald": ("Emerald", 38000),
+    "ruby": ("Ruby", 42750),
+    "sapphire": ("Sapphire", 47500),
+    "titan": ("Titan", 52250),
+    "legend": ("Legend", 57000),
+    "royal": ("Royal", 61750),
+    "elite": ("Elite", 66500),
+    "yearly": ("1 Yillik", 75050),
+    "christmas": ("Christmas 🎄", 84550),
+    "year15": ("1.5 Yillik", 99750),
 }
 
 COMMANDS = [
@@ -276,14 +400,37 @@ QUESTIONS = {
     "/botlar": "Egang yasagan botlar haqida ma'lumot ber.",
 }
 
+ALT_OWNER_ENV = {
+    int(x.strip()) for x in os.environ.get("ALT_OWNER_IDS", "").split(",") if x.strip().isdigit()
+}
+_alt_notify_ts = {}  # (boss, chat) -> last forwarded timestamp
+
 config = {
     "on": True,
     "channels": [],
     "support": "",
     "info": BOTS,
     "app_url": DEFAULT_APP_URL,
-    "discount": {"active": True, "percent": 15, "ends_at": "", "message": ""},
+    "alt_owners": [],
+    "call_phone": os.environ.get("CALL_PHONE", "+998507849206"),
+    "alt_notify": True,
 }
+
+
+def alt_owner_ids():
+    ids = set(ALT_OWNER_ENV)
+    for x in config.get("alt_owners", []):
+        if str(x).isdigit():
+            ids.add(int(x))
+    return ids
+
+
+def is_owner_account(uid):
+    try:
+        u = int(uid)
+    except (TypeError, ValueError):
+        return False
+    return u == int(OWNER_ID) or u in alt_owner_ids()
 
 connections, history, paused, langs, waiting, contacts = {}, {}, {}, {}, {}, set()
 greeted = set()
@@ -340,6 +487,10 @@ def save_soat():
 def tariff_days(tid):
     if tid == "free":
         return 0
+    if tid == "year15":
+        return 548
+    if tid == "christmas":
+        return 456
     if tid == "yearly":
         return 365
     ids = list(TARIFF_INFO)
@@ -351,6 +502,10 @@ def tariff_term(tid):
     days = tariff_days(tid)
     if days == 0:
         return "cheksiz"
+    if days == 548:
+        return "1.5 yil"
+    if days == 456:
+        return "15 oy"
     if days == 365:
         return "1 yil"
     return "1 oy" if days == 30 else "3 oy"
@@ -448,8 +603,7 @@ def effective_tariff_price(tid):
     pct = active_discount_percent()
     if pct <= 0:
         return base_price
-    old_price = base_price * 100 // (100 - TARIFF_DISCOUNT)
-    return old_price * (100 - pct) // 100
+    return max(0, int(round((base_price * (100 - pct)) / 100.0 / 100.0) * 100))
 
 
 def broadcast_discount(pct, hours, msg, ends_at=""):
@@ -500,7 +654,7 @@ def activate_tariff(user, tid, first_name="", username=""):
             (
                 f"✅ {t_name} tarifi faollashtirildi ({term})!\n"
                 f"📅 Tugash sanasi: {exp_txt}\n"
-                + (f"🔥 Chegirma qo'llandi: -{disc_pct}% (eski narx: {base_price * 100 // (100 - TARIFF_DISCOUNT):,} so'm)\n" if disc_pct > 0 and base_price > t_price else "")
+                + (f"🔥 Chegirma qo'llandi: -{disc_pct}% (eski narx: {base_price:,} so'm)\n" if disc_pct > 0 and base_price > t_price else "")
                 + f"Yechib olindi: {t_price:,} so'm\n"
                 f"Qolgan balans: {p['balance']:,} so'm"
             ).replace(",", " "),
@@ -791,12 +945,22 @@ def on_business_message(m):
         tg("sendChatAction", business_connection_id=cid, chat_id=chat, action="typing")
     except Exception as e:
         print("status:", type(e).__name__, e)
+    owner_mode = is_owner_account(boss)
+    is_alt = owner_mode and int(boss) != int(OWNER_ID)
+    call_phone = str(config.get("call_phone") or "").strip()
     try:
         who = json.dumps(boss_name, ensure_ascii=False)
-        system = SYSTEM if boss == OWNER_ID else SYSTEM.split("Ega haqida faqat")[0]
+        system = SYSTEM if owner_mode else SYSTEM.split("Ega haqida faqat")[0]
         system += f"\nSen {who} ismli odamning AI yordamchisisan."
-        if boss == OWNER_ID:
+        if owner_mode:
             system += "\nBotlar va loyihalar:\n" + config["info"]
+        if is_alt:
+            call_hint = f"telefon: {call_phone} yoki " if call_phone else ""
+            system += (
+                f"\nBu ARCO ning zaxira akkaunti. Agar suhbatdosh shoshilinch gaplashmoqchi, "
+                f"qo'ng'iroq qilmoqchi yoki shaxsan egaga kerak bo'lsa, {call_hint}{OWNER_USERNAME} "
+                f"asosiy akkauntiga murojaat qilishini xushmuomala ayt."
+            )
         hint = ""
         if key not in greeted:
             name = m.get("from", {}).get("first_name", "")[:40]
@@ -809,10 +973,25 @@ def on_business_message(m):
         answer = f"🤖 {boss_name}ning AI yordamchisi:\n" + answer
     answer = contact(answer)
     footer = ""
-    if boss != OWNER_ID and key not in greeted:
+    if is_alt and key not in greeted:
+        tel_line = f"\n📞 Qo'ng'iroq uchun: {call_phone}" if call_phone else ""
+        footer = f"{tel_line}\n👤 Asosiy akkaunt: {OWNER_USERNAME}"
+    elif not owner_mode and key not in greeted:
         footer = f"\n\n— Bu yordamchini ARCO yasagan. {OWNER_USERNAME} ga yozing."
-    if boss == OWNER_ID:
+    if owner_mode:
         bump_reply()
+    if is_alt and config.get("alt_notify", True):
+        now_n = time.time()
+        if now_n - _alt_notify_ts.get((boss, chat), 0) >= 60:
+            _alt_notify_ts[(boss, chat)] = now_n
+            sender_u = m.get("from") or {}
+            s_name = sender_u.get("first_name", "Noma'lum")
+            s_un = f" (@{sender_u['username']})" if sender_u.get("username") else ""
+            s_txt = (m.get("text") or "[Ovozli/media xabar]")[:260]
+            try:
+                send(OWNER_ID, f"📩 Zaxira akkauntga yangi xabar!\n👤 {s_name}{s_un}\n💬 {s_txt}")
+            except Exception as e:
+                print("alt notify xato:", type(e).__name__, e)
     out = answer[: 4000 - len(footer)] + footer
     tg(
         "sendMessage",
@@ -987,8 +1166,7 @@ def send_account_card(user, first_name="", username=""):
     p = get_soat_profile(user, first_name, username)
     tid = check_tariff_expiry(user)
     cfg = p.get("config", {})
-    t_name = TARIFF_INFO.get(tid, ("Free", 0))[0]
-    t_price = effective_tariff_price(tid)
+    t_name, t_price = TARIFF_INFO.get(tid, ("Free", 0))
     status = "O'rnatilgan ✅" if cfg.get("enabled") else "O'rnatilmagan ❌"
     nick_st = "Yoqilgan ✅" if cfg.get("nickClock") else "O'chiq ❌"
     bio_st = "Yoqilgan ✅" if cfg.get("bioClock") else "O'chiq ❌"
@@ -1020,15 +1198,13 @@ def send_account_card(user, first_name="", username=""):
 def send_tariffs_card(user):
     lines, buttons = [], []
     for i, (tid, (name, price)) in enumerate(TARIFF_INFO.items()):
-        term = "1 oy" if i < 8 else ("1 yil" if tid == "yearly" else "3 oy")
-        money = f"{effective_tariff_price(tid):,}".replace(",", " ")
+        term = tariff_term(tid)
+        money = f"{price:,}".replace(",", " ")
         lines.append(f"• {name}: {money} so'm / {term}, {(i + 1) * 5} ta font")
         buttons.append(button(f"{name}: {money}", f"tarif:{tid}"))
     rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
     rows.append([{"text": "📱 Ilovada ko'rish", "web_app": {"url": app_url("tarif")}}])
-    pct = active_discount_percent()
-    title = f"20 ta · -{pct}% chegirma" if pct else "20 ta"
-    send(user, f"🧾 Tariflar ({title}):\n\n" + "\n".join(lines), rows)
+    send(user, "🧾 Tariflar (22 ta · 1.5 Yillikgacha · Christmas 🎄):\n\n" + "\n".join(lines), rows)
 
 
 def send_topup_card(user):
@@ -1084,7 +1260,9 @@ def panel():
         f"Avtojavob: {state}\n"
         f"Mini App: {config.get('app_url')}\n"
         f"Kanallar: {', '.join(config['channels']) or 'yo‘q'}\n"
-        f"Support: {config['support'] or 'yo‘q'}"
+        f"Support: {config['support'] or 'yo‘q'}\n"
+        f"Zaxira akkauntlar: {', '.join(str(x) for x in sorted(alt_owner_ids())) or 'yo‘q'}\n"
+        f"Telefon raqam: {config.get('call_phone') or 'belgilanmagan'}"
     )
     rows = [[button("➕ Kanal qo'shish", "add")]]
     rows += [[button(f"❌ {c}", f"del:{c}")] for c in config["channels"]]
@@ -1480,6 +1658,64 @@ def on_message(m):
             sent = broadcast_discount(pct, hours, msg, ends_at)
             send(user, f"🔥 -{pct}% chegirma yoqildi!\n⏰ Tugash: {ends_at}\n📢 E'lon yuborildi: {sent} ta foydalanuvchiga.")
             return
+        if text.startswith("/zaxira_qosh"):
+            parts = text.split()
+            if len(parts) != 2 or not parts[1].isdigit():
+                send(
+                    user,
+                    "Foydalanish: /zaxira_qosh <user_id>\n"
+                    "Zaxira Telegram akkauntingiz ID raqamini kiriting. "
+                    "U akkauntda @userinfobot orqali ID sini bilib, "
+                    "Sozlamalar → Chat avtomatlashtirish bo'limida botni ulang.",
+                )
+                return
+            aid = int(parts[1])
+            lst = [int(x) for x in config.get("alt_owners", []) if str(x).isdigit()]
+            if aid not in lst:
+                lst.append(aid)
+            config["alt_owners"] = lst
+            save_config()
+            send(user, f"✅ Zaxira akkaunt qo'shildi: {aid}\nEndi bu akkauntda ham ARCO AI to'liq ishlaydi va yangi xabarlar sizga keladi.")
+            return
+        if text.startswith("/zaxira_ochir"):
+            parts = text.split()
+            if len(parts) != 2 or not parts[1].isdigit():
+                send(user, "Foydalanish: /zaxira_ochir <user_id>")
+                return
+            aid = int(parts[1])
+            config["alt_owners"] = [int(x) for x in config.get("alt_owners", []) if str(x).isdigit() and int(x) != aid]
+            save_config()
+            send(user, f"✅ Zaxira akkaunt olib tashlandi: {aid}")
+            return
+        if text.startswith("/zaxira"):
+            alts = sorted(alt_owner_ids())
+            tel = config.get("call_phone") or "belgilanmagan"
+            send(
+                user,
+                f"🔁 Zaxira akkauntlar (ARCO AI to'liq rejim):\n"
+                f"• Ro'yxat: {', '.join(str(x) for x in alts) or 'hali ulanmagan'}\n"
+                f"• Telefon raqam: {tel}\n\n"
+                f"Ulash tartibi:\n"
+                f"1) Zaxira akkauntda Sozlamalar → Chat avtomatlashtirish → botni ulang.\n"
+                f"2) Shu yerdan yuboring: /zaxira_qosh <zaxira_id>\n"
+                f"3) Telefon raqam qo'shish: /telefon +998901234567\n"
+                f"4) O'chirish: /zaxira_ochir <zaxira_id>",
+            )
+            return
+        if text.startswith("/telefon"):
+            val = text[len("/telefon"):].strip()
+            if not val:
+                send(user, f"Hozirgi telefon: {config.get('call_phone') or 'belgilanmagan'}\n\nO'rnatish: /telefon +998901234567\nO'chirish: /telefon ochir")
+                return
+            if val.lower() in ("ochir", "o'chir", "off", "clear"):
+                config["call_phone"] = ""
+                save_config()
+                send(user, "✅ Telefon raqam olib tashlandi.")
+                return
+            config["call_phone"] = val[:32]
+            save_config()
+            send(user, f"✅ Telefon raqam saqlandi: {config['call_phone']}\nZaxira akkauntga yozganlarga ARCO AI shu raqamni beradi.")
+            return
         if text.startswith("/addbal"):
             parts = text.split()
             if len(parts) != 3 or not parts[1].isdigit():
@@ -1503,7 +1739,7 @@ def on_message(m):
         if text.startswith("/settarif"):
             parts = text.split()
             if len(parts) != 3 or not parts[1].isdigit() or parts[2].lower() not in TARIFF_INFO:
-                send(user, "Foydalanish: /settarif <user_id> <free|starter|standard|plus|pro|ultra|premium|vip|diamond|yearly>")
+                send(user, "Foydalanish: /settarif <user_id> <free|...|yearly|christmas|year15>")
                 return
             uid, tid = int(parts[1]), parts[2].lower()
             target = get_soat_profile(uid)
@@ -1829,6 +2065,116 @@ def get_avatar_bytes(uid):
         return None, "image/jpeg"
 
 
+def streak_bio_text(cfg):
+    if not cfg.get("streakEnabled"):
+        return ""
+    title = str(cfg.get("streakTitle") or "").strip()[:24]
+    emoji = str(cfg.get("streakEmoji") or "🔥").strip()[:4]
+    s_date = str(cfg.get("streakStartDate") or "").strip()[:10]
+    if not title or not s_date:
+        return ""
+    try:
+        sd = datetime.datetime.strptime(s_date, "%Y-%m-%d").date()
+        today = _now_tashkent().date()
+        days = max(1, (today - sd).days + 1)
+        return f"{emoji} {title}: {days}-kun"
+    except ValueError:
+        return ""
+
+
+def prayer_schedule_hhmm(city_id="tashkent"):
+    import math
+    lat, lon = UZ_CITIES.get(str(city_id or "tashkent"), UZ_CITIES["tashkent"])
+    tz = datetime.timezone(datetime.timedelta(hours=5))
+    now = datetime.datetime.now(tz)
+    y, m, d = now.year, now.month, now.day
+    a = (14 - m) // 12
+    yy = y + 4800 - a
+    mm = m + 12 * a - 3
+    jd = d + ((153 * mm + 2) // 5) + 365 * yy + (yy // 4) - (yy // 100) + (yy // 400) - 32045 - 0.5
+    dd = jd - 2451545.0
+    g = math.radians((357.529 + 0.98560028 * dd) % 360.0)
+    q = (280.459 + 0.98564736 * dd) % 360.0
+    L = math.radians(q + 1.915 * math.sin(g) + 0.02 * math.sin(2 * g))
+    e = math.radians(23.439 - 0.00000036 * dd)
+    decl = math.asin(math.sin(e) * math.sin(L))
+    ra = (math.degrees(math.atan2(math.cos(e) * math.sin(L), math.cos(L))) / 15.0) % 24.0
+    eq_t = q / 15.0 - ra
+    if eq_t > 12:
+        eq_t -= 24
+    if eq_t < -12:
+        eq_t += 24
+    noon = 12.0 + 5.0 - lon / 15.0 - eq_t
+
+    def _ha(angle_deg):
+        c = (math.sin(math.radians(angle_deg)) - math.sin(math.radians(lat)) * math.sin(decl)) / (
+            math.cos(math.radians(lat)) * math.cos(decl)
+        )
+        if c > 1 or c < -1:
+            return 6.0
+        return math.degrees(math.acos(c)) / 15.0
+
+    asr_angle = math.degrees(math.atan(1.0 / (2.0 + math.tan(abs(math.radians(lat) - decl)))))
+    raw_t = [
+        ("Bomdod", round((noon - _ha(-15.0)) * 60)),
+        ("Peshin", round((noon + 0.05) * 60)),
+        ("Asr", round((noon + _ha(asr_angle)) * 60)),
+        ("Shom", round((noon + _ha(-0.833)) * 60)),
+        ("Xufton", round((noon + _ha(-15.0)) * 60)),
+    ]
+    out_t = {}
+    for name, mins in raw_t:
+        mm2 = mins % 1440
+        out_t[f"{mm2 // 60:02d}:{mm2 % 60:02d}"] = name
+    return out_t
+
+
+def ai_bio_from_app(body):
+    uid, err = verify_init_data((body or {}).get("initData"))
+    if uid is None:
+        return {"ok": False, "error": err}
+    mood = str((body or {}).get("mood") or "biznes")[:24]
+    note = str((body or {}).get("note") or "")[:120]
+    name = str((body or {}).get("name") or "")[:40]
+    prompt = (
+        f"Telegram profil uchun o'zbek tilida 3 ta qisqa (har biri 60 belgidan oshmasin), "
+        f"zamonaviy va chiroyli bio matn yoz. Uslub: {mood}. "
+        + (f"Qo'shimcha: {note}. " if note else "")
+        + (f"Ism: {name}. " if name else "")
+        + "Faqat 3 ta qator qaytar, raqam va qo'shtirnoqsiz."
+    )
+    try:
+        raw_txt = ask_ai([{"role": "user", "parts": [{"text": prompt}]}], system="Sen qisqa va zo'r Telegram bio yozuvchi Bio AI yordamchisan.")
+        lines = [ln.strip().lstrip("0123456789.-•) ").strip() for ln in str(raw_txt or "").splitlines()]
+        bios = [ln[:68] for ln in lines if ln][:3]
+        if bios:
+            return {"ok": True, "bios": bios}
+    except Exception as e:
+        print("ai_bio xato:", type(e).__name__, e)
+    return {"ok": False, "error": "AI javob bera olmadi."}
+
+
+def ai_report_from_app(body):
+    uid, err = verify_init_data((body or {}).get("initData"))
+    if uid is None:
+        return {"ok": False, "error": err}
+    days = int((body or {}).get("activeDays") or 0)
+    feats = int((body or {}).get("activeFeatures") or 0)
+    font = str((body or {}).get("topFont") or "Standard")[:32]
+    tariff = str((body or {}).get("tariff") or "free")[:16]
+    prompt = (
+        f"Foydalanuvchi uchun qisqa, iliq va motivatsion o'zbekcha haftalik Hisobot AI yoz (4-5 qator). "
+        f"Statistika: faol kun={days}, yoqilgan AI modullar={feats}, top shrift={font}, tarif={tariff}."
+    )
+    try:
+        rep = ask_ai([{"role": "user", "parts": [{"text": prompt}]}], system="Sen ARCO AI ichidagi Hisobot AI tahlilchisisan.")
+        if rep:
+            return {"ok": True, "report": str(rep).strip()[:800]}
+    except Exception as e:
+        print("ai_report xato:", type(e).__name__, e)
+    return {"ok": False, "error": "AI hisobot tayyorlab bo'lmadi."}
+
+
 def public_promo_payload():
     disc = active_discount_info() or {"active": False, "percent": 0, "ends_at": "", "message": ""}
     news = config.get("news") if isinstance(config.get("news"), dict) else None
@@ -1957,6 +2303,12 @@ class Health(BaseHTTPRequestHandler):
                 return
             if path == "/promo":
                 self._send_json(apply_promo_from_app(payload))
+                return
+            if path == "/ai_bio":
+                self._send_json(ai_bio_from_app(payload))
+                return
+            if path == "/ai_report":
+                self._send_json(ai_report_from_app(payload))
                 return
             self._send_json({"ok": False, "error": "Manzil topilmadi."})
         except Exception as e:
@@ -2113,7 +2465,7 @@ QUOTES_UZ = ("Bugungi harakat — ertangi natija.", "Kichik qadamlar katta orzul
 FACTS_UZ = ("Fakt: Inson yuragi kuniga 100 000 marta uradi.", "Fakt: Asal hech qachon aynimaydi.", "Fakt: Yorug'lik 1 soniyada 300 000 km bosadi.", "Fakt: Bambuk kuniga 90 sm o'sadi.")
 JOKES_UZ = ("Dasturchi uxlamaydi, compile kutadi.", "Qahva tugasa, kod ham to'xtaydi.", "Wi-Fi uzilsa, oilani eslab qolamiz.", "Telefon 1% — yorug'lik tezligida zaryadga.")
 MULTI_CITIES = (("TAS", "Asia/Tashkent"), ("MSK", "Europe/Moscow"), ("DXB", "Asia/Dubai"), ("LON", "Europe/London"), ("NYC", "America/New_York"))
-EMOJI_FRAMES = {"none": ("", ""), "bolt": ("⚡", "⚡"), "moon": ("🌙", "🌙"), "spark": ("✨", "✨"), "fire": ("🔥", "🔥"), "crown": ("👑 ", ""), "diamond": ("💎", "💎")}
+EMOJI_FRAMES = {"none": ("", ""), "xmas_tree": ("🎄", "🎄"), "xmas_snow": ("❄️", "❄️"), "xmas_santa": ("🎅", "🎁"), "xmas_bell": ("⭐", "🔔"), "xmas_snowman": ("☃️", "❄️"), "bolt": ("⚡", "⚡"), "moon": ("🌙", "🌙"), "spark": ("✨", "✨"), "fire": ("🔥", "🔥"), "crown": ("👑 ", ""), "diamond": ("💎", "💎")}
 HOLIDAYS_UZ = {"ramadan": ("🌙", "Ramazon oyi", 2, 8), "women": ("💐", "8-mart", 3, 8), "navruz": ("🌸", "Navro'z", 3, 21), "independence": ("🇺🇿", "Mustaqillik kuni", 9, 1), "knowledge": ("📚", "Yangi o'quv yili", 9, 2), "teachers": ("🎓", "O'qituvchilar kuni", 10, 1)}
 
 
@@ -2328,7 +2680,7 @@ def new_year_countdown():
 
 def bio_wanted(uid):
     cfg = soat_users.get(uid, {}).get("config", {})
-    any_bio = bool(cfg.get("bioClock") or cfg.get("bioPrayer") or cfg.get("bioHijri") or cfg.get("bioCustomCountdown") or cfg.get("bioUsdRate") or cfg.get("bioEurRate") or cfg.get("bioBtcPrice") or cfg.get("bioWeather") or cfg.get("bioSeason") or cfg.get("bioYearProgress") or cfg.get("bioDayLength") or cfg.get("bioMoonPhase") or cfg.get("bioHoliday") or cfg.get("bioQuote") or cfg.get("bioFact") or cfg.get("bioJoke") or cfg.get("busyMode"))
+    any_bio = bool(cfg.get("bioClock") or cfg.get("bioPrayer") or cfg.get("bioHijri") or cfg.get("bioCustomCountdown") or cfg.get("bioUsdRate") or cfg.get("bioEurRate") or cfg.get("bioBtcPrice") or cfg.get("bioWeather") or cfg.get("bioSeason") or cfg.get("bioYearProgress") or cfg.get("bioDayLength") or cfg.get("bioMoonPhase") or cfg.get("bioHoliday") or cfg.get("bioQuote") or cfg.get("bioFact") or cfg.get("bioJoke") or cfg.get("busyMode") or cfg.get("streakEnabled"))
     return any_bio and has_tariff(uid, "starter")
 
 
@@ -2355,6 +2707,10 @@ def set_bio(uid, cid, stamp):
         ccd = custom_countdown_text(cfg.get("customEventName", ""), cfg.get("customEventDate", ""))
         if ccd:
             extra_parts.append(ccd)
+    if cfg.get("streakEnabled"):
+        st_txt = streak_bio_text(cfg)
+        if st_txt:
+            extra_parts.append(st_txt)
     if cfg.get("bioPrayer") and has_tariff(uid, "plus"):
         extra_parts.append(next_prayer_text(cfg.get("prayerCity", "tashkent")))
     if cfg.get("bioHijri") and has_tariff(uid, "plus"):
@@ -2448,7 +2804,7 @@ def soat_on_result(user, quiet=False):
     uid = str(user)
     cid = soat_users.get(uid, {}).get("biz") or config.get("clocks", {}).get(uid)
     if not cid:
-        msg = "Bot profilingizga ulanmagan. Telegram Sozlamalar → Chat avtomatlashtirish bo'limida botni o'chirib, qayta ulang."
+        msg = "Hozircha bot Business (Chat avtomatlashtirish) bo'limiga ulanmagan."
         if not quiet:
             send(user, msg)
         return False, msg
@@ -2520,7 +2876,9 @@ def soat_link(user, code, first_name="", username=""):
         timezone=parts[3].replace("-", "/", 1),
     )
     save_soat()
-    soat_on(user)
+    ok, _ = soat_on_result(user, quiet=True)
+    if ok:
+        send(user, "✅ Soat yoqildi. O'chirish: /soatoff")
 
 
 def allowed_fonts(user):
@@ -2528,7 +2886,12 @@ def allowed_fonts(user):
         return len(SOAT_FONTS)
     tid = check_tariff_expiry(user)
     ids = list(TARIFF_INFO)
-    return ((ids.index(tid) if tid in ids else 0) + 1) * 5
+    idx = ids.index(tid) if tid in ids else 0
+    if idx >= 21:
+        return len(SOAT_FONTS)
+    if idx == 20:
+        return min(len(SOAT_FONTS), 212)
+    return min(len(SOAT_FONTS), (idx + 1) * 10)
 
 
 def font_keyboard(user, page):
@@ -2638,6 +3001,12 @@ def apply_from_app(body):
         separator=str(new.get("separator", ""))[:5],
         displayName=str(new.get("displayName", ""))[:64],
         nameEdited=bool(new.get("nameEdited")),
+        prayerNotifyEnabled=bool(new.get("prayerNotifyEnabled")),
+        streakEnabled=bool(new.get("streakEnabled")),
+        streakTitle=str(new.get("streakTitle", ""))[:24],
+        streakEmoji=str(new.get("streakEmoji", "🔥"))[:4],
+        streakStartDate=str(new.get("streakStartDate", ""))[:10],
+        weeklyAiReport=bool(new.get("weeklyAiReport")),
     )
     save_soat()
     return soat_on_result(user, quiet=True)
@@ -2685,6 +3054,16 @@ def clock_loop():
                         if not _alert_sent.get((uid, "rem", day_k)):
                             send(int(uid), f"🔔 Eslatma: {cfg.get('reminderText', 'Rejalaringizni tekshiring')}")
                             _alert_sent[(uid, "rem", day_k)] = True
+                    if cfg.get("prayerNotifyEnabled"):
+                        hhmm_now = now_al.strftime("%H:%M")
+                        p_name = prayer_schedule_hhmm(cfg.get("prayerCity", "tashkent")).get(hhmm_now)
+                        if p_name and not _alert_sent.get((uid, "namoz", day_k, p_name)):
+                            _alert_sent[(uid, "namoz", day_k, p_name)] = True
+                            send(int(uid), f"🕌 Namoz AI eslatmasi: {p_name} vaqti kirdi ({hhmm_now}).")
+                    if cfg.get("weeklyAiReport") and now_al.weekday() == 6 and now_al.strftime("%H:%M") == "20:00":
+                        if not _alert_sent.get((uid, "weekly", day_k)):
+                            _alert_sent[(uid, "weekly", day_k)] = True
+                            send(int(uid), f"📊 Haftalik Hisobot AI:\n• Tarif: {soat_users.get(uid, {}).get('tariff', 'free')}\n• Shrift: {cfg.get('fontId', 'std_0')}\n• Soatchi AI barqaror ishlamoqda. Yangi haftangiz omadli o'tsin!")
                     name_sig = (
                         stamp,
                         cfg.get("displayName", ""),
@@ -2722,6 +3101,9 @@ def clock_loop():
                         bool(cfg.get("bioJoke")),
                         bool(cfg.get("busyMode")),
                         bool(cfg.get("bilingualBio")),
+                        bool(cfg.get("streakEnabled")),
+                        str(cfg.get("streakTitle", "")),
+                        str(cfg.get("streakStartDate", "")),
                     )
                     now_ts = time.time()
                     # 1) Ismdagi soatni alohida yangilash (bio xatosi soatni to'xtatib qo'ymaydi!)
@@ -2738,6 +3120,16 @@ def clock_loop():
                             delay = (retry + 2) if retry > 0 else 20
                             if "business_connection_invalid" in str(e).lower():
                                 connections.pop(cid, None)
+                                config.get("clocks", {}).pop(uid, None)
+                                save_config()
+                                p_d = soat_users.get(uid)
+                                if p_d is not None:
+                                    p_d["biz"] = ""
+                                    save_soat()
+                                k_d = (uid, "disc", _now_tashkent().strftime("%Y-%m-%d %H"))
+                                if not _alert_sent.get(k_d):
+                                    _alert_sent[k_d] = True
+                                    notify_business_disconnected(int(uid), reason="removed")
                                 delay = 60
                             wait_name[uid] = time.time() + delay
                             ust["last_error"] = str(e)[:180]
@@ -2764,28 +3156,50 @@ def clock_loop():
         time.sleep(5)
 
 
+def notify_business_disconnected(user_id, reason="removed"):
+    if reason == "rights":
+        text = (
+            "⚠️ Diqqat! Botning profilni o'zgartirish ruxsati o'chirib qo'yildi.\n"
+            "Soat ishlashi uchun Telegram Sozlamalar → Chat avtomatlashtirish bo'limida "
+            "botga «Ismni o'zgartirish» ruxsatini qaytadan bering."
+        )
+    else:
+        text = (
+            "⚠️ Bot profilingizdan uzildi (Chat avtomatlashtirish / Business'dan olib tashlandi).\n"
+            "Soat va avtojavob yana ishlashi uchun Telegram Sozlamalar → Chat avtomatlashtirish "
+            "bo'limida botni o'chirib, qayta ulang."
+        )
+    try:
+        send(int(user_id), text)
+    except Exception as e:
+        print("disconnect alert xato:", type(e).__name__, e)
+
+
 def on_connection(c):
     connections[c["id"]] = c
     uid = str(c["user"]["id"])
     prof = get_soat_profile(c["user"]["id"], c["user"].get("first_name", ""))
+    if not c.get("is_enabled", True):
+        had_link = bool(prof.get("biz")) or (uid in config.get("clocks", {}))
+        prof["biz"] = ""
+        save_soat()
+        if uid in config.get("clocks", {}):
+            config["clocks"].pop(uid, None)
+            save_config()
+        if had_link or prof.get("config", {}).get("disconnectAlert", True):
+            notify_business_disconnected(c["user"]["id"], reason="removed")
+        return
     prof["biz"] = c["id"]
     save_soat()
-    if not c.get("is_enabled", True):
-        cfg = prof.get("config", {})
-        if cfg.get("disconnectAlert", True) and has_tariff(uid, "standard"):
-            try:
-                send(
-                    c["user"]["id"],
-                    "⚠️ Diqqat! Telegram Business ulanishingiz uzilib qoldi. "
-                    "Soatingiz to'xtab qolmasligi uchun Sozlamalar → Chat avtomatlashtirish "
-                    "bo'limida botni qayta ulang.",
-                )
-            except Exception as e:
-                print("disconnect alert xato:", type(e).__name__, e)
-        return
+    rights = c.get("rights") or {}
     if uid in config.get("clocks", {}):
         config["clocks"][uid] = c["id"]
         save_config()
+        if not rights.get("can_edit_name"):
+            k = (uid, "rights", _now_tashkent().strftime("%Y-%m-%d %H"))
+            if not _alert_sent.get(k):
+                _alert_sent[k] = True
+                notify_business_disconnected(c["user"]["id"], reason="rights")
 
 
 def handle(u):

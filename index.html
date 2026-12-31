@@ -327,11 +327,11 @@
       backdrop-filter: blur(28px) saturate(215%); -webkit-backdrop-filter: blur(28px) saturate(215%);
       border: 1.5px solid rgba(255,255,255,0.56);
       box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.86), inset 0 -1px 0 rgba(190,220,255,0.42), 0 18px 42px -10px rgba(8,10,36,0.72);
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; align-items: center;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; align-items: center;
     }
     .bottom-nav button {
       height: 54px; background: none; border: none; border-radius: 9999px;
-      color: rgba(242,246,255,0.84); font-size: 11px; font-weight: 600;
+      color: rgba(242,246,255,0.84); font-size: 10px; font-weight: 600;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       cursor: pointer; transition: transform 140ms ease, background 200ms ease;
     }
@@ -366,18 +366,35 @@
       .tariff-grid { grid-template-columns: repeat(4, 1fr); }
       .toast { bottom: 28px; }
     }
+
+    @keyframes snowFall { 0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; } 12% { opacity: 0.9; } 88% { opacity: 0.8; } 100% { transform: translate3d(26px, 110vh, 0) rotate(220deg); opacity: 0; } }
+    .snow-layer { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+    .snowflake { position: absolute; top: -5vh; color: rgba(255,255,255,0.85); text-shadow: 0 0 8px rgba(173,232,255,0.65); animation: snowFall linear infinite; will-change: transform, opacity; user-select: none; }
+    .xmas-banner { border-radius: 24px; padding: 14px 16px; margin-bottom: 14px; background: linear-gradient(135deg, rgba(22,92,68,0.36) 0%, rgba(255,255,255,0.12) 48%, rgba(190,48,66,0.3) 100%); border: 1.5px solid rgba(255,224,152,0.52); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .xmas-title { font-size: 13px; font-weight: 700; color: #ffe08a; }
+    .xmas-sub { font-size: 12px; color: rgba(255,255,255,0.9); margin-top: 2px; }
+    .xmas-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .xmas-btn { border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.14); color: #fff; border-radius: 999px; padding: 7px 12px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .xmas-btn.gold { background: linear-gradient(180deg, #ffe9a0, #e6a92e); color: #161108; border-color: rgba(255,248,214,0.9); }
+    .snow-toggle { border: 1px solid rgba(255,255,255,0.38); background: rgba(255,255,255,0.14); color: #d8f3ff; border-radius: 999px; width: 32px; height: 32px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; margin-right: 6px; flex-shrink: 0; }
+    .font-cat-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .font-cat-btn { border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.88); border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .font-cat-btn.active { background: linear-gradient(180deg, #ffe9a0, #e6a92e); color: #161108; border-color: rgba(255,248,214,0.9); }
+    @media (prefers-reduced-motion: reduce) { .snowflake { display: none; } }
   </style>
 </head>
 <body>
+  <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
   <header class="header">
     <div class="brand">ARCO <sup style="font-size:11px;font-weight:600;vertical-align:super;line-height:0;">ai</sup></div>
     <nav class="desktop-nav" aria-label="Asosiy menyu">
       <button data-tab="soat" class="active">Soatchi AI</button>
-      <button data-tab="nick">Nik yaratish</button>
-      <button data-tab="tarif">Tariflar</button>
-      <button data-tab="account">Hisobim</button>
+      <button data-tab="ai">Katalog</button>
+      <button data-tab="nick">Nik</button>
+      <button data-tab="tarif">Tarif</button>
+      <button data-tab="account">Hisob</button>
     </nav>
-    <div class="balance-chip mono" id="headerBalance">0 so'm · free</div>
+    <div style="display:flex;align-items:center;"><button type="button" class="snow-toggle" id="btnSnowToggle" title="Qor effekti">❄️</button><div class="balance-chip mono" id="headerBalance">0 so'm · free</div></div>
   </header>
 
   <main class="main">
@@ -386,6 +403,17 @@
 
     <!-- SOATCHI AI -->
     <section id="tab-soat">
+      <div class="xmas-banner" id="xmasBanner">
+        <div>
+          <div class="xmas-title">🎄 Merry Christmas &amp; Yangi yil 2027 <span class="mono" id="xmasCd" style="color:#d8f3ff;"></span></div>
+          <div class="xmas-sub">222 ta shrift, Christmas ramkalari, qor effekti va 1.5 Yillik tarif tayyor!</div>
+        </div>
+        <div class="xmas-actions">
+          <button type="button" class="xmas-btn gold" id="btnXmasBio">🎄 Christmas bio</button>
+          <button type="button" class="xmas-btn" id="btnXmasFrame">❄️ Bayram ramkasi</button>
+          <button type="button" class="xmas-btn" id="btnXmasCd">🎊 Yangi yil sanog'i</button>
+        </div>
+      </div>
       <div id="promoBanner" class="promo-banner hidden">
         <div class="promo-top">
           <span class="promo-kicker" id="promoBannerTitle">CHEGIRMA</span>
@@ -396,7 +424,7 @@
       <div class="card">
         <div class="news-kicker">Arco News <span>· Yangilik</span></div>
         <h2 class="news-title" id="newsTitle">Yangi bo'timiz</h2>
-        <p class="news-desc" id="newsBody">ARCO AI yangilandi: Soatchi AI Mini App, 100 ta soat shrifti, 20 ta tarif (1 Yillikgacha), nik generator va yangilangan /start menyusi ishga tushdi.</p>
+        <p class="news-desc" id="newsBody">ARCO AI yangilandi: Soatchi AI Mini App, 222 ta soat shrifti, Christmas to'plami, 22 ta tarif (1.5 Yillikgacha) va yangilangan menyu ishga tushdi.</p>
       </div>
 
       <div class="grid-2">
@@ -693,9 +721,9 @@
             <span class="label" style="margin:0 4px 0 0">Ajratuvchi:</span>
           </div>
 
-          <div class="label" style="margin-top:8px">Soat shriftlari (100 ta)</div>
+          <div class="label" style="margin-top:8px">Soat shriftlari (222 ta)</div>
           <input class="font-search" id="fontSearchInp" type="text" placeholder="Shrift qidirish (Bold, Doira, Wide...)" />
-          <div class="fonts-grid" id="fontsGrid" style="max-height:400px;overflow-y:auto;padding-right:2px"></div>
+          <div class="font-cat-row" id="fontCatRow"><button type="button" class="font-cat-btn active" data-fcat="all">Barchasi (222)</button><button type="button" class="font-cat-btn" data-fcat="christmas">🎄 Christmas</button><button type="button" class="font-cat-btn" data-fcat="minimal">Minimal</button><button type="button" class="font-cat-btn" data-fcat="new">Yangi</button></div><div class="fonts-grid" id="fontsGrid" style="max-height:400px;overflow-y:auto;padding-right:2px"></div>
         </div>
       </div>
 
@@ -706,6 +734,11 @@
           Telegram kirish kodini yoki 2 bosqichli parolni veb-formalarga hech qachon kiritmang — haqiqiy avtomatik yangilanish faqat bot egasining serveridagi <span class="mono" style="color:#f4f6f8">soat_worker.py</span> orqali ishlaydi.
         </p>
       </div>
+    </section>
+
+    <!-- AI KATALOG -->
+    <section id="tab-ai" class="hidden">
+      <div id="aiCatalogBox"></div>
     </section>
 
     <!-- NIK YARATISH -->
@@ -737,7 +770,8 @@
   </main>
 
   <nav class="bottom-nav" aria-label="Mobil menyu">
-    <button data-tab="soat" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Soat</span></button>
+    <button data-tab="soat" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Soatchi AI</span></button>
+    <button data-tab="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.2L19.5 10l-5.3 1.8L12 17l-2.2-5.2L4.5 10l5.3-1.8L12 3z"/></svg><span>Katalog</span></button>
     <button data-tab="nick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M12.2 11.8 11 13M12.2 6.2 11 5M3 21l9-9"/></svg><span>Nik</span></button>
     <button data-tab="tarif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7z"/></svg><span>Tarif</span></button>
     <button data-tab="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg><span>Hisob</span></button>
@@ -751,31 +785,33 @@
       const OWNER = "@Ra1kxim";
       const BOT_USER = "arco_ai_javob_bot";
       const FREE_AD = "· @arco_ai_javob_bot bilan soat o'rnating";
-      const RANK = {"free": 0, "starter": 1, "standard": 2, "plus": 3, "pro": 4, "ultra": 5, "premium": 6, "vip": 7, "diamond": 8, "silver": 9, "gold": 10, "platinum": 11, "emerald": 12, "ruby": 13, "sapphire": 14, "titan": 15, "legend": 16, "royal": 17, "elite": 18, "yearly": 19};
+      const RANK = {"free":0,"starter":1,"standard":2,"plus":3,"pro":4,"ultra":5,"premium":6,"vip":7,"diamond":8,"silver":9,"gold":10,"platinum":11,"emerald":12,"ruby":13,"sapphire":14,"titan":15,"legend":16,"royal":17,"elite":18,"yearly":19,"christmas":20,"year15":21};
 
-      const FONTS = [{"id": "std_0", "name": "Oddiy 1", "d": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "p": "", "s": "", "c": ":", "min": "free"}, {"id": "bold_0", "name": "Bold 1", "d": ["𝟎", "𝟏", "𝟐", "𝟑", "𝟒", "𝟓", "𝟔", "𝟕", "𝟖", "𝟗"], "p": "", "s": "", "c": ":", "min": "free"}, {"id": "sans_0", "name": "Sans 1", "d": ["𝟢", "𝟣", "𝟤", "𝟥", "𝟦", "𝟧", "𝟨", "𝟩", "𝟪", "𝟫"], "p": "", "s": "", "c": ":", "min": "free"}, {"id": "sbold_0", "name": "Sans Bold 1", "d": ["𝟬", "𝟭", "𝟮", "𝟯", "𝟰", "𝟱", "𝟲", "𝟳", "𝟴", "𝟵"], "p": "", "s": "", "c": ":", "min": "free"}, {"id": "dbl_0", "name": "Double 1", "d": ["𝟘", "𝟙", "𝟚", "𝟛", "𝟜", "𝟝", "𝟞", "𝟟", "𝟠", "𝟡"], "p": "", "s": "", "c": ":", "min": "free"}, {"id": "mono_0", "name": "Mono 1", "d": ["𝟶", "𝟷", "𝟸", "𝟹", "𝟺", "𝟻", "𝟼", "𝟽", "𝟾", "𝟿"], "p": "", "s": "", "c": ":", "min": "starter"}, {"id": "wide_0", "name": "Wide 1", "d": ["０", "１", "２", "３", "４", "５", "６", "７", "８", "９"], "p": "", "s": "", "c": ":", "min": "starter"}, {"id": "sup_0", "name": "Kichik tepa 1", "d": ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], "p": "", "s": "", "c": ":", "min": "starter"}, {"id": "circ_0", "name": "Doira 1", "d": ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"], "p": "", "s": "", "c": ":", "min": "starter"}, {"id": "dark_0", "name": "Qora doira 1", "d": ["⓿", "❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾"], "p": "", "s": "", "c": ":", "min": "starter"}, {"id": "std_1", "name": "Oddiy 2", "d": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "p": "『", "s": "』", "c": ":", "min": "standard"}, {"id": "bold_1", "name": "Bold 2", "d": ["𝟎", "𝟏", "𝟐", "𝟑", "𝟒", "𝟓", "𝟔", "𝟕", "𝟖", "𝟗"], "p": "『", "s": "』", "c": ":", "min": "standard"}, {"id": "sans_1", "name": "Sans 2", "d": ["𝟢", "𝟣", "𝟤", "𝟥", "𝟦", "𝟧", "𝟨", "𝟩", "𝟪", "𝟫"], "p": "『", "s": "』", "c": ":", "min": "standard"}, {"id": "sbold_1", "name": "Sans Bold 2", "d": ["𝟬", "𝟭", "𝟮", "𝟯", "𝟰", "𝟱", "𝟲", "𝟳", "𝟴", "𝟵"], "p": "『", "s": "』", "c": ":", "min": "standard"}, {"id": "dbl_1", "name": "Double 2", "d": ["𝟘", "𝟙", "𝟚", "𝟛", "𝟜", "𝟝", "𝟞", "𝟟", "𝟠", "𝟡"], "p": "『", "s": "』", "c": ":", "min": "standard"}, {"id": "mono_1", "name": "Mono 2", "d": ["𝟶", "𝟷", "𝟸", "𝟹", "𝟺", "𝟻", "𝟼", "𝟽", "𝟾", "𝟿"], "p": "『", "s": "』", "c": ":", "min": "plus"}, {"id": "wide_1", "name": "Wide 2", "d": ["０", "１", "２", "３", "４", "５", "６", "７", "８", "９"], "p": "『", "s": "』", "c": ":", "min": "plus"}, {"id": "sup_1", "name": "Kichik tepa 2", "d": ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], "p": "『", "s": "』", "c": ":", "min": "plus"}, {"id": "circ_1", "name": "Doira 2", "d": ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"], "p": "『", "s": "』", "c": ":", "min": "plus"}, {"id": "dark_1", "name": "Qora doira 2", "d": ["⓿", "❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾"], "p": "『", "s": "』", "c": ":", "min": "plus"}, {"id": "std_2", "name": "Oddiy 3", "d": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "p": "【", "s": "】", "c": ":", "min": "pro"}, {"id": "bold_2", "name": "Bold 3", "d": ["𝟎", "𝟏", "𝟐", "𝟑", "𝟒", "𝟓", "𝟔", "𝟕", "𝟖", "𝟗"], "p": "【", "s": "】", "c": ":", "min": "pro"}, {"id": "sans_2", "name": "Sans 3", "d": ["𝟢", "𝟣", "𝟤", "𝟥", "𝟦", "𝟧", "𝟨", "𝟩", "𝟪", "𝟫"], "p": "【", "s": "】", "c": ":", "min": "pro"}, {"id": "sbold_2", "name": "Sans Bold 3", "d": ["𝟬", "𝟭", "𝟮", "𝟯", "𝟰", "𝟱", "𝟲", "𝟳", "𝟴", "𝟵"], "p": "【", "s": "】", "c": ":", "min": "pro"}, {"id": "dbl_2", "name": "Double 3", "d": ["𝟘", "𝟙", "𝟚", "𝟛", "𝟜", "𝟝", "𝟞", "𝟟", "𝟠", "𝟡"], "p": "【", "s": "】", "c": ":", "min": "pro"}, {"id": "mono_2", "name": "Mono 3", "d": ["𝟶", "𝟷", "𝟸", "𝟹", "𝟺", "𝟻", "𝟼", "𝟽", "𝟾", "𝟿"], "p": "【", "s": "】", "c": ":", "min": "ultra"}, {"id": "wide_2", "name": "Wide 3", "d": ["０", "１", "２", "３", "４", "５", "６", "７", "８", "９"], "p": "【", "s": "】", "c": ":", "min": "ultra"}, {"id": "sup_2", "name": "Kichik tepa 3", "d": ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], "p": "【", "s": "】", "c": ":", "min": "ultra"}, {"id": "circ_2", "name": "Doira 3", "d": ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"], "p": "【", "s": "】", "c": ":", "min": "ultra"}, {"id": "dark_2", "name": "Qora doira 3", "d": ["⓿", "❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾"], "p": "【", "s": "】", "c": ":", "min": "ultra"}, {"id": "std_3", "name": "Oddiy 4", "d": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "p": "《", "s": "》", "c": ":", "min": "premium"}, {"id": "bold_3", "name": "Bold 4", "d": ["𝟎", "𝟏", "𝟐", "𝟑", "𝟒", "𝟓", "𝟔", "𝟕", "𝟖", "𝟗"], "p": "《", "s": "》", "c": ":", "min": "premium"}, {"id": "sans_3", "name": "Sans 4", "d": ["𝟢", "𝟣", "𝟤", "𝟥", "𝟦", "𝟧", "𝟨", "𝟩", "𝟪", "𝟫"], "p": "《", "s": "》", "c": ":", "min": "premium"}, {"id": "sbold_3", "name": "Sans Bold 4", "d": ["𝟬", "𝟭", "𝟮", "𝟯", "𝟰", "𝟱", "𝟲", "𝟳", "𝟴", "𝟵"], "p": "《", "s": "》", "c": ":", "min": "premium"}, {"id": "dbl_3", "name": "Double 4", "d": ["𝟘", "𝟙", "𝟚", "𝟛", "𝟜", "𝟝", "𝟞", "𝟟", "𝟠", "𝟡"], "p": "《", "s": "》", "c": ":", "min": "premium"}, {"id": "mono_3", "name": "Mono 4", "d": ["𝟶", "𝟷", "𝟸", "𝟹", "𝟺", "𝟻", "𝟼", "𝟽", "𝟾", "𝟿"], "p": "《", "s": "》", "c": ":", "min": "vip"}, {"id": "wide_3", "name": "Wide 4", "d": ["０", "１", "２", "３", "４", "５", "６", "７", "８", "９"], "p": "《", "s": "》", "c": ":", "min": "vip"}, {"id": "sup_3", "name": "Kichik tepa 4", "d": ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], "p": "《", "s": "》", "c": ":", "min": "vip"}, {"id": "circ_3", "name": "Doira 4", "d": ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"], "p": "《", "s": "》", "c": ":", "min": "vip"}, {"id": "dark_3", "name": "Qora doira 4", "d": ["⓿", "❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾"], "p": "《", "s": "》", "c": ":", "min": "vip"}, {"id": "std_4", "name": "Oddiy 5", "d": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "p": "｢", "s": "｣", "c": ":", "min": "diamond"}, {"id": "bold_4", "name": "Bold 5", "d": ["𝟎", "𝟏", "𝟐", "𝟑", "𝟒", "𝟓", "𝟔", "𝟕", "𝟖", "𝟗"], "p": "｢", "s": "｣", "c": ":", "min": "diamond"}, {"id": "sans_4", "name": "Sans 5", "d": ["𝟢", "𝟣", "𝟤", "𝟥", "𝟦", "𝟧", "𝟨", "𝟩", "𝟪", "𝟫"], "p": "｢", "s": "｣", "c": ":", "min": "diamond"}, {"id": "sbold_4", "name": "Sans Bold 5", "d": ["𝟬", "𝟭", "𝟮", "𝟯", "𝟰", "𝟱", "𝟲", "𝟳", "𝟴", "𝟵"], "p": "｢", "s": "｣", "c": ":", "min": "diamond"}, {"id": "dbl_4", "name": "Double 5", "d": ["𝟘", "𝟙", "𝟚", "𝟛", "𝟜", "𝟝", "𝟞", "𝟟", "𝟠", "𝟡"], "p": "｢", "s": "｣", "c": ":", "min": "diamond"}, {"id": "mono_4", "name": "Mono 5", "d": ["𝟶", "𝟷", "𝟸", "𝟹", "𝟺", "𝟻", "𝟼", "𝟽", "𝟾", "𝟿"], "p": "｢", "s": "｣", "c": ":", "min": "silver"}, {"id": "wide_4", "name": "Wide 5", "d": ["０", "１", "２", "３", "４", "５", "６", "７", "８", "９"], "p": "｢", "s": "｣", "c": ":", "min": "silver"}, {"id": "sup_4", "name": "Kichik tepa 5", "d": ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], "p": "｢", "s": "｣", "c": ":", "min": "silver"}, {"id": "circ_4", "name": "Doira 5", "d": ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"], "p": "｢", "s": "｣", "c": ":", "min": "silver"}, {"id": "dark_4", "name": "Qora doira 5", "d": ["⓿", "❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾"], "p": "｢", "s": "｣", "c": ":", "min": "silver"}, {"id": "std_5", "name": "Oddiy 6", "d": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "p": "|", "s": "|", "c": ":", "min": "gold"}, {"id": "bold_5", "name": "Bold 6", "d": ["𝟎", "𝟏", "𝟐", "𝟑", "𝟒", "𝟓", "𝟔", "𝟕", "𝟖", "𝟗"], "p": "|", "s": "|", "c": ":", "min": "gold"}, {"id": "sans_5", "name": "Sans 6", "d": ["𝟢", "𝟣", "𝟤", "𝟥", "𝟦", "𝟧", "𝟨", "𝟩", "𝟪", "𝟫"], "p": "|", "s": "|", "c": ":", "min": "gold"}, {"id": "sbold_5", "name": "Sans Bold 6", "d": ["𝟬", "𝟭", "𝟮", "𝟯", "𝟰", "𝟱", "𝟲", "𝟳", "𝟴", "𝟵"], "p": "|", "s": "|", "c": ":", "min": "gold"}, {"id": "dbl_5", "name": "Double 6", "d": ["𝟘", "𝟙", "𝟚", "𝟛", "𝟜", "𝟝", "𝟞", "𝟟", "𝟠", "𝟡"], "p": "|", "s": "|", "c": ":", "min": "gold"}, {"id": "mono_5", "name": "Mono 6", "d": ["𝟶", "𝟷", "𝟸", "𝟹", "𝟺", "𝟻", "𝟼", "𝟽", "𝟾", "𝟿"], "p": "|", "s": "|", "c": ":", "min": "platinum"}, {"id": "wide_5", "name": "Wide 6", "d": ["０", "１", "２", "３", "４", "５", "６", "７", "８", "９"], "p": "|", "s": "|", "c": ":", "min": "platinum"}, {"id": "sup_5", "name": "Kichik tepa 6", "d": ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], "p": "|", "s": "|", "c": ":", "min": "platinum"}, {"id": "circ_5", "name": "Doira 6", "d": ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"], "p": "|", "s": "|", "c": ":", "min": "platinum"}, {"id": "dark_5", "name": "Qora doira 6", "d": ["⓿", "❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾"], "p": "|", "s": "|", "c": ":", "min": "platinum"}, {"id": "std_6", "name": "Oddiy 7", "d": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "p": "✦ ", "s": " ✦", "c": ":", "min": "emerald"}, {"id": "bold_6", "name": "Bold 7", "d": ["𝟎", "𝟏", "𝟐", "𝟑", "𝟒", "𝟓", "𝟔", "𝟕", "𝟖", "𝟗"], "p": "✦ ", "s": " ✦", "c": ":", "min": "emerald"}, {"id": "sans_6", "name": "Sans 7", "d": ["𝟢", "𝟣", "𝟤", "𝟥", "𝟦", "𝟧", "𝟨", "𝟩", "𝟪", "𝟫"], "p": "✦ ", "s": " ✦", "c": ":", "min": "emerald"}, {"id": "sbold_6", "name": "Sans Bold 7", "d": ["𝟬", "𝟭", "𝟮", "𝟯", "𝟰", "𝟱", "𝟲", "𝟳", "𝟴", "𝟵"], "p": "✦ ", "s": " ✦", "c": ":", "min": "emerald"}, {"id": "dbl_6", "name": "Double 7", "d": ["𝟘", "𝟙", "𝟚", "𝟛", "𝟜", "𝟝", "𝟞", "𝟟", "𝟠", "𝟡"], "p": "✦ ", "s": " ✦", "c": ":", "min": "emerald"}, {"id": "mono_6", "name": "Mono 7", "d": ["𝟶", "𝟷", "𝟸", "𝟹", "𝟺", "𝟻", "𝟼", "𝟽", "𝟾", "𝟿"], "p": "✦ ", "s": " ✦", "c": ":", "min": "ruby"}, {"id": "wide_6", "name": "Wide 7", "d": ["０", "１", "２", "３", "４", "５", "６", "７", "８", "９"], "p": "✦ ", "s": " ✦", "c": ":", "min": "ruby"}, {"id": "sup_6", "name": "Kichik tepa 7", "d": ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], "p": "✦ ", "s": " ✦", "c": ":", "min": "ruby"}, {"id": "circ_6", "name": "Doira 7", "d": ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"], "p": "✦ ", "s": " ✦", "c": ":", "min": "ruby"}, {"id": "dark_6", "name": "Qora doira 7", "d": ["⓿", "❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾"], "p": "✦ ", "s": " ✦", "c": ":", "min": "ruby"}, {"id": "std_7", "name": "Oddiy 8", "d": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "p": "♛ ", "s": "", "c": ":", "min": "sapphire"}, {"id": "bold_7", "name": "Bold 8", "d": ["𝟎", "𝟏", "𝟐", "𝟑", "𝟒", "𝟓", "𝟔", "𝟕", "𝟖", "𝟗"], "p": "♛ ", "s": "", "c": ":", "min": "sapphire"}, {"id": "sans_7", "name": "Sans 8", "d": ["𝟢", "𝟣", "𝟤", "𝟥", "𝟦", "𝟧", "𝟨", "𝟩", "𝟪", "𝟫"], "p": "♛ ", "s": "", "c": ":", "min": "sapphire"}, {"id": "sbold_7", "name": "Sans Bold 8", "d": ["𝟬", "𝟭", "𝟮", "𝟯", "𝟰", "𝟱", "𝟲", "𝟳", "𝟴", "𝟵"], "p": "♛ ", "s": "", "c": ":", "min": "sapphire"}, {"id": "dbl_7", "name": "Double 8", "d": ["𝟘", "𝟙", "𝟚", "𝟛", "𝟜", "𝟝", "𝟞", "𝟟", "𝟠", "𝟡"], "p": "♛ ", "s": "", "c": ":", "min": "sapphire"}, {"id": "mono_7", "name": "Mono 8", "d": ["𝟶", "𝟷", "𝟸", "𝟹", "𝟺", "𝟻", "𝟼", "𝟽", "𝟾", "𝟿"], "p": "♛ ", "s": "", "c": ":", "min": "titan"}, {"id": "wide_7", "name": "Wide 8", "d": ["０", "１", "２", "３", "４", "５", "６", "７", "８", "９"], "p": "♛ ", "s": "", "c": ":", "min": "titan"}, {"id": "sup_7", "name": "Kichik tepa 8", "d": ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], "p": "♛ ", "s": "", "c": ":", "min": "titan"}, {"id": "circ_7", "name": "Doira 8", "d": ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"], "p": "♛ ", "s": "", "c": ":", "min": "titan"}, {"id": "dark_7", "name": "Qora doira 8", "d": ["⓿", "❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾"], "p": "♛ ", "s": "", "c": ":", "min": "titan"}, {"id": "std_8", "name": "Oddiy 9", "d": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "p": "乡 ", "s": " 乡", "c": ":", "min": "legend"}, {"id": "bold_8", "name": "Bold 9", "d": ["𝟎", "𝟏", "𝟐", "𝟑", "𝟒", "𝟓", "𝟔", "𝟕", "𝟖", "𝟗"], "p": "乡 ", "s": " 乡", "c": ":", "min": "legend"}, {"id": "sans_8", "name": "Sans 9", "d": ["𝟢", "𝟣", "𝟤", "𝟥", "𝟦", "𝟧", "𝟨", "𝟩", "𝟪", "𝟫"], "p": "乡 ", "s": " 乡", "c": ":", "min": "legend"}, {"id": "sbold_8", "name": "Sans Bold 9", "d": ["𝟬", "𝟭", "𝟮", "𝟯", "𝟰", "𝟱", "𝟲", "𝟳", "𝟴", "𝟵"], "p": "乡 ", "s": " 乡", "c": ":", "min": "legend"}, {"id": "dbl_8", "name": "Double 9", "d": ["𝟘", "𝟙", "𝟚", "𝟛", "𝟜", "𝟝", "𝟞", "𝟟", "𝟠", "𝟡"], "p": "乡 ", "s": " 乡", "c": ":", "min": "legend"}, {"id": "mono_8", "name": "Mono 9", "d": ["𝟶", "𝟷", "𝟸", "𝟹", "𝟺", "𝟻", "𝟼", "𝟽", "𝟾", "𝟿"], "p": "乡 ", "s": " 乡", "c": ":", "min": "royal"}, {"id": "wide_8", "name": "Wide 9", "d": ["０", "１", "２", "３", "４", "５", "６", "７", "８", "９"], "p": "乡 ", "s": " 乡", "c": ":", "min": "royal"}, {"id": "sup_8", "name": "Kichik tepa 9", "d": ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], "p": "乡 ", "s": " 乡", "c": ":", "min": "royal"}, {"id": "circ_8", "name": "Doira 9", "d": ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"], "p": "乡 ", "s": " 乡", "c": ":", "min": "royal"}, {"id": "dark_8", "name": "Qora doira 9", "d": ["⓿", "❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾"], "p": "乡 ", "s": " 乡", "c": ":", "min": "royal"}, {"id": "std_9", "name": "Oddiy 10", "d": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "p": "◈ ", "s": "", "c": ":", "min": "elite"}, {"id": "bold_9", "name": "Bold 10", "d": ["𝟎", "𝟏", "𝟐", "𝟑", "𝟒", "𝟓", "𝟔", "𝟕", "𝟖", "𝟗"], "p": "◈ ", "s": "", "c": ":", "min": "elite"}, {"id": "sans_9", "name": "Sans 10", "d": ["𝟢", "𝟣", "𝟤", "𝟥", "𝟦", "𝟧", "𝟨", "𝟩", "𝟪", "𝟫"], "p": "◈ ", "s": "", "c": ":", "min": "elite"}, {"id": "sbold_9", "name": "Sans Bold 10", "d": ["𝟬", "𝟭", "𝟮", "𝟯", "𝟰", "𝟱", "𝟲", "𝟳", "𝟴", "𝟵"], "p": "◈ ", "s": "", "c": ":", "min": "elite"}, {"id": "dbl_9", "name": "Double 10", "d": ["𝟘", "𝟙", "𝟚", "𝟛", "𝟜", "𝟝", "𝟞", "𝟟", "𝟠", "𝟡"], "p": "◈ ", "s": "", "c": ":", "min": "elite"}, {"id": "mono_9", "name": "Mono 10", "d": ["𝟶", "𝟷", "𝟸", "𝟹", "𝟺", "𝟻", "𝟼", "𝟽", "𝟾", "𝟿"], "p": "◈ ", "s": "", "c": ":", "min": "yearly"}, {"id": "wide_9", "name": "Wide 10", "d": ["０", "１", "２", "３", "４", "５", "６", "７", "８", "９"], "p": "◈ ", "s": "", "c": ":", "min": "yearly"}, {"id": "sup_9", "name": "Kichik tepa 10", "d": ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"], "p": "◈ ", "s": "", "c": ":", "min": "yearly"}, {"id": "circ_9", "name": "Doira 10", "d": ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"], "p": "◈ ", "s": "", "c": ":", "min": "yearly"}, {"id": "dark_9", "name": "Qora doira 10", "d": ["⓿", "❶", "❷", "❸", "❹", "❺", "❻", "❼", "❽", "❾"], "p": "◈ ", "s": "", "c": ":", "min": "yearly"}];
+      const FONTS = [{"id":"std_0","name":"Oddiy 1","d":["0","1","2","3","4","5","6","7","8","9"],"p":"","s":"","c":":","min":"free","cat":"classic"},{"id":"bold_0","name":"Bold 1","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"","s":"","c":":","min":"free","cat":"classic"},{"id":"sans_0","name":"Sans 1","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"","s":"","c":":","min":"free","cat":"classic"},{"id":"sbold_0","name":"Sans Bold 1","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"","s":"","c":":","min":"free","cat":"classic"},{"id":"dbl_0","name":"Double 1","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"","s":"","c":":","min":"free","cat":"classic"},{"id":"mono_0","name":"Mono 1","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"","s":"","c":":","min":"free","cat":"classic"},{"id":"wide_0","name":"Wide 1","d":["０","１","２","３","４","５","６","７","８","９"],"p":"","s":"","c":":","min":"free","cat":"classic"},{"id":"sup_0","name":"Kichik tepa 1","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"","s":"","c":":","min":"free","cat":"classic"},{"id":"circ_0","name":"Doira 1","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"","s":"","c":":","min":"free","cat":"classic"},{"id":"dark_0","name":"Qora doira 1","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"","s":"","c":":","min":"free","cat":"classic"},{"id":"std_1","name":"Oddiy 2","d":["0","1","2","3","4","5","6","7","8","9"],"p":"『","s":"』","c":":","min":"starter","cat":"classic"},{"id":"bold_1","name":"Bold 2","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"『","s":"』","c":":","min":"starter","cat":"classic"},{"id":"sans_1","name":"Sans 2","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"『","s":"』","c":":","min":"starter","cat":"classic"},{"id":"sbold_1","name":"Sans Bold 2","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"『","s":"』","c":":","min":"starter","cat":"classic"},{"id":"dbl_1","name":"Double 2","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"『","s":"』","c":":","min":"starter","cat":"classic"},{"id":"mono_1","name":"Mono 2","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"『","s":"』","c":":","min":"starter","cat":"classic"},{"id":"wide_1","name":"Wide 2","d":["０","１","２","３","４","５","６","７","８","９"],"p":"『","s":"』","c":":","min":"starter","cat":"classic"},{"id":"sup_1","name":"Kichik tepa 2","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"『","s":"』","c":":","min":"starter","cat":"classic"},{"id":"circ_1","name":"Doira 2","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"『","s":"』","c":":","min":"starter","cat":"classic"},{"id":"dark_1","name":"Qora doira 2","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"『","s":"』","c":":","min":"starter","cat":"classic"},{"id":"std_2","name":"Oddiy 3","d":["0","1","2","3","4","5","6","7","8","9"],"p":"【","s":"】","c":":","min":"standard","cat":"classic"},{"id":"bold_2","name":"Bold 3","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"【","s":"】","c":":","min":"standard","cat":"classic"},{"id":"sans_2","name":"Sans 3","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"【","s":"】","c":":","min":"standard","cat":"classic"},{"id":"sbold_2","name":"Sans Bold 3","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"【","s":"】","c":":","min":"standard","cat":"classic"},{"id":"dbl_2","name":"Double 3","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"【","s":"】","c":":","min":"standard","cat":"classic"},{"id":"mono_2","name":"Mono 3","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"【","s":"】","c":":","min":"standard","cat":"classic"},{"id":"wide_2","name":"Wide 3","d":["０","１","２","３","４","５","６","７","８","９"],"p":"【","s":"】","c":":","min":"standard","cat":"classic"},{"id":"sup_2","name":"Kichik tepa 3","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"【","s":"】","c":":","min":"standard","cat":"classic"},{"id":"circ_2","name":"Doira 3","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"【","s":"】","c":":","min":"standard","cat":"classic"},{"id":"dark_2","name":"Qora doira 3","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"【","s":"】","c":":","min":"standard","cat":"classic"},{"id":"std_3","name":"Oddiy 4","d":["0","1","2","3","4","5","6","7","8","9"],"p":"《","s":"》","c":":","min":"plus","cat":"classic"},{"id":"bold_3","name":"Bold 4","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"《","s":"》","c":":","min":"plus","cat":"classic"},{"id":"sans_3","name":"Sans 4","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"《","s":"》","c":":","min":"plus","cat":"classic"},{"id":"sbold_3","name":"Sans Bold 4","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"《","s":"》","c":":","min":"plus","cat":"classic"},{"id":"dbl_3","name":"Double 4","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"《","s":"》","c":":","min":"plus","cat":"classic"},{"id":"mono_3","name":"Mono 4","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"《","s":"》","c":":","min":"plus","cat":"classic"},{"id":"wide_3","name":"Wide 4","d":["０","１","２","３","４","５","６","７","８","９"],"p":"《","s":"》","c":":","min":"plus","cat":"classic"},{"id":"sup_3","name":"Kichik tepa 4","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"《","s":"》","c":":","min":"plus","cat":"classic"},{"id":"circ_3","name":"Doira 4","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"《","s":"》","c":":","min":"plus","cat":"classic"},{"id":"dark_3","name":"Qora doira 4","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"《","s":"》","c":":","min":"plus","cat":"classic"},{"id":"std_4","name":"Oddiy 5","d":["0","1","2","3","4","5","6","7","8","9"],"p":"｢","s":"｣","c":":","min":"pro","cat":"classic"},{"id":"bold_4","name":"Bold 5","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"｢","s":"｣","c":":","min":"pro","cat":"classic"},{"id":"sans_4","name":"Sans 5","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"｢","s":"｣","c":":","min":"pro","cat":"classic"},{"id":"sbold_4","name":"Sans Bold 5","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"｢","s":"｣","c":":","min":"pro","cat":"classic"},{"id":"dbl_4","name":"Double 5","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"｢","s":"｣","c":":","min":"pro","cat":"classic"},{"id":"mono_4","name":"Mono 5","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"｢","s":"｣","c":":","min":"pro","cat":"classic"},{"id":"wide_4","name":"Wide 5","d":["０","１","２","３","４","５","６","７","８","９"],"p":"｢","s":"｣","c":":","min":"pro","cat":"classic"},{"id":"sup_4","name":"Kichik tepa 5","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"｢","s":"｣","c":":","min":"pro","cat":"classic"},{"id":"circ_4","name":"Doira 5","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"｢","s":"｣","c":":","min":"pro","cat":"classic"},{"id":"dark_4","name":"Qora doira 5","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"｢","s":"｣","c":":","min":"pro","cat":"classic"},{"id":"std_5","name":"Oddiy 6","d":["0","1","2","3","4","5","6","7","8","9"],"p":"|","s":"|","c":":","min":"ultra","cat":"classic"},{"id":"bold_5","name":"Bold 6","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"|","s":"|","c":":","min":"ultra","cat":"classic"},{"id":"sans_5","name":"Sans 6","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"|","s":"|","c":":","min":"ultra","cat":"classic"},{"id":"sbold_5","name":"Sans Bold 6","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"|","s":"|","c":":","min":"ultra","cat":"classic"},{"id":"dbl_5","name":"Double 6","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"|","s":"|","c":":","min":"ultra","cat":"classic"},{"id":"mono_5","name":"Mono 6","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"|","s":"|","c":":","min":"ultra","cat":"classic"},{"id":"wide_5","name":"Wide 6","d":["０","１","２","３","４","５","６","７","８","９"],"p":"|","s":"|","c":":","min":"ultra","cat":"classic"},{"id":"sup_5","name":"Kichik tepa 6","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"|","s":"|","c":":","min":"ultra","cat":"classic"},{"id":"circ_5","name":"Doira 6","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"|","s":"|","c":":","min":"ultra","cat":"classic"},{"id":"dark_5","name":"Qora doira 6","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"|","s":"|","c":":","min":"ultra","cat":"classic"},{"id":"std_6","name":"Oddiy 7","d":["0","1","2","3","4","5","6","7","8","9"],"p":"✦ ","s":" ✦","c":":","min":"premium","cat":"classic"},{"id":"bold_6","name":"Bold 7","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"✦ ","s":" ✦","c":":","min":"premium","cat":"classic"},{"id":"sans_6","name":"Sans 7","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"✦ ","s":" ✦","c":":","min":"premium","cat":"classic"},{"id":"sbold_6","name":"Sans Bold 7","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"✦ ","s":" ✦","c":":","min":"premium","cat":"classic"},{"id":"dbl_6","name":"Double 7","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"✦ ","s":" ✦","c":":","min":"premium","cat":"classic"},{"id":"mono_6","name":"Mono 7","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"✦ ","s":" ✦","c":":","min":"premium","cat":"classic"},{"id":"wide_6","name":"Wide 7","d":["０","１","２","３","４","５","６","７","８","９"],"p":"✦ ","s":" ✦","c":":","min":"premium","cat":"classic"},{"id":"sup_6","name":"Kichik tepa 7","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"✦ ","s":" ✦","c":":","min":"premium","cat":"classic"},{"id":"circ_6","name":"Doira 7","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"✦ ","s":" ✦","c":":","min":"premium","cat":"classic"},{"id":"dark_6","name":"Qora doira 7","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"✦ ","s":" ✦","c":":","min":"premium","cat":"classic"},{"id":"std_7","name":"Oddiy 8","d":["0","1","2","3","4","5","6","7","8","9"],"p":"♛ ","s":"","c":":","min":"vip","cat":"classic"},{"id":"bold_7","name":"Bold 8","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"♛ ","s":"","c":":","min":"vip","cat":"classic"},{"id":"sans_7","name":"Sans 8","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"♛ ","s":"","c":":","min":"vip","cat":"classic"},{"id":"sbold_7","name":"Sans Bold 8","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"♛ ","s":"","c":":","min":"vip","cat":"classic"},{"id":"dbl_7","name":"Double 8","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"♛ ","s":"","c":":","min":"vip","cat":"classic"},{"id":"mono_7","name":"Mono 8","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"♛ ","s":"","c":":","min":"vip","cat":"classic"},{"id":"wide_7","name":"Wide 8","d":["０","１","２","３","４","５","６","７","８","９"],"p":"♛ ","s":"","c":":","min":"vip","cat":"classic"},{"id":"sup_7","name":"Kichik tepa 8","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"♛ ","s":"","c":":","min":"vip","cat":"classic"},{"id":"circ_7","name":"Doira 8","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"♛ ","s":"","c":":","min":"vip","cat":"classic"},{"id":"dark_7","name":"Qora doira 8","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"♛ ","s":"","c":":","min":"vip","cat":"classic"},{"id":"std_8","name":"Oddiy 9","d":["0","1","2","3","4","5","6","7","8","9"],"p":"乡 ","s":" 乡","c":":","min":"diamond","cat":"classic"},{"id":"bold_8","name":"Bold 9","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"乡 ","s":" 乡","c":":","min":"diamond","cat":"classic"},{"id":"sans_8","name":"Sans 9","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"乡 ","s":" 乡","c":":","min":"diamond","cat":"classic"},{"id":"sbold_8","name":"Sans Bold 9","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"乡 ","s":" 乡","c":":","min":"diamond","cat":"classic"},{"id":"dbl_8","name":"Double 9","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"乡 ","s":" 乡","c":":","min":"diamond","cat":"classic"},{"id":"mono_8","name":"Mono 9","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"乡 ","s":" 乡","c":":","min":"diamond","cat":"classic"},{"id":"wide_8","name":"Wide 9","d":["０","１","２","３","４","５","６","７","８","９"],"p":"乡 ","s":" 乡","c":":","min":"diamond","cat":"classic"},{"id":"sup_8","name":"Kichik tepa 9","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"乡 ","s":" 乡","c":":","min":"diamond","cat":"classic"},{"id":"circ_8","name":"Doira 9","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"乡 ","s":" 乡","c":":","min":"diamond","cat":"classic"},{"id":"dark_8","name":"Qora doira 9","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"乡 ","s":" 乡","c":":","min":"diamond","cat":"classic"},{"id":"std_9","name":"Oddiy 10","d":["0","1","2","3","4","5","6","7","8","9"],"p":"◈ ","s":"","c":":","min":"silver","cat":"classic"},{"id":"bold_9","name":"Bold 10","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"◈ ","s":"","c":":","min":"silver","cat":"classic"},{"id":"sans_9","name":"Sans 10","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"◈ ","s":"","c":":","min":"silver","cat":"classic"},{"id":"sbold_9","name":"Sans Bold 10","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"◈ ","s":"","c":":","min":"silver","cat":"classic"},{"id":"dbl_9","name":"Double 10","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"◈ ","s":"","c":":","min":"silver","cat":"classic"},{"id":"mono_9","name":"Mono 10","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"◈ ","s":"","c":":","min":"silver","cat":"classic"},{"id":"wide_9","name":"Wide 10","d":["０","１","２","３","４","５","６","７","８","９"],"p":"◈ ","s":"","c":":","min":"silver","cat":"classic"},{"id":"sup_9","name":"Kichik tepa 10","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"◈ ","s":"","c":":","min":"silver","cat":"classic"},{"id":"circ_9","name":"Doira 10","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"◈ ","s":"","c":":","min":"silver","cat":"classic"},{"id":"dark_9","name":"Qora doira 10","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"◈ ","s":"","c":":","min":"silver","cat":"classic"},{"id":"std_10","name":"Oddiy 11","d":["0","1","2","3","4","5","6","7","8","9"],"p":"「","s":"」","c":":","min":"gold","cat":"minimal"},{"id":"bold_10","name":"Bold 11","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"「","s":"」","c":":","min":"gold","cat":"minimal"},{"id":"sans_10","name":"Sans 11","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"「","s":"」","c":":","min":"gold","cat":"minimal"},{"id":"sbold_10","name":"Sans Bold 11","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"「","s":"」","c":":","min":"gold","cat":"minimal"},{"id":"dbl_10","name":"Double 11","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"「","s":"」","c":":","min":"gold","cat":"minimal"},{"id":"mono_10","name":"Mono 11","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"「","s":"」","c":":","min":"gold","cat":"minimal"},{"id":"wide_10","name":"Wide 11","d":["０","１","２","３","４","５","６","７","８","９"],"p":"「","s":"」","c":":","min":"gold","cat":"minimal"},{"id":"sup_10","name":"Kichik tepa 11","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"「","s":"」","c":":","min":"gold","cat":"minimal"},{"id":"circ_10","name":"Doira 11","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"「","s":"」","c":":","min":"gold","cat":"minimal"},{"id":"dark_10","name":"Qora doira 11","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"「","s":"」","c":":","min":"gold","cat":"minimal"},{"id":"std_11","name":"Oddiy 12","d":["0","1","2","3","4","5","6","7","8","9"],"p":"〔","s":"〕","c":":","min":"platinum","cat":"minimal"},{"id":"bold_11","name":"Bold 12","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"〔","s":"〕","c":":","min":"platinum","cat":"minimal"},{"id":"sans_11","name":"Sans 12","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"〔","s":"〕","c":":","min":"platinum","cat":"minimal"},{"id":"sbold_11","name":"Sans Bold 12","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"〔","s":"〕","c":":","min":"platinum","cat":"minimal"},{"id":"dbl_11","name":"Double 12","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"〔","s":"〕","c":":","min":"platinum","cat":"minimal"},{"id":"mono_11","name":"Mono 12","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"〔","s":"〕","c":":","min":"platinum","cat":"minimal"},{"id":"wide_11","name":"Wide 12","d":["０","１","２","３","４","５","６","７","８","９"],"p":"〔","s":"〕","c":":","min":"platinum","cat":"minimal"},{"id":"sup_11","name":"Kichik tepa 12","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"〔","s":"〕","c":":","min":"platinum","cat":"minimal"},{"id":"circ_11","name":"Doira 12","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"〔","s":"〕","c":":","min":"platinum","cat":"minimal"},{"id":"dark_11","name":"Qora doira 12","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"〔","s":"〕","c":":","min":"platinum","cat":"minimal"},{"id":"std_12","name":"Oddiy 13","d":["0","1","2","3","4","5","6","7","8","9"],"p":"〈","s":"〉","c":":","min":"emerald","cat":"minimal"},{"id":"bold_12","name":"Bold 13","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"〈","s":"〉","c":":","min":"emerald","cat":"minimal"},{"id":"sans_12","name":"Sans 13","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"〈","s":"〉","c":":","min":"emerald","cat":"minimal"},{"id":"sbold_12","name":"Sans Bold 13","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"〈","s":"〉","c":":","min":"emerald","cat":"minimal"},{"id":"dbl_12","name":"Double 13","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"〈","s":"〉","c":":","min":"emerald","cat":"minimal"},{"id":"mono_12","name":"Mono 13","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"〈","s":"〉","c":":","min":"emerald","cat":"minimal"},{"id":"wide_12","name":"Wide 13","d":["０","１","２","３","４","５","６","７","８","９"],"p":"〈","s":"〉","c":":","min":"emerald","cat":"minimal"},{"id":"sup_12","name":"Kichik tepa 13","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"〈","s":"〉","c":":","min":"emerald","cat":"minimal"},{"id":"circ_12","name":"Doira 13","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"〈","s":"〉","c":":","min":"emerald","cat":"minimal"},{"id":"dark_12","name":"Qora doira 13","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"〈","s":"〉","c":":","min":"emerald","cat":"minimal"},{"id":"std_13","name":"Oddiy 14","d":["0","1","2","3","4","5","6","7","8","9"],"p":"⟦","s":"⟧","c":":","min":"ruby","cat":"minimal"},{"id":"bold_13","name":"Bold 14","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"⟦","s":"⟧","c":":","min":"ruby","cat":"minimal"},{"id":"sans_13","name":"Sans 14","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"⟦","s":"⟧","c":":","min":"ruby","cat":"minimal"},{"id":"sbold_13","name":"Sans Bold 14","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"⟦","s":"⟧","c":":","min":"ruby","cat":"minimal"},{"id":"dbl_13","name":"Double 14","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"⟦","s":"⟧","c":":","min":"ruby","cat":"minimal"},{"id":"mono_13","name":"Mono 14","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"⟦","s":"⟧","c":":","min":"ruby","cat":"minimal"},{"id":"wide_13","name":"Wide 14","d":["０","１","２","３","４","５","６","７","８","９"],"p":"⟦","s":"⟧","c":":","min":"ruby","cat":"minimal"},{"id":"sup_13","name":"Kichik tepa 14","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"⟦","s":"⟧","c":":","min":"ruby","cat":"minimal"},{"id":"circ_13","name":"Doira 14","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"⟦","s":"⟧","c":":","min":"ruby","cat":"minimal"},{"id":"dark_13","name":"Qora doira 14","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"⟦","s":"⟧","c":":","min":"ruby","cat":"minimal"},{"id":"std_14","name":"Oddiy 15","d":["0","1","2","3","4","5","6","7","8","9"],"p":"⟨","s":"⟩","c":":","min":"sapphire","cat":"minimal"},{"id":"bold_14","name":"Bold 15","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"⟨","s":"⟩","c":":","min":"sapphire","cat":"minimal"},{"id":"sans_14","name":"Sans 15","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"⟨","s":"⟩","c":":","min":"sapphire","cat":"minimal"},{"id":"sbold_14","name":"Sans Bold 15","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"⟨","s":"⟩","c":":","min":"sapphire","cat":"minimal"},{"id":"dbl_14","name":"Double 15","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"⟨","s":"⟩","c":":","min":"sapphire","cat":"minimal"},{"id":"mono_14","name":"Mono 15","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"⟨","s":"⟩","c":":","min":"sapphire","cat":"minimal"},{"id":"wide_14","name":"Wide 15","d":["０","１","２","３","４","５","６","７","８","９"],"p":"⟨","s":"⟩","c":":","min":"sapphire","cat":"minimal"},{"id":"sup_14","name":"Kichik tepa 15","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"⟨","s":"⟩","c":":","min":"sapphire","cat":"minimal"},{"id":"circ_14","name":"Doira 15","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"⟨","s":"⟩","c":":","min":"sapphire","cat":"minimal"},{"id":"dark_14","name":"Qora doira 15","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"⟨","s":"⟩","c":":","min":"sapphire","cat":"minimal"},{"id":"std_15","name":"Oddiy 16","d":["0","1","2","3","4","5","6","7","8","9"],"p":"✧ ","s":" ✧","c":":","min":"titan","cat":"new"},{"id":"bold_15","name":"Bold 16","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"✧ ","s":" ✧","c":":","min":"titan","cat":"new"},{"id":"sans_15","name":"Sans 16","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"✧ ","s":" ✧","c":":","min":"titan","cat":"new"},{"id":"sbold_15","name":"Sans Bold 16","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"✧ ","s":" ✧","c":":","min":"titan","cat":"new"},{"id":"dbl_15","name":"Double 16","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"✧ ","s":" ✧","c":":","min":"titan","cat":"new"},{"id":"mono_15","name":"Mono 16","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"✧ ","s":" ✧","c":":","min":"titan","cat":"new"},{"id":"wide_15","name":"Wide 16","d":["０","１","２","３","４","５","６","７","８","９"],"p":"✧ ","s":" ✧","c":":","min":"titan","cat":"new"},{"id":"sup_15","name":"Kichik tepa 16","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"✧ ","s":" ✧","c":":","min":"titan","cat":"new"},{"id":"circ_15","name":"Doira 16","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"✧ ","s":" ✧","c":":","min":"titan","cat":"new"},{"id":"dark_15","name":"Qora doira 16","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"✧ ","s":" ✧","c":":","min":"titan","cat":"new"},{"id":"std_16","name":"Oddiy 17","d":["0","1","2","3","4","5","6","7","8","9"],"p":"⋆ ","s":" ⋆","c":":","min":"legend","cat":"new"},{"id":"bold_16","name":"Bold 17","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"⋆ ","s":" ⋆","c":":","min":"legend","cat":"new"},{"id":"sans_16","name":"Sans 17","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"⋆ ","s":" ⋆","c":":","min":"legend","cat":"new"},{"id":"sbold_16","name":"Sans Bold 17","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"⋆ ","s":" ⋆","c":":","min":"legend","cat":"new"},{"id":"dbl_16","name":"Double 17","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"⋆ ","s":" ⋆","c":":","min":"legend","cat":"new"},{"id":"mono_16","name":"Mono 17","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"⋆ ","s":" ⋆","c":":","min":"legend","cat":"new"},{"id":"wide_16","name":"Wide 17","d":["０","１","２","３","４","５","６","７","８","９"],"p":"⋆ ","s":" ⋆","c":":","min":"legend","cat":"new"},{"id":"sup_16","name":"Kichik tepa 17","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"⋆ ","s":" ⋆","c":":","min":"legend","cat":"new"},{"id":"circ_16","name":"Doira 17","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"⋆ ","s":" ⋆","c":":","min":"legend","cat":"new"},{"id":"dark_16","name":"Qora doira 17","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"⋆ ","s":" ⋆","c":":","min":"legend","cat":"new"},{"id":"std_17","name":"Oddiy 18","d":["0","1","2","3","4","5","6","7","8","9"],"p":"❖ ","s":" ❖","c":":","min":"royal","cat":"new"},{"id":"bold_17","name":"Bold 18","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"❖ ","s":" ❖","c":":","min":"royal","cat":"new"},{"id":"sans_17","name":"Sans 18","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"❖ ","s":" ❖","c":":","min":"royal","cat":"new"},{"id":"sbold_17","name":"Sans Bold 18","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"❖ ","s":" ❖","c":":","min":"royal","cat":"new"},{"id":"dbl_17","name":"Double 18","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"❖ ","s":" ❖","c":":","min":"royal","cat":"new"},{"id":"mono_17","name":"Mono 18","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"❖ ","s":" ❖","c":":","min":"royal","cat":"new"},{"id":"wide_17","name":"Wide 18","d":["０","１","２","３","４","５","６","７","８","９"],"p":"❖ ","s":" ❖","c":":","min":"royal","cat":"new"},{"id":"sup_17","name":"Kichik tepa 18","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"❖ ","s":" ❖","c":":","min":"royal","cat":"new"},{"id":"circ_17","name":"Doira 18","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"❖ ","s":" ❖","c":":","min":"royal","cat":"new"},{"id":"dark_17","name":"Qora doira 18","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"❖ ","s":" ❖","c":":","min":"royal","cat":"new"},{"id":"std_18","name":"Oddiy 19","d":["0","1","2","3","4","5","6","7","8","9"],"p":"❄️ ","s":" ❄️","c":":","min":"elite","cat":"christmas"},{"id":"bold_18","name":"Bold 19","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"❄️ ","s":" ❄️","c":":","min":"elite","cat":"christmas"},{"id":"sans_18","name":"Sans 19","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"❄️ ","s":" ❄️","c":":","min":"elite","cat":"christmas"},{"id":"sbold_18","name":"Sans Bold 19","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"❄️ ","s":" ❄️","c":":","min":"elite","cat":"christmas"},{"id":"dbl_18","name":"Double 19","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"❄️ ","s":" ❄️","c":":","min":"elite","cat":"christmas"},{"id":"mono_18","name":"Mono 19","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"❄️ ","s":" ❄️","c":":","min":"elite","cat":"christmas"},{"id":"wide_18","name":"Wide 19","d":["０","１","２","３","４","５","６","７","８","９"],"p":"❄️ ","s":" ❄️","c":":","min":"elite","cat":"christmas"},{"id":"sup_18","name":"Kichik tepa 19","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"❄️ ","s":" ❄️","c":":","min":"elite","cat":"christmas"},{"id":"circ_18","name":"Doira 19","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"❄️ ","s":" ❄️","c":":","min":"elite","cat":"christmas"},{"id":"dark_18","name":"Qora doira 19","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"❄️ ","s":" ❄️","c":":","min":"elite","cat":"christmas"},{"id":"std_19","name":"Oddiy 20","d":["0","1","2","3","4","5","6","7","8","9"],"p":"🎄 ","s":" 🎄","c":":","min":"yearly","cat":"christmas"},{"id":"bold_19","name":"Bold 20","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"🎄 ","s":" 🎄","c":":","min":"yearly","cat":"christmas"},{"id":"sans_19","name":"Sans 20","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"🎄 ","s":" 🎄","c":":","min":"yearly","cat":"christmas"},{"id":"sbold_19","name":"Sans Bold 20","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"🎄 ","s":" 🎄","c":":","min":"yearly","cat":"christmas"},{"id":"dbl_19","name":"Double 20","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"🎄 ","s":" 🎄","c":":","min":"yearly","cat":"christmas"},{"id":"mono_19","name":"Mono 20","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"🎄 ","s":" 🎄","c":":","min":"yearly","cat":"christmas"},{"id":"wide_19","name":"Wide 20","d":["０","１","２","３","４","５","６","７","８","９"],"p":"🎄 ","s":" 🎄","c":":","min":"yearly","cat":"christmas"},{"id":"sup_19","name":"Kichik tepa 20","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"🎄 ","s":" 🎄","c":":","min":"yearly","cat":"christmas"},{"id":"circ_19","name":"Doira 20","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"🎄 ","s":" 🎄","c":":","min":"yearly","cat":"christmas"},{"id":"dark_19","name":"Qora doira 20","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"🎄 ","s":" 🎄","c":":","min":"yearly","cat":"christmas"},{"id":"std_20","name":"Oddiy 21","d":["0","1","2","3","4","5","6","7","8","9"],"p":"🎅 ","s":" 🎁","c":":","min":"christmas","cat":"christmas"},{"id":"bold_20","name":"Bold 21","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"🎅 ","s":" 🎁","c":":","min":"christmas","cat":"christmas"},{"id":"sans_20","name":"Sans 21","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"🎅 ","s":" 🎁","c":":","min":"christmas","cat":"christmas"},{"id":"sbold_20","name":"Sans Bold 21","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"🎅 ","s":" 🎁","c":":","min":"christmas","cat":"christmas"},{"id":"dbl_20","name":"Double 21","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"🎅 ","s":" 🎁","c":":","min":"christmas","cat":"christmas"},{"id":"mono_20","name":"Mono 21","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"🎅 ","s":" 🎁","c":":","min":"christmas","cat":"christmas"},{"id":"wide_20","name":"Wide 21","d":["０","１","２","３","４","５","６","７","８","９"],"p":"🎅 ","s":" 🎁","c":":","min":"christmas","cat":"christmas"},{"id":"sup_20","name":"Kichik tepa 21","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"🎅 ","s":" 🎁","c":":","min":"christmas","cat":"christmas"},{"id":"circ_20","name":"Doira 21","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"🎅 ","s":" 🎁","c":":","min":"christmas","cat":"christmas"},{"id":"dark_20","name":"Qora doira 21","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"🎅 ","s":" 🎁","c":":","min":"christmas","cat":"christmas"},{"id":"xmas_tree","name":"Christmas Archa","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"🎄❄️ ","s":" ❄️🎄","c":":","min":"christmas","cat":"christmas"},{"id":"xmas_santa","name":"Christmas Qorbobo","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"🎅☃️ ","s":" 🎁✨","c":":","min":"christmas","cat":"christmas"},{"id":"std_21","name":"Oddiy 22","d":["0","1","2","3","4","5","6","7","8","9"],"p":"⭐ ","s":" 🔔","c":":","min":"year15","cat":"christmas"},{"id":"bold_21","name":"Bold 22","d":["𝟎","𝟏","𝟐","𝟑","𝟒","𝟓","𝟔","𝟕","𝟖","𝟗"],"p":"⭐ ","s":" 🔔","c":":","min":"year15","cat":"christmas"},{"id":"sans_21","name":"Sans 22","d":["𝟢","𝟣","𝟤","𝟥","𝟦","𝟧","𝟨","𝟩","𝟪","𝟫"],"p":"⭐ ","s":" 🔔","c":":","min":"year15","cat":"christmas"},{"id":"sbold_21","name":"Sans Bold 22","d":["𝟬","𝟭","𝟮","𝟯","𝟰","𝟱","𝟲","𝟳","𝟴","𝟵"],"p":"⭐ ","s":" 🔔","c":":","min":"year15","cat":"christmas"},{"id":"dbl_21","name":"Double 22","d":["𝟘","𝟙","𝟚","𝟛","𝟜","𝟝","𝟞","𝟟","𝟠","𝟡"],"p":"⭐ ","s":" 🔔","c":":","min":"year15","cat":"christmas"},{"id":"mono_21","name":"Mono 22","d":["𝟶","𝟷","𝟸","𝟹","𝟺","𝟻","𝟼","𝟽","𝟾","𝟿"],"p":"⭐ ","s":" 🔔","c":":","min":"year15","cat":"christmas"},{"id":"wide_21","name":"Wide 22","d":["０","１","２","３","４","５","６","７","８","９"],"p":"⭐ ","s":" 🔔","c":":","min":"year15","cat":"christmas"},{"id":"sup_21","name":"Kichik tepa 22","d":["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"],"p":"⭐ ","s":" 🔔","c":":","min":"year15","cat":"christmas"},{"id":"circ_21","name":"Doira 22","d":["⓪","①","②","③","④","⑤","⑥","⑦","⑧","⑨"],"p":"⭐ ","s":" 🔔","c":":","min":"year15","cat":"christmas"},{"id":"dark_21","name":"Qora doira 22","d":["⓿","❶","❷","❸","❹","❺","❻","❼","❽","❾"],"p":"⭐ ","s":" 🔔","c":":","min":"year15","cat":"christmas"}];
 
       const TARIFFS = [
-        {"id": "free", "name": "Free", "price": 0, "oldPrice": 0, "dur": "1 oy uchun", "clock": true, "adFree": false, "bio": false, "online": false, "fonts": "5 ta font"},
-        {"id": "starter", "name": "Starter", "price": 1000, "oldPrice": 1000, "dur": "1 oy uchun", "clock": true, "adFree": false, "bio": false, "online": false, "fonts": "10 ta font"},
-        {"id": "standard", "name": "Standard", "price": 2000, "oldPrice": 2000, "dur": "1 oy uchun", "clock": true, "adFree": true, "bio": false, "online": false, "fonts": "15 ta font"},
-        {"id": "plus", "name": "Plus", "price": 5000, "oldPrice": 5000, "dur": "1 oy uchun", "clock": true, "adFree": true, "bio": true, "online": false, "fonts": "20 ta font"},
-        {"id": "pro", "name": "Pro", "price": 7000, "oldPrice": 7000, "dur": "1 oy uchun", "clock": true, "adFree": true, "bio": true, "online": false, "fonts": "25 ta font"},
-        {"id": "ultra", "name": "Ultra", "price": 8500, "oldPrice": 8500, "dur": "1 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "30 ta font"},
-        {"id": "premium", "name": "Premium", "price": 10000, "oldPrice": 10000, "dur": "1 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "35 ta font"},
-        {"id": "vip", "name": "VIP", "price": 15000, "oldPrice": 15000, "dur": "1 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "40 ta font"},
-        {"id": "diamond", "name": "Diamond", "price": 25000, "oldPrice": 25000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "45 ta font"},
-        {"id": "silver", "name": "Silver", "price": 28000, "oldPrice": 28000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "50 ta font"},
-        {"id": "gold", "name": "Gold", "price": 32000, "oldPrice": 32000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "55 ta font"},
-        {"id": "platinum", "name": "Platinum", "price": 36000, "oldPrice": 36000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "60 ta font"},
-        {"id": "emerald", "name": "Emerald", "price": 40000, "oldPrice": 40000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "65 ta font"},
-        {"id": "ruby", "name": "Ruby", "price": 45000, "oldPrice": 45000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "70 ta font"},
-        {"id": "sapphire", "name": "Sapphire", "price": 50000, "oldPrice": 50000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "75 ta font"},
-        {"id": "titan", "name": "Titan", "price": 55000, "oldPrice": 55000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "80 ta font"},
-        {"id": "legend", "name": "Legend", "price": 60000, "oldPrice": 60000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "85 ta font"},
-        {"id": "royal", "name": "Royal", "price": 65000, "oldPrice": 65000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "90 ta font"},
-        {"id": "elite", "name": "Elite", "price": 70000, "oldPrice": 70000, "dur": "3 oy uchun", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "95 ta font"},
-        {"id": "yearly", "name": "1 Yillik", "price": 79000, "oldPrice": 79000, "dur": "1 yil (365 kun)", "clock": true, "adFree": true, "bio": true, "online": true, "fonts": "100 ta font"},
+        {"id":"free","name":"Free","price":0,"oldPrice":0,"dur":"1 oy uchun","clock":true,"adFree":false,"bio":false,"online":false,"fonts":"10 ta font"},
+        {"id":"starter","name":"Starter","price":950,"oldPrice":1000,"dur":"1 oy uchun","clock":true,"adFree":false,"bio":false,"online":false,"fonts":"20 ta font"},
+        {"id":"standard","name":"Standard","price":1900,"oldPrice":2000,"dur":"1 oy uchun","clock":true,"adFree":true,"bio":false,"online":false,"fonts":"30 ta font"},
+        {"id":"plus","name":"Plus","price":4750,"oldPrice":5000,"dur":"1 oy uchun","clock":true,"adFree":true,"bio":true,"online":false,"fonts":"40 ta font"},
+        {"id":"pro","name":"Pro","price":6650,"oldPrice":7000,"dur":"1 oy uchun","clock":true,"adFree":true,"bio":true,"online":false,"fonts":"50 ta font"},
+        {"id":"ultra","name":"Ultra","price":8075,"oldPrice":8500,"dur":"1 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"60 ta font"},
+        {"id":"premium","name":"Premium","price":9500,"oldPrice":10000,"dur":"1 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"70 ta font"},
+        {"id":"vip","name":"VIP","price":14250,"oldPrice":15000,"dur":"1 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"80 ta font"},
+        {"id":"diamond","name":"Diamond","price":23750,"oldPrice":25000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"90 ta font"},
+        {"id":"silver","name":"Silver","price":26600,"oldPrice":28000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"100 ta font"},
+        {"id":"gold","name":"Gold","price":30400,"oldPrice":32000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"110 ta font"},
+        {"id":"platinum","name":"Platinum","price":34200,"oldPrice":36000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"120 ta font"},
+        {"id":"emerald","name":"Emerald","price":38000,"oldPrice":40000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"130 ta font"},
+        {"id":"ruby","name":"Ruby","price":42750,"oldPrice":45000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"140 ta font"},
+        {"id":"sapphire","name":"Sapphire","price":47500,"oldPrice":50000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"150 ta font"},
+        {"id":"titan","name":"Titan","price":52250,"oldPrice":55000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"160 ta font"},
+        {"id":"legend","name":"Legend","price":57000,"oldPrice":60000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"170 ta font"},
+        {"id":"royal","name":"Royal","price":61750,"oldPrice":65000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"180 ta font"},
+        {"id":"elite","name":"Elite","price":66500,"oldPrice":70000,"dur":"3 oy uchun","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"190 ta font"},
+        {"id":"yearly","name":"1 Yillik","price":75050,"oldPrice":79000,"dur":"1 yil (365 kun)","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"200 ta font"},
+        {"id":"christmas","name":"Christmas 🎄","price":84550,"oldPrice":89000,"dur":"1 yil 3 oy (456 kun)","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"212 ta font"},
+        {"id":"year15","name":"1.5 Yillik","price":99750,"oldPrice":105000,"dur":"1.5 yil (548 kun)","clock":true,"adFree":true,"bio":true,"online":true,"fonts":"Barcha 222 font"},
       ];
 
       const SEPS = [" ", " | ", " • ", " — ", " · "];
@@ -791,7 +827,7 @@
 
       const FAQS = [
         ["Soatchi AI qanday ishlaydi?", "Ilovada soat shrifti, joylashuvi va vaqt mintaqasini tanlaysiz. Sozlama Telegram orqali botga yuboriladi. Avtomatik yangilanish bot egasining serveridagi soat_worker.py orqali bajariladi."],
-        ["Free tarifda nega reklama chiqadi?", "Free tarifda bio qismiga qisqa reklama qo'shiladi. Reklamasiz ishlatish uchun Standard (2 000 so'm/oy) yoki yuqori tarifni tanlang."],
+        ["Free tarifda nega reklama chiqadi?", "Free tarifda bio qismiga qisqa reklama qo'shiladi. Reklamasiz ishlatish uchun Standard (1 900 so'm/oy) yoki yuqori tarifni tanlang."],
         ["Hisobni to'ldirish qanday bo'ladi?", "Kartaga kerakli summani o'tkazib, chek skrinshotini botga yuborasiz. Tasdiqlangach balansingiz yangilanadi."],
         ["Referal bonusi qancha?", "1-daraja 10%, 2-daraja 5% bonus beriladi."],
         ["Telegram kodi va 2FA parol xavfsizligi", "Hech qachon kod yoki parolni veb-formalarga yozmang. Bu ilova kod yoki parol so'ramaydi."],
@@ -873,7 +909,7 @@
         promo: load(PROMO_KEY, { active: false, percent: 0, endsAt: "", message: "" }),
         news: load("soatchi_news_v3", {
           title: "Yangi bo'timiz",
-          body: "ARCO AI yangilandi: Soatchi AI Mini App, 100 ta soat shrifti, 20 ta tarif (1 Yillikgacha), nik generator va yangilangan /start menyusi ishga tushdi."
+          body: "ARCO AI yangilandi: Soatchi AI Mini App, 222 ta soat shrifti, Christmas to'plami, 22 ta tarif (1.5 Yillikgacha) va yangilangan menyu ishga tushdi."
         }),
         cfg: load(CFG_KEY, {
           enabled: false, nickClock: true, bioClock: false, bioBold: false, bioCountdown: false, showWeekday: false, bioPrayer: false, prayerCity: "tashkent", bioHijri: false, bioCustomCountdown: false, customEventName: "Tug'ilgan kun", customEventDate: "2027-01-15", bioUsdRate: false, autoDayNightFont: false, nightFontId: "mono_0", vipBadge: false, vipBadgeSymbol: "✓", disconnectAlert: true, bioSeason: false, showWeekNumber: false, bioYearProgress: false, bioDayLength: false, bioMoonPhase: false, bioHoliday: false, selectedHoliday: "navruz", bioWeather: false, bioEurRate: false, bioBtcPrice: false, multiCityClock: false, bilingualBio: false, bioQuote: false, bioFact: false, bioJoke: false, moodEmoji: false, busyMode: false, randomDailyFont: false, nightMoonIcon: false, seasonalFrame: false, customEmojiFrame: "none", expiryAlert: true, lowBalanceAlert: true, dailyOkReport: false, aiIncludeTime: false, reminderEnabled: false, reminderTime: "08:00", reminderText: "Bugungi rejalarni tekshiring", enabledSince: "", onlineMode: false,
@@ -1464,14 +1500,14 @@
         }
         TARIFFS.forEach(p => {
           const _basePrice = p.oldPrice > 0 ? p.oldPrice : p.price;
-          const _effPrice = (ap && p.price > 0) ? Math.floor((_basePrice * (100 - ap.percent)) / 100) : p.price;
-          const _effPct = (ap && p.price > 0) ? ap.percent : 0;
-          const _strike = (ap && p.price > 0) ? _basePrice : 0;
+          const _effPrice = (ap && p.price > 0) ? Math.max(0, Math.round((_basePrice * (100 - ap.percent)) / 100 / 100) * 100) : p.price;
+          const _effPct = (ap && p.price > 0) ? ap.percent : (p.oldPrice > 0 ? 5 : 0);
+          const _strike = (ap && p.price > 0) ? _basePrice : (p.oldPrice > 0 ? p.oldPrice : 0);
           const act = state.acc.tariff === p.id;
           const card = document.createElement("div");
-          card.className = "tariff-card" + (act ? " active" : "");
+          const isXmas = p.id === "christmas"; const isY15 = p.id === "year15"; card.className = "tariff-card" + (act || isXmas || isY15 ? " active" : ""); if (isXmas) card.style.background = "linear-gradient(135deg, rgba(22,92,68,0.36), rgba(190,48,66,0.28))";
           card.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center"><strong>' + p.name + '</strong>' +
-            (act ? '<span style="font-size:12px;color:#ffd670">Faol</span>' : (p.id === "yearly" ? '<span style="font-size:12px;color:#ffd670">Eng foydali' + (_effPct > 0 ? ' · -' + _effPct + '%' : '') + '</span>' : (_effPct > 0 ? '<span style="font-size:12px;color:#44e59b">-' + _effPct + '%</span>' : ''))) + '</div>' +
+            (act ? '<span style="font-size:12px;color:#ffd670">Faol</span>' : (p.id === "yearly" ? '<span style="font-size:12px;color:#ffd670">Eng foydali · -' + _effPct + '%</span>' : (_effPct > 0 ? '<span style="font-size:12px;color:#44e59b">-' + _effPct + '%</span>' : ''))) + '</div>' +
             '<div class="tariff-price mono">' + (_effPrice === 0 ? "0 so'm" : som(_effPrice)) + '</div>' +
             (_strike > _effPrice ? '<div class="mono" style="font-size:12px;color:rgba(218,228,252,0.72);text-decoration:line-through">' + som(_strike) + '</div>' : '') +
             '<div style="font-size:12px;color:rgba(218,228,252,0.72)">' + p.dur + '</div>' +
@@ -1595,7 +1631,7 @@
             '<div class="news-title" style="font-size:16px;margin-bottom:10px">Foydalanuvchiga balans / tarif berish</div>' +
             '<input class="input mono" id="admUid" placeholder="Telegram User ID" style="margin-bottom:8px" />' +
             '<input class="input mono" id="admUamt" type="number" value="10000" placeholder="Summa" style="margin-bottom:8px" />' +
-            '<select class="input" id="admUtarif" style="margin-bottom:10px"><option value="free">Free</option><option value="starter">Starter</option><option value="standard">Standard</option><option value="plus">Plus</option><option value="pro">Pro</option><option value="ultra">Ultra</option><option value="premium">Premium</option><option value="vip">VIP</option><option value="diamond">Diamond</option><option value="yearly" selected>1 Yillik</option></select>' +
+            '<select class="input" id="admUtarif" style="margin-bottom:10px"><option value="free">Free</option><option value="starter">Starter</option><option value="standard">Standard</option><option value="plus">Plus</option><option value="pro">Pro</option><option value="ultra">Ultra</option><option value="premium">Premium</option><option value="vip">VIP</option><option value="diamond">Diamond</option><option value="yearly">1 Yillik</option><option value="christmas">Christmas 🎄</option><option value="year15" selected>1.5 Yillik</option></select>' +
             '<button class="btn btn-primary" id="admSendUser">Berish / Botga yuborish</button>' +
             '</div>' +
             '<div class="card">' +
@@ -1769,21 +1805,232 @@
         }
       }
 
+
+      const AI_STREAK_KEY = "soatchi_ai_streaks_v1";
+      let aiSec = "hub";
+      let aiMood = "biznes";
+      let aiBioNote = "";
+      let aiCmdLog = [];
+      let aiReportTxt = "";
+      const AI_FALLBACK_BIOS = {
+        christmas: ["🎄 Merry Christmas & Yangi yil 2027 muborak! ❄️", "🎅 Qor yog'ar, orzular ushalar | Bayram muborak ✨", "❄️ Yangi yil — yangi maqsadlar va baxtli lahzalar 🎁"], biznes: ["Natija muhim, bahona emas. Hamkorlik uchun yozing.", "Har kuni 1% yaxshiroq | Yangi loyihalar ustida.", "Sifat va ishonch — mening asosiy qoidam."],
+        talaba: ["Bugun o'qiyman, ertaga yetakchi bo'laman.", "Bilim + intizom = katta natija.", "Maqsad sari tinimsiz harakatdaman."],
+        gamer: ["GG WP | Faqat g'alaba uchun o'ynayman.", "Ping past, refleks baland. Squad tayyormi?", "Real hayotda ham MVP rejimida."],
+        romantik: ["Qalbimga yaqin insonlar — eng katta boyligim.", "Tabassum ulash, hayot chiroyli.", "Sokinlik va iliq suhbatlarni qadrlayman."],
+        motiv: ["To'xta — lekin faqat dam olish uchun, taslim bo'lish uchun emas.", "Orzularing qo'rquvingdan kattaroq bo'lsin.", "Hozir boshla, mukammallik yo'lda keladi."],
+        islomiy: ["Alhamdulillah, har bir kunim — ne'mat.", "Sabr va shukr bilan go'zal hayot sari.", "Allohning berganiga rozi, kelajakka umidvor."],
+        minimal: ["Kam so'z, ko'p ish.", "Sokin | Fokus | Natija", "Onlayn, kerak bo'lsa yozing."],
+        hazil: ["Uyqu rejimim: keyinroq yotaman.", "Online bo'lsam ham, choy ichayotgan bo'lishim mumkin.", "Xabar yozing, tez javob beraman."]
+      };
+      let aiBioList = AI_FALLBACK_BIOS.biznes.slice();
+      function aiToday() {
+        const d = new Date(), p = x => String(x).padStart(2, "0");
+        return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+      }
+      function aiLoadStreaks() {
+        try {
+          const v = JSON.parse(localStorage.getItem(AI_STREAK_KEY));
+          if (Array.isArray(v)) return v;
+        } catch (e) {}
+        return [
+          { id: "s1", title: "Sport", emoji: "💪", startDate: aiToday() },
+          { id: "s2", title: "O'qish", emoji: "📚", startDate: aiToday() }
+        ];
+      }
+      function aiSaveStreaks(arr) { try { localStorage.setItem(AI_STREAK_KEY, JSON.stringify(arr)); } catch (e) {} }
+      function aiStreakDays(ds) {
+        const ms = new Date(ds + "T00:00:00").getTime();
+        if (isNaN(ms)) return 1;
+        const n = new Date();
+        const t = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+        return Math.max(1, Math.floor((t - ms) / 86400000) + 1);
+      }
+      function aiPrayerSchedule(cid) {
+        const coords = { tashkent:[41.2995,69.2401], samarkand:[39.6542,66.9597], bukhara:[39.7747,64.4286], andijan:[40.7821,72.3442], namangan:[40.9983,71.6726], fergana:[40.3842,71.7843], karshi:[38.8606,65.7891], urgench:[41.55,60.6333], nukus:[42.4602,59.6166] };
+        const ll = coords[cid] || coords.tashkent;
+        const now = new Date(Date.now() + (new Date().getTimezoneOffset() + 300) * 60000);
+        const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+        const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+        const jd = d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045 - 0.5;
+        const dd = jd - 2451545.0, rad = x => x * Math.PI / 180, deg = x => x * 180 / Math.PI;
+        const g = rad((357.529 + 0.98560028 * dd) % 360), q = (280.459 + 0.98564736 * dd) % 360;
+        const L = rad(q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)), e = rad(23.439 - 0.00000036 * dd);
+        const decl = Math.asin(Math.sin(e) * Math.sin(L));
+        const ra = (deg(Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L))) / 15 + 24) % 24;
+        let eq = q / 15 - ra; if (eq > 12) eq -= 24; if (eq < -12) eq += 24;
+        const noon = 12 + 5 - ll[1] / 15 - eq;
+        const ha = ang => { const c = (Math.sin(rad(ang)) - Math.sin(rad(ll[0])) * Math.sin(decl)) / (Math.cos(rad(ll[0])) * Math.cos(decl)); return (c > 1 || c < -1) ? 6 : deg(Math.acos(c)) / 15; };
+        const asrA = deg(Math.atan(1 / (2 + Math.tan(Math.abs(rad(ll[0]) - decl)))));
+        const list = [["Bomdod", Math.round((noon - ha(-15)) * 60)], ["Peshin", Math.round((noon + 0.05) * 60)], ["Asr", Math.round((noon + ha(asrA)) * 60)], ["Shom", Math.round((noon + ha(-0.833)) * 60)], ["Xufton", Math.round((noon + ha(-15)) * 60)]];
+        const fmt = mn => { const x = ((mn % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
+        const nm = now.getHours() * 60 + now.getMinutes();
+        const nxt = list.find(t => t[1] > nm) || [list[0][0], list[0][1] + 1440];
+        const df = nxt[1] - nm;
+        return { list: list.map(t => ({ name: t[0], time: fmt(t[1]), next: t[0] === nxt[0] })), nextLabel: nxt[0] + "gacha " + Math.floor(df / 60) + "s " + (df % 60) + "d" };
+      }
+      function aiRunCmd(rawCmd) {
+        const q = String(rawCmd || "").trim().toLowerCase();
+        if (!q) return;
+        const off = q.includes("o'chir") || q.includes("ochir") || q.includes("off") || q.includes("stop");
+        const ch = [];
+        if (q.includes("ob-havo") || q.includes("havo")) { state.cfg.bioWeather = !off; if (!off) state.cfg.bioClock = true; ch.push("Ob-havo AI: " + (!off ? "yoqildi" : "o'chirildi")); }
+        if (q.includes("namoz") || q.includes("azon")) { state.cfg.bioPrayer = !off; state.cfg.prayerNotifyEnabled = !off; if (!off) state.cfg.bioClock = true; ch.push("Namoz AI: " + (!off ? "yoqildi" : "o'chirildi")); }
+        if (q.includes("dollar") || q.includes("usd") || q.includes("kurs")) { state.cfg.bioUsdRate = !off; if (!off) state.cfg.bioClock = true; ch.push("Dollar AI: " + (!off ? "yoqildi" : "o'chirildi")); }
+        if (q.includes("tungi") || q.includes("kecha")) { state.cfg.autoDayNightFont = !off; state.cfg.nightMoonIcon = !off; ch.push("Tungi rejim AI: " + (!off ? "yoqildi" : "o'chirildi")); }
+        if (q.includes("qalin") || q.includes("bold")) { state.cfg.bioBold = !off; ch.push("Bio qalin: " + (!off ? "yoqildi" : "o'chirildi")); }
+        if (q.includes("yangi yil") || q.includes("sanoq")) { state.cfg.bioCountdown = !off; if (!off) state.cfg.bioClock = true; ch.push("Yangi yil AI: " + (!off ? "yoqildi" : "o'chirildi")); }
+        if (q.includes("band")) { state.cfg.busyMode = !off; ch.push("Bandman AI: " + (!off ? "yoqildi" : "o'chirildi")); }
+        if (q.includes("hafta")) { state.cfg.showWeekday = !off; ch.push("Hafta kuni AI: " + (!off ? "yoqildi" : "o'chirildi")); }
+        if (q.includes("vip")) { state.cfg.vipBadge = !off; ch.push("VIP AI: " + (!off ? "yoqildi" : "o'chirildi")); }
+        if (q.includes("soat") && (off || q.includes("yoq"))) { state.cfg.enabled = !off; state.cfg.nickClock = !off; ch.push("Soatchi AI: " + (!off ? "yoqildi" : "o'chirildi")); }
+        if (!ch.length) { aiCmdLog.unshift("❓ Tushunmadim. Masalan: «ob-havoni yoq»"); toast("Buyruq topilmadi."); renderAiCatalog(); return; }
+        save(CFG_KEY, state.cfg); renderControls(); updateClock();
+        const msg = "✅ " + ch.join(" · ");
+        aiCmdLog.unshift(msg); aiCmdLog = aiCmdLog.slice(0, 6);
+        toast(msg); renderAiCatalog();
+      }
+      function renderAiCatalog() {
+        const box = document.getElementById("aiCatalogBox");
+        if (!box) return;
+        const cards = [
+          ["bio", "✨ Bio", "Kayfiyat va soha bo'yicha 3 xil tayyor bio yozib, 1 bosishda profilga qo'yadi."],
+          ["cmd", "💬 Buyruq", "Oddiy o\'zbekcha yozing — AI soat va bio sozlamalarini o\'zi yoqadi/o'chiradi."],
+          ["namoz", "🕌 Namoz AI", "9 ta shahar bo'yicha 5 mahal namoz vaqti, bio va chatga azon eslatmasi."],
+          ["streak", "🔥 Streak", "Kunlik maqsad va odatlarni (Sport, O'qish...) bio\'da avtomatik +1 kun sanaydi."],
+          ["report", "📊 Hisobot", "Faol kunlar, yoqilgan AI modullar va haftalik shaxsiy AI xulosa."]
+        ];
+        if (aiSec === "hub") {
+          box.innerHTML = '<div style="display:grid;grid-template-columns:1fr;gap:12px">' +
+            cards.map(([id, title, desc]) =>
+              '<div class="card" data-aisec="' + id + '" style="cursor:pointer;margin-bottom:0">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><strong style="font-size:17px">' + title + '</strong><span style="font-size:11px;color:#ffd670;font-weight:700">Alohida katalog →</span></div>' +
+              '<div class="hint" style="line-height:1.45">' + desc + '</div></div>'
+            ).join("") + '</div>';
+          box.querySelectorAll("[data-aisec]").forEach(el => el.onclick = () => { aiSec = el.dataset.aisec; renderAiCatalog(); });
+          return;
+        }
+        const navHtml = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">' +
+          '<button class="sep-btn" id="aiBackBtn">← Katalog</button>' +
+          cards.map(([id, title]) => '<button class="sep-btn' + (aiSec === id ? " active" : "") + '" data-ainav="' + id + '">' + title.split(" ").slice(1).join(" ") + '</button>').join("") +
+          '</div>';
+        let bodyHtml = "";
+        if (aiSec === "bio") {
+          const moods = [["christmas","Christmas 🎄"],["biznes","Biznes"],["talaba","Talaba"],["gamer","Gamer"],["romantik","Romantik"],["motiv","Motivatsiya"],["islomiy","Islomiy"],["minimal","Minimal"],["hazil","Hazil"]];
+          bodyHtml = '<div class="card"><strong style="font-size:17px">✨ Bio</strong><div class="hint" style="margin:4px 0 10px">Kayfiyatni tanlang — 3 xil tayyor bio yozib beradi.</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">' + moods.map(([id, lbl]) => '<button class="sep-btn' + (aiMood === id ? " active" : "") + '" data-aimood="' + id + '">' + lbl + '</button>').join("") + '</div>' +
+            '<input class="input" id="aiBioNoteInp" value="' + esc(aiBioNote) + '" placeholder="Qo\'shimcha (masalan: Toshkent, dizayner)" style="margin-bottom:10px" />' +
+            '<button class="btn btn-primary" id="aiBioGenBtn" style="width:100%;margin-bottom:12px">Bio yaratish</button>' +
+            aiBioList.map((b, i) => '<div style="padding:12px;border-radius:16px;background:rgba(255,255,255,0.08);margin-bottom:8px"><div style="font-size:13px;color:#fff;margin-bottom:8px">' + esc(b) + '</div><div class="row-2"><button class="btn btn-primary" data-aiuse="' + i + '" style="min-height:38px">Bio ga qo\'yish</button><button class="btn btn-ghost" data-aicpy="' + i + '" style="min-height:38px">Nusxa</button></div></div>').join("") +
+            '</div>';
+        } else if (aiSec === "cmd") {
+          const qcmds = ["ob-havoni yoq","namoz vaqtini yoq","dollar kursini yoq","tungi shriftni yoq","bio qalin qil","yangi yil sanog'ini yoq","bandman holatini yoq","soatni o'chir"];
+          bodyHtml = '<div class="card"><strong style="font-size:17px">💬 Buyruq</strong><div class="hint" style="margin:4px 0 10px">Oddiy o\'zbekcha buyruq yozing — AI o\'zi sozlaydi.</div>' +
+            '<div style="display:flex;gap:8px;margin-bottom:10px"><input class="input" id="aiCmdInp" placeholder="Masalan: ob-havoni yoq" style="flex:1" /><button class="btn btn-primary" id="aiCmdRunBtn" style="min-width:96px">Bajarish</button></div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">' + qcmds.map(c => '<button class="sep-btn" data-aiqcmd="' + esc(c) + '">' + esc(c) + '</button>').join("") + '</div>' +
+            aiCmdLog.map(l => '<div class="mono" style="font-size:12px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.07);margin-bottom:6px">' + esc(l) + '</div>').join("") +
+            '</div>';
+        } else if (aiSec === "namoz") {
+          const cities = [["tashkent","Toshkent"],["samarkand","Samarqand"],["bukhara","Buxoro"],["andijan","Andijon"],["namangan","Namangan"],["fergana","Farg'ona"],["karshi","Qarshi"],["urgench","Urganch"],["nukus","Nukus"]];
+          const pr = aiPrayerSchedule(state.cfg.prayerCity || "tashkent");
+          bodyHtml = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><strong style="font-size:17px">🕌 Namoz AI</strong><select class="select" id="aiNamozCity" style="max-width:140px">' + cities.map(([id, lbl]) => '<option value="' + id + '"' + ((state.cfg.prayerCity || "tashkent") === id ? " selected" : "") + '>' + lbl + '</option>').join("") + '</select></div>' +
+            '<div class="hint" style="margin-bottom:10px">Keyingi namoz: <strong style="color:#ffd670">' + pr.nextLabel + '</strong></div>' +
+            '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px">' + pr.list.map(t => '<div style="padding:10px 4px;border-radius:14px;text-align:center;background:' + (t.next ? "rgba(255,214,112,0.22);border:1px solid rgba(255,214,112,0.65)" : "rgba(255,255,255,0.08)") + '"><div style="font-size:10px;color:#dfe7fb">' + t.name + '</div><div class="mono" style="font-size:13px;font-weight:700;color:#fff">' + t.time + '</div></div>').join("") + '</div>' +
+            '<div class="row-2"><button class="btn ' + (state.cfg.bioPrayer ? "btn-primary" : "btn-ghost") + '" id="aiNamozBioBtn">Bio Namoz AI: ' + (state.cfg.bioPrayer ? "ON" : "OFF") + '</button>' +
+            '<button class="btn ' + (state.cfg.prayerNotifyEnabled ? "btn-primary" : "btn-ghost") + '" id="aiNamozChatBtn">Azon AI chat: ' + (state.cfg.prayerNotifyEnabled ? "ON" : "OFF") + '</button></div></div>';
+        } else if (aiSec === "streak") {
+          const list = aiLoadStreaks();
+          bodyHtml = '<div class="card"><strong style="font-size:17px">🔥 Streak</strong><div class="hint" style="margin:4px 0 10px">Odat va maqsadlaringizni bio\'da avtomatik +1 kun sanang.</div>' +
+            '<div style="display:grid;grid-template-columns:56px 1fr;gap:6px;margin-bottom:8px"><input class="input" id="aiStEmoji" value="🔥" style="text-align:center" /><input class="input" id="aiStTitle" placeholder="Maqsad nomi (masalan: Sport)" /></div>' +
+            '<div style="display:flex;gap:8px;margin-bottom:12px"><input class="input mono" id="aiStDate" type="date" value="' + aiToday() + '" style="flex:1" /><button class="btn btn-primary" id="aiStAddBtn" style="min-width:100px">Qo\'shish</button></div>' +
+            list.map(it => '<div style="padding:12px;border-radius:16px;background:rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><div><div style="font-size:14px;font-weight:700">' + esc(it.emoji) + ' ' + esc(it.title) + '</div><div class="mono" style="font-size:12px;color:#ffd670">' + aiStreakDays(it.startDate) + '-kun · ' + esc(it.startDate) + '</div></div><div style="display:flex;gap:6px"><button class="sep-btn' + (state.cfg.streakEnabled && state.cfg.streakTitle === it.title ? " active" : "") + '" data-stbio="' + esc(it.id) + '">' + (state.cfg.streakEnabled && state.cfg.streakTitle === it.title ? "Faol ✓" : "Bio\'ga") + '</button><button class="sep-btn" data-stdel="' + esc(it.id) + '">✕</button></div></div>').join("") +
+            '</div>';
+        } else if (aiSec === "report") {
+          const daysOn = state.cfg.enabledSince ? Math.max(0, Math.floor((Date.now() - new Date(state.cfg.enabledSince).getTime()) / 86400000)) : 0;
+          const cnt = ["enabled","nickClock","bioClock","bioBold","bioCountdown","bioPrayer","prayerNotifyEnabled","bioHijri","bioUsdRate","bioEurRate","bioBtcPrice","bioWeather","bioSeason","bioYearProgress","bioQuote","bioFact","bioJoke","moodEmoji","busyMode","autoDayNightFont","randomDailyFont","nightMoonIcon","seasonalFrame","vipBadge","streakEnabled","weeklyAiReport"].filter(k => state.cfg[k]).length;
+          bodyHtml = '<div class="card"><strong style="font-size:17px">📊 Hisobot</strong><div class="hint" style="margin:4px 0 10px">Faolligingiz statistikasi va haftalik AI tahlil.</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">' +
+            '<div style="padding:10px;border-radius:14px;background:rgba(255,255,255,0.08);text-align:center"><div class="hint">Faol kun</div><div class="mono" style="font-size:17px;font-weight:700;color:#ffd670">' + daysOn + '</div></div>' +
+            '<div style="padding:10px;border-radius:14px;background:rgba(255,255,255,0.08);text-align:center"><div class="hint">Yoqilgan AI</div><div class="mono" style="font-size:17px;font-weight:700;color:#67f0b0">' + cnt + ' ta</div></div>' +
+            '<div style="padding:10px;border-radius:14px;background:rgba(255,255,255,0.08);text-align:center"><div class="hint">Tarif</div><div style="font-size:13px;font-weight:700;color:#fff;margin-top:3px">' + esc(state.acc.tariff) + '</div></div></div>' +
+            '<button class="btn ' + (state.cfg.weeklyAiReport ? "btn-primary" : "btn-ghost") + '" id="aiWeekRepTog" style="width:100%;margin-bottom:8px">Yakshanba Hisobot AI: ' + (state.cfg.weeklyAiReport ? "ON" : "OFF") + '</button>' +
+            '<button class="btn btn-primary" id="aiRepGenBtn" style="width:100%;margin-bottom:10px">Hozir AI Hisobot yaratish</button>' +
+            (aiReportTxt ? '<div style="white-space:pre-wrap;font-size:13px;line-height:1.5;padding:12px;border-radius:16px;background:rgba(255,255,255,0.08)">' + esc(aiReportTxt) + '</div>' : '') +
+            '</div>';
+        }
+        box.innerHTML = navHtml + bodyHtml;
+        document.getElementById("aiBackBtn").onclick = () => { aiSec = "hub"; renderAiCatalog(); };
+        box.querySelectorAll("[data-ainav]").forEach(el => el.onclick = () => { aiSec = el.dataset.ainav; renderAiCatalog(); });
+        if (aiSec === "bio") {
+          box.querySelectorAll("[data-aimood]").forEach(el => el.onclick = () => { aiMood = el.dataset.aimood; aiBioList = (AI_FALLBACK_BIOS[aiMood] || AI_FALLBACK_BIOS.biznes).slice(); renderAiCatalog(); });
+          document.getElementById("aiBioNoteInp").oninput = e => { aiBioNote = e.target.value; };
+          document.getElementById("aiBioGenBtn").onclick = async () => {
+            if (tg && tg.initData) {
+              try {
+                const r = await fetch("ai_bio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData: tg.initData, mood: aiMood, note: aiBioNote, name: state.cfg.displayName || state.acc.firstName }) });
+                if (r.ok) { const d = await r.json(); if (d.ok && Array.isArray(d.bios) && d.bios.length) { aiBioList = d.bios; toast("Bio AI 3 ta variant yaratdi!"); renderAiCatalog(); return; } }
+              } catch (e) {}
+            }
+            const base = AI_FALLBACK_BIOS[aiMood] || AI_FALLBACK_BIOS.biznes;
+            aiBioList = aiBioNote.trim() ? base.map((b, i) => i === 0 ? (aiBioNote.trim() + " · " + b).slice(0, 68) : b) : base.slice();
+            toast("Bio AI tayyor variantlarni chiqardi."); renderAiCatalog();
+          };
+          box.querySelectorAll("[data-aiuse]").forEach(el => el.onclick = () => { state.cfg.bioTemplate = aiBioList[Number(el.dataset.aiuse)]; state.cfg.bioClock = true; save(CFG_KEY, state.cfg); renderControls(); updateClock(); toast("Bio AI natijasi qo'llandi ✓"); });
+          box.querySelectorAll("[data-aicpy]").forEach(el => el.onclick = () => copy(aiBioList[Number(el.dataset.aicpy)], "Bio"));
+        } else if (aiSec === "cmd") {
+          document.getElementById("aiCmdRunBtn").onclick = () => aiRunCmd(document.getElementById("aiCmdInp").value);
+          box.querySelectorAll("[data-aiqcmd]").forEach(el => el.onclick = () => aiRunCmd(el.dataset.aiqcmd));
+        } else if (aiSec === "namoz") {
+          document.getElementById("aiNamozCity").onchange = e => { state.cfg.prayerCity = e.target.value; save(CFG_KEY, state.cfg); renderControls(); updateClock(); renderAiCatalog(); };
+          document.getElementById("aiNamozBioBtn").onclick = () => { state.cfg.bioPrayer = !state.cfg.bioPrayer; if (state.cfg.bioPrayer) state.cfg.bioClock = true; save(CFG_KEY, state.cfg); renderControls(); updateClock(); renderAiCatalog(); };
+          document.getElementById("aiNamozChatBtn").onclick = () => { state.cfg.prayerNotifyEnabled = !state.cfg.prayerNotifyEnabled; save(CFG_KEY, state.cfg); renderAiCatalog(); toast("Azon AI: " + (state.cfg.prayerNotifyEnabled ? "ON" : "OFF")); };
+        } else if (aiSec === "streak") {
+          document.getElementById("aiStAddBtn").onclick = () => {
+            const t = document.getElementById("aiStTitle").value.trim();
+            if (!t) return toast("Maqsad nomini yozing.");
+            const arr = aiLoadStreaks();
+            arr.unshift({ id: String(Date.now()), title: t.slice(0, 24), emoji: document.getElementById("aiStEmoji").value.trim().slice(0, 4) || "🔥", startDate: document.getElementById("aiStDate").value || aiToday() });
+            aiSaveStreaks(arr); toast("Streak AI qo'shildi!"); renderAiCatalog();
+          };
+          box.querySelectorAll("[data-stbio]").forEach(el => el.onclick = () => {
+            const it = aiLoadStreaks().find(x => x.id === el.dataset.stbio);
+            if (!it) return;
+            state.cfg.bioClock = true; state.cfg.streakEnabled = true; state.cfg.streakTitle = it.title; state.cfg.streakEmoji = it.emoji; state.cfg.streakStartDate = it.startDate;
+            save(CFG_KEY, state.cfg); updateClock(); toast("Bio\'ga ulandi: " + it.emoji + " " + it.title); renderAiCatalog();
+          });
+          box.querySelectorAll("[data-stdel]").forEach(el => el.onclick = () => { aiSaveStreaks(aiLoadStreaks().filter(x => x.id !== el.dataset.stdel)); renderAiCatalog(); });
+        } else if (aiSec === "report") {
+          document.getElementById("aiWeekRepTog").onclick = () => { state.cfg.weeklyAiReport = !state.cfg.weeklyAiReport; save(CFG_KEY, state.cfg); renderAiCatalog(); };
+          document.getElementById("aiRepGenBtn").onclick = async () => {
+            const daysOn = state.cfg.enabledSince ? Math.max(0, Math.floor((Date.now() - new Date(state.cfg.enabledSince).getTime()) / 86400000)) : 0;
+            const cnt = Object.keys(state.cfg).filter(k => state.cfg[k] === true).length;
+            if (tg && tg.initData) {
+              try {
+                const r = await fetch("ai_report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData: tg.initData, activeDays: daysOn, activeFeatures: cnt, topFont: state.cfg.fontId, tariff: state.acc.tariff }) });
+                if (r.ok) { const d = await r.json(); if (d.ok && d.report) { aiReportTxt = d.report; renderAiCatalog(); return; } }
+              } catch (e) {}
+            }
+            aiReportTxt = "📊 " + state.acc.firstName + " uchun Haftalik AI Xulosa:\n• Faol kun: " + daysOn + " kun\n• Yoqilgan AI: " + cnt + " ta\n• Shrift: " + state.cfg.fontId + "\n• Tarif: " + state.acc.tariff;
+            renderAiCatalog();
+          };
+        }
+      }
       const TITLES = {
-        soat: ["Soatchi AI profil studiyasi", "Telegram profilingiz uchun jonli soat, shrift va bio sozlamalari"],
-        nick: ["Unicode nik generator", "Tayyor chiroyli niklar yaratib, darhol soat bilan birlashtiring"],
-        tarif: ["Tariflar va imkoniyatlar (20 ta)", "Hamma pullik tariflarga chegirma (1 Yillikgacha)"],
-        account: ["Shaxsiy kabinet", "Hisob, to'ldirish, referal va savol-javoblar"],
+        soat: ["Soatchi AI profil studiyasi", "Telegram profilingiz uchun jonli soat, 222 ta shrift va bio sozlamalari"],
+        ai: ["Katalog", "Bio, Buyruq, Namoz, Streak va Hisobot — har biri alohida katalogda"],
+        nick: ["Nik generator", "Tayyor chiroyli niklar yaratib, darhol soat bilan birlashtiring"],
+        tarif: ["Tariflar va imkoniyatlar (22 ta)", "Free dan 1.5 Yillik va Christmas tariflarigacha solishtiring"],
+        account: ["Hisob kabinet", "Hisob, to'ldirish, referal va savol-javoblar"],
       };
 
       function switchTab(tab) {
         if (!TITLES[tab]) tab = "soat";
         state.tab = tab;
         document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-        ["soat", "nick", "tarif", "account"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab));
+        ["soat", "ai", "nick", "tarif", "account"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab));
         document.getElementById("pageTitle").textContent = TITLES[tab][0];
         document.getElementById("pageSub").textContent = TITLES[tab][1];
         if (tab === "soat") { renderControls(); updateClock(); }
+        if (tab === "ai") renderAiCatalog();
         if (tab === "nick") renderNicks();
         if (tab === "tarif") renderTariffs();
         if (tab === "account") renderAccount();
@@ -1963,6 +2210,53 @@
         toast("Soat o'chirildi.");
         sendSoat(true);
       };
+
+
+      (function initXmas() {
+        const layer = document.getElementById("snowLayer");
+        const toggle = document.getElementById("btnSnowToggle");
+        let snowOn = localStorage.getItem("arco_xmas_snow") !== "0";
+        function renderSnow() {
+          if (!layer) return;
+          if (!snowOn) { layer.innerHTML = ""; if (toggle) toggle.style.opacity = "0.45"; return; }
+          if (toggle) toggle.style.opacity = "1";
+          const flakes = [["4%","14px","11s","0s","❄"],["14%","10px","14s","2s","❅"],["25%","15px","13s","4s","❄"],["37%","11px","16s","1s","✦"],["50%","14px","12s","5s","❅"],["61%","10px","15s","3s","❄"],["72%","15px","11.5s","6s","❄"],["83%","12px","14.5s","0.5s","❅"],["93%","14px","13s","2.8s","❄"]];
+          layer.innerHTML = flakes.map(f => '<span class="snowflake" style="left:' + f[0] + ';font-size:' + f[1] + ';animation-duration:' + f[2] + ';animation-delay:' + f[3] + '">' + f[4] + '</span>').join("");
+        }
+        renderSnow();
+        if (toggle) toggle.onclick = () => { snowOn = !snowOn; localStorage.setItem("arco_xmas_snow", snowOn ? "1" : "0"); renderSnow(); };
+        function tickXmasCd() {
+          const el = document.getElementById("xmasCd");
+          if (!el) return;
+          const now = Date.now();
+          const tash = new Date(now + 5 * 3600000);
+          const next = Date.UTC(tash.getUTCFullYear() + 1, 0, 1, -5, 0, 0);
+          const diff = Math.max(0, next - now);
+          const d = Math.floor(diff / 86400000), h = Math.floor((diff % 86400000) / 3600000), m = Math.floor((diff % 3600000) / 60000), s = Math.floor((diff % 60000) / 1000);
+          el.textContent = "· " + d + " kun " + String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+        }
+        tickXmasCd(); setInterval(tickXmasCd, 1000);
+        const bx = document.getElementById("btnXmasBio");
+        if (bx) bx.onclick = () => { state.cfg.bioClock = true; state.cfg.bioTemplate = "🎄 Merry Christmas & Yangi yil 2027 muborak! ❄️"; save(CFG_KEY, state.cfg); renderControls(); updateClock(); toast("🎄 Christmas bio qo'llandi!"); if (state.cfg.enabled) sendSoat(false, true); };
+        const bf = document.getElementById("btnXmasFrame");
+        if (bf) bf.onclick = () => { state.cfg.seasonalFrame = !state.cfg.seasonalFrame; state.cfg.customEmojiFrame = state.cfg.customEmojiFrame === "xmas_tree" ? "none" : "xmas_tree"; save(CFG_KEY, state.cfg); renderControls(); updateClock(); toast("❄️ Bayram ramkasi almashtirildi!"); if (state.cfg.enabled) sendSoat(false, true); };
+        const bc = document.getElementById("btnXmasCd");
+        if (bc) bc.onclick = () => { state.cfg.bioClock = true; state.cfg.bioCountdown = !state.cfg.bioCountdown; save(CFG_KEY, state.cfg); renderControls(); updateClock(); toast("🎊 Yangi yil sanog'i yangilandi!"); if (state.cfg.enabled) sendSoat(false, true); };
+        document.querySelectorAll("#fontCatRow .font-cat-btn").forEach(btn => {
+          btn.onclick = () => {
+            document.querySelectorAll("#fontCatRow .font-cat-btn").forEach(b => b.classList.toggle("active", b === btn));
+            const cat = btn.dataset.fcat;
+            const qEl = document.getElementById("fontSearchInp");
+            const q = qEl ? qEl.value.trim().toLowerCase() : "";
+            document.querySelectorAll("#fontsGrid button").forEach((fb, idx) => {
+              const fo = FONTS[idx];
+              const catOk = cat === "all" || (fo && fo.cat === cat);
+              const qOk = !q || fb.textContent.toLowerCase().includes(q);
+              fb.style.display = (catOk && qOk) ? "" : "none";
+            });
+          };
+        });
+      })();
 
       switchTab(state.tab);
       setInterval(updateClock, 1000);
