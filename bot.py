@@ -625,6 +625,34 @@ def broadcast_discount(pct, hours, msg, ends_at=""):
     return sent
 
 
+def send_keyboard(user):
+    tg("sendMessage", chat_id=user, text="⬇️ Menyu yangilandi.", reply_markup=reply_menu_keyboard(user))
+
+
+def me_payload(uid):
+    p = get_soat_profile(uid)
+    tid = check_tariff_expiry(uid)
+    return {
+        "ok": True,
+        "tariff": tid,
+        "balance": int(p.get("balance", 0)),
+        "expiresAt": p.get("tariff_expires_at", ""),
+        "isOwner": uid == OWNER_ID,
+    }
+
+
+def me_from_app(body, buy=False):
+    uid, err = verify_init_data((body or {}).get("initData"))
+    if uid is None:
+        return {"ok": False, "error": err}
+    if buy:
+        tid = str(body.get("tariff", "")).lower()
+        if tid not in TARIFF_INFO:
+            return {"ok": False, "error": "Tarif topilmadi."}
+        activate_tariff(uid, tid)
+    return me_payload(uid)
+
+
 def activate_tariff(user, tid, first_name="", username=""):
     if tid not in TARIFF_INFO:
         send(user, "Tarif topilmadi.")
@@ -659,6 +687,7 @@ def activate_tariff(user, tid, first_name="", username=""):
                 f"Qolgan balans: {p['balance']:,} so'm"
             ).replace(",", " "),
         )
+        send_keyboard(user)
         return
     diff = t_price - bal
     send(
@@ -803,12 +832,19 @@ def button(text, data):
     return {"text": text, "callback_data": data}
 
 
-def reply_menu_keyboard():
+def reply_menu_keyboard(user):
+    tid = check_tariff_expiry(user)
+    bal = int(soat_users.get(str(user), {}).get("balance", 0))
+
+    def url(tab):
+        u = app_url(tab)
+        return f"{u}{'&' if '?' in u else '?'}t={tid}&b={bal}"
+
     return {
         "keyboard": [
-            [{"text": "Soat O'rnatish 🕐", "web_app": {"url": app_url("soat")}},
+            [{"text": "Soat O'rnatish 🕐", "web_app": {"url": url("soat")}},
              {"text": "Mening Hisobim 👤"}],
-            [{"text": "Savollar (FAQ) ❓"}, {"text": "Nik yaratish 🤩", "web_app": {"url": app_url("nick")}}],
+            [{"text": "Savollar (FAQ) ❓"}, {"text": "Nik yaratish 🤩", "web_app": {"url": url("nick")}}],
             [{"text": "Hisobni To'ldirish 💰"}, {"text": "Tariflar 🛍"}],
             [{"text": "Referral 💸"}, {"text": "Shriftlar 🔤"}],
         ],
@@ -1158,7 +1194,7 @@ def welcome(user, name, username=""):
         "sendMessage",
         chat_id=user,
         text="⬇️ Tezkor menyu tayyor:",
-        reply_markup=reply_menu_keyboard(),
+        reply_markup=reply_menu_keyboard(user),
     )
 
 
@@ -2272,7 +2308,6 @@ class Health(BaseHTTPRequestHandler):
         if path == "/status":
             uid_q = (qs.get("id") or [""])[0]
             ust = _clock_state["users"].get(uid_q, {}) if uid_q else {}
-            prof = soat_users.get(uid_q, {}) if uid_q else {}
             self._send_json({
                 "ok": True,
                 "clockRunning": (time.time() - _clock_state["last_tick_at"]) < 30 if _clock_state["last_tick_at"] else False,
@@ -2280,8 +2315,6 @@ class Health(BaseHTTPRequestHandler):
                 "lastOkAt": _clock_state["last_ok_at"],
                 "lastError": ust.get("last_error") or _clock_state["last_error"],
                 "activeClock": uid_q in config.get("clocks", {}) if uid_q else False,
-                "tariff": prof.get("tariff", "free") if prof else "free",
-                "balance": int(prof.get("balance", 0)) if prof else 0,
                 "discount": public_promo_payload()["discount"],
             })
             return
@@ -2300,6 +2333,9 @@ class Health(BaseHTTPRequestHandler):
             if path == "/soat":
                 ok, err = apply_from_app(payload)
                 self._send_json({"ok": ok, "error": err})
+                return
+            if path in ("/me", "/tariff"):
+                self._send_json(me_from_app(payload, buy=path == "/tariff"))
                 return
             if path == "/promo":
                 self._send_json(apply_promo_from_app(payload))
@@ -3220,7 +3256,7 @@ def handle(u):
         who = m["from"]["id"]
         if m["contact"].get("user_id") == who:
             contacts.add(who)
-            tg("sendMessage", chat_id=who, text="✅ Rahmat!", reply_markup=reply_menu_keyboard())
+            tg("sendMessage", chat_id=who, text="✅ Rahmat!", reply_markup=reply_menu_keyboard(who))
     elif "message" in u:
         on_message(u["message"])
     elif "callback_query" in u:
