@@ -925,7 +925,7 @@
           state.acc.tariff = "free"; state.acc.tariffExpiresAt = ""; save(ACC_KEY, state.acc);
         }
       }
-      let isAdmin = isOwnerTg;
+      let isAdmin = isOwnerTg || new URLSearchParams(location.search).get("o") === "1";
       if (isAdmin) { document.getElementById("adminTabBtn").classList.remove("hidden"); }
       function syncNews() {
         const t = document.getElementById("newsTitle"), b = document.getElementById("newsBody");

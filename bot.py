@@ -571,6 +571,9 @@ def active_discount_info():
         return None
     if pct <= 0 or pct > 90:
         return None
+    starts_at = str(disc.get("starts_at") or "")
+    if starts_at and starts_at > _now_tashkent().strftime("%Y-%m-%d %H:%M"):
+        return None
     ends_at = str(disc.get("ends_at") or "").strip()
     if ends_at:
         try:
@@ -838,7 +841,7 @@ def reply_menu_keyboard(user):
 
     def url(tab):
         u = app_url(tab)
-        return f"{u}{'&' if '?' in u else '?'}t={tid}&b={bal}"
+        return f"{u}{'&' if '?' in u else '?'}t={tid}&b={bal}" + ("&o=1" if user == OWNER_ID else "")
 
     return {
         "keyboard": [
@@ -1483,6 +1486,9 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
                 except Exception:
                     pass
         return True
+    if user == OWNER_ID and action == "admin_stats":
+        send(OWNER_ID, stats_text())
+        return True
     if user == OWNER_ID and action == "admin_set_discount":
         try:
             pct = max(1, min(90, int(payload.get("percent", 0))))
@@ -1518,6 +1524,157 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
     return False
 
 
+def stats_text():
+    now = _now_tashkent()
+    today = now.strftime("%Y-%m-%d")
+    week = (now - datetime.timedelta(days=6)).strftime("%Y-%m-%d")
+    users = list(soat_users.values())
+    joined = lambda d: sum(str(u.get("joined_at", ""))[:10] >= d for u in users)
+    left = lambda d: sum(bool(u.get("left_at")) and u["left_at"][:10] >= d for u in users)
+    paid = sum(u.get("tariff", "free") != "free" for u in users)
+    return (
+        f"📊 Statistika\n\n👥 Jami kirgan: {len(users)}\n🚪 Chiqib ketgan (bloklagan): {sum(bool(u.get('left_at')) for u in users)}\n"
+        f"\nBugun: +{joined(today)} / -{left(today)}\n7 kun: +{joined(week)} / -{left(week)}\n"
+        f"\n💎 Pullik tarifda: {paid}\n💰 Balanslar jami: {sum(int(u.get('balance', 0)) for u in users)} so'm"
+    )
+
+
+def on_my_chat_member(c):
+    if c.get("chat", {}).get("type") != "private":
+        return
+    p = get_soat_profile(c["chat"]["id"], c["chat"].get("first_name", ""), c["chat"].get("username", ""))
+    gone = c.get("new_chat_member", {}).get("status") == "kicked"
+    p["left_at"] = _now_tashkent().strftime("%Y-%m-%d %H:%M") if gone else ""
+    save_soat()
+
+
+def is_blocked(uid):
+    return int(uid) != OWNER_ID and bool(soat_users.get(str(uid), {}).get("blocked"))
+
+
+def find_user(who):
+    who = who.lstrip("@").lower()
+    return next((k for k, u in soat_users.items() if k == who or str(u.get("username", "")).lower() == who), None)
+
+
+def send_all(text):
+    sent = failed = 0
+    for uid, u in list(soat_users.items()):
+        if not uid.isdigit() or u.get("blocked") or u.get("left_at") or int(uid) == OWNER_ID:
+            continue
+        try:
+            send(int(uid), text)
+            sent += 1
+        except Exception:
+            failed += 1
+        time.sleep(0.05)
+    send(OWNER_ID, f"📢 Xabar yuborildi: {sent} ta. Yetib bormadi: {failed} ta.")
+
+
+def use_code(user, code):
+    c = config.get("codes", {}).get(code.upper())
+    if not c or user in c["used"] or len(c["used"]) >= c["limit"]:
+        send(user, "❌ Promokod noto'g'ri, tugagan yoki siz uni ishlatgansiz.")
+        return
+    c["used"].append(user)
+    p = get_soat_profile(user)
+    p["balance"] = int(p.get("balance", 0)) + c["sum"]
+    save_config()
+    save_soat()
+    send(user, f"🎁 Promokod qabul qilindi: +{c['sum']} so'm. Balans: {p['balance']} so'm.")
+
+
+def report_loop():
+    while True:
+        try:
+            now = _now_tashkent()
+            day = now.strftime("%Y-%m-%d")
+            if now.hour >= 21 and config.get("report_day") != day:
+                send(OWNER_ID, stats_text())
+                config["report_day"] = day
+                save_config()
+        except Exception as e:
+            print("hisobot:", type(e).__name__, e)
+        time.sleep(300)
+
+
+ADMIN_HELP = (
+    "👑 Admin buyruqlari\n\n/stat - statistika\n"
+    "/gift ID_yoki_@username tarif - tarif sovg'a (masalan: /gift @ali vip)\n"
+    "/gift ID_yoki_@username summa - pul sovg'a (masalan: /gift @ali 5000)\n"
+    "/chegirma foiz boshlanish tugash (masalan: /chegirma 30 01.01.2027 07.01.2027)\n"
+    "/chegirma off - chegirmani to'xtatish\n"
+    "/xabar matn - hammaga xabar\n"
+    "/promokod KOD summa soni (masalan: /promokod YANGIYIL 5000 100)\n"
+    "/blok ID_yoki_@username - bloklash\n/ochish ID_yoki_@username - blokdan chiqarish"
+)
+
+
+def admin_command(text):
+    a = text.split()
+    cmd = a[0].lower() if a else ""
+    if cmd == "/admin":
+        send(OWNER_ID, ADMIN_HELP)
+    elif cmd == "/stat":
+        send(OWNER_ID, stats_text())
+    elif cmd == "/gift" and len(a) == 3:
+        who, what = a[1].lstrip("@").lower(), a[2].lower()
+        uid = next((k for k, u in soat_users.items() if k == who or str(u.get("username", "")).lower() == who), None)
+        if not uid:
+            send(OWNER_ID, "Foydalanuvchi topilmadi. U avval botga /start bosishi kerak.")
+        elif what in TARIFF_INFO or what.isdigit():
+            handle_webapp_data(OWNER_ID, json.dumps({
+                "action": "admin_set_user", "user_id": int(uid),
+                "amount": int(what) if what.isdigit() else 0,
+                "tariff": "" if what.isdigit() else what,
+            }), "", "")
+        else:
+            send(OWNER_ID, "Tariflar: " + ", ".join(TARIFF_INFO))
+    elif cmd == "/chegirma" and a[1:] == ["off"]:
+        handle_webapp_data(OWNER_ID, json.dumps({"action": "admin_clear_discount"}), "", "")
+    elif cmd == "/chegirma" and len(a) == 4:
+        try:
+            pct = max(1, min(90, int(a[1])))
+            d1 = datetime.datetime.strptime(a[2], "%d.%m.%Y")
+            d2 = datetime.datetime.strptime(a[3], "%d.%m.%Y").replace(hour=23, minute=59)
+            if d2 < d1 or d2 <= _now_tashkent().replace(tzinfo=None):
+                raise ValueError
+        except ValueError:
+            send(OWNER_ID, "Format: /chegirma 30 01.01.2027 07.01.2027")
+            return True
+        config["discount"] = {
+            "active": True, "percent": pct, "message": "",
+            "starts_at": d1.strftime("%Y-%m-%d %H:%M"), "ends_at": d2.strftime("%Y-%m-%d %H:%M"),
+        }
+        save_config()
+        send(OWNER_ID, f"🔥 -{pct}% chegirma saqlandi: {a[2]} dan {a[3]} gacha.")
+    elif cmd == "/xabar" and len(a) > 1:
+        body = text.split(maxsplit=1)[1]
+        threading.Thread(target=send_all, args=(body,), daemon=True).start()
+    elif cmd == "/promokod" and len(a) == 4 and a[2].isdigit() and a[3].isdigit():
+        codes = config.setdefault("codes", {})
+        code = a[1].upper()
+        if code in codes:
+            send(OWNER_ID, "Bu kod allaqachon bor, boshqa nom tanlang.")
+        else:
+            codes[code] = {"sum": int(a[2]), "limit": int(a[3]), "used": []}
+            save_config()
+            send(OWNER_ID, f"🎁 Promokod tayyor. Foydalanuvchi shunday yozadi: /kod {code}")
+    elif cmd in ("/blok", "/ochish") and len(a) == 2:
+        uid = find_user(a[1])
+        if not uid or int(uid) == OWNER_ID:
+            send(OWNER_ID, "Foydalanuvchi topilmadi.")
+        else:
+            soat_users[uid]["blocked"] = cmd == "/blok"
+            save_soat()
+            send(OWNER_ID, f"✅ ID {uid} " + ("bloklandi." if cmd == "/blok" else "blokdan chiqarildi."))
+    elif cmd in ("/gift", "/chegirma", "/xabar", "/promokod", "/blok", "/ochish"):
+        send(OWNER_ID, ADMIN_HELP)
+    else:
+        return False
+    return True
+
+
 def on_message(m):
     if m["chat"].get("type") in ("group", "supergroup"):
         return moderate(m)
@@ -1528,11 +1685,22 @@ def on_message(m):
     username = m["from"].get("username", "")
     text = m.get("text", "")
 
+    if is_blocked(user):
+        return
+    if text.startswith("/kod "):
+        use_code(user, text[5:].strip())
+        return
+
     if "web_app_data" in m:
         raw = m["web_app_data"]["data"]
         if handle_webapp_data(user, raw, first_name, username):
             return
         m = {**m, "text": raw}
+        text = raw
+
+    get_soat_profile(user, first_name, username)
+    if user == OWNER_ID and admin_command(text):
+        return
         text = raw
 
     if text == "/soaton":
@@ -1943,6 +2111,17 @@ def on_callback(q):
     first_name = q["from"].get("first_name", "")
     username = q["from"].get("username", "")
     tg("answerCallbackQuery", callback_query_id=q["id"])
+    if is_blocked(user):
+        return
+    if data.startswith("add:") and user == OWNER_ID:
+        _, buyer, amt = data.split(":")
+        tg("editMessageReplyMarkup", chat_id=user, message_id=q["message"]["message_id"], reply_markup={"inline_keyboard": []})
+        p = get_soat_profile(int(buyer))
+        p["balance"] = int(p.get("balance", 0)) + int(amt)
+        save_soat()
+        send(int(buyer), f"✅ Balansingizga +{amt} so'm qo'shildi.")
+        send(user, f"✅ ID {buyer}: +{amt} so'm.")
+        return
 
     if data.startswith("font:"):
         pick_font(user, data[5:], first_name, username)
@@ -1991,7 +2170,7 @@ def on_callback(q):
                     send(user, f"✅ Chek tasdiqlandi: ID {buyer} ga +{amount:,} so'm qo'shildi.".replace(",", " "))
                 else:
                     send(buyer, "✅ To'lov chekingiz tasdiqlandi! Balansingiz tez orada yangilanadi.")
-                    send(user, f"Chek tasdiqlandi (ID {buyer}). Summani /addbal {buyer} <summa> bilan qo'shing.")
+                    send(user, f"Chek tasdiqlandi (ID {buyer}). Summani tanlang:", [[button(f"+{v}", f"add:{buyer}:{v}") for v in (5000, 10000, 30000, 50000)]])
             else:
                 orders[buyer] = "token"
                 waiting[buyer] = "clone_token"
@@ -2073,6 +2252,8 @@ def verify_init_data(init_data):
         if time.time() - int(data["auth_date"]) > 86400:
             return None, "Ilova sessiyasi eskirgan, qayta oching."
         uid = int(json.loads(data["user"])["id"])
+        if is_blocked(uid):
+            return None, "Siz bloklangansiz."
         return uid, ""
     except Exception:
         return None, "Foydalanuvchi ma'lumoti xato."
@@ -3259,6 +3440,8 @@ def handle(u):
             tg("sendMessage", chat_id=who, text="✅ Rahmat!", reply_markup=reply_menu_keyboard(who))
     elif "message" in u:
         on_message(u["message"])
+    elif "my_chat_member" in u:
+        on_my_chat_member(u["my_chat_member"])
     elif "callback_query" in u:
         on_callback(u["callback_query"])
 
@@ -3283,6 +3466,7 @@ def main():
     load_clones()
     restore_clocks()
     threading.Thread(target=clock_loop, daemon=True).start()
+    threading.Thread(target=report_loop, daemon=True).start()
     offset = 0
     while True:
         try:
@@ -3293,7 +3477,7 @@ def main():
                 allowed_updates=[
                     "message", "edited_message", "callback_query",
                     "business_connection", "business_message",
-                    "edited_business_message", "deleted_business_messages",
+                    "edited_business_message", "deleted_business_messages", "my_chat_member",
                 ],
             )
         except Exception as e:
