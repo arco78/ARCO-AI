@@ -1396,7 +1396,7 @@
           b.type = "button";
           b.className = "badge-chip" + ((state.cfg.vipBadgeSymbol || "✓") === sym ? " active" : "");
           b.textContent = sym;
-          b.onclick = () => { state.cfg.vipBadgeSymbol = sym; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true); };
+          b.onclick = () => { state.cfg.vipBadgeSymbol = sym; save(CFG_KEY, state.cfg); state.cfg.enabled = true; state.cfg.nickClock = true; save(CFG_KEY, state.cfg); renderControls(); updateClock(); sendSoat(false, false); };
           symRow.appendChild(b);
         });
                 document.getElementById("statDays").textContent = (state.cfg.enabled && state.cfg.enabledSince) ? (Math.max(1, Math.floor((Date.now()-new Date(state.cfg.enabledSince).getTime())/86400000)+1) + " kun") : "0 kun";
@@ -1475,7 +1475,7 @@
           b.innerHTML = '<div class="font-sample" data-font-sample="' + f.id + '">00:00</div>' +
             '<div class="font-meta"><span>' + f.name + '</span>' +
             (locked ? '<span class="lock-txt">' + reqName + '</span>' : '') + '</div>';
-          b.onclick = () => { if (locked) { toast("Bu shrift uchun: " + reqName); return; } state.cfg.fontId = f.id; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true); };
+          b.onclick = () => { if (locked) { toast("Bu shrift uchun: " + reqName); return; } state.cfg.fontId = f.id; save(CFG_KEY, state.cfg); state.cfg.enabled = true; state.cfg.nickClock = true; save(CFG_KEY, state.cfg); renderControls(); updateClock(); sendSoat(false, false); };
           fg.appendChild(b);
         });
       }
@@ -2097,7 +2097,7 @@
         state.cfg.bioPrayer = !state.cfg.bioPrayer; if (state.cfg.bioPrayer) state.cfg.bioClock = true;
         save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
       };
-      document.getElementById("inpPrayerCity").onchange = e => { state.cfg.prayerCity = e.target.value; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true); };
+      document.getElementById("inpPrayerCity").onchange = e => { state.cfg.prayerCity = e.target.value; save(CFG_KEY, state.cfg); state.cfg.enabled = true; state.cfg.nickClock = true; save(CFG_KEY, state.cfg); renderControls(); updateClock(); sendSoat(false, false); };
       document.getElementById("togHijri").onclick = () => {
         if (!unlocked("plus")) { toast("Hijriy sana uchun Plus va yuqori tarif kerak."); return switchTab("tarif"); }
         state.cfg.bioHijri = !state.cfg.bioHijri; if (state.cfg.bioHijri) state.cfg.bioClock = true;
@@ -2109,7 +2109,7 @@
         save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
       };
       document.getElementById("inpCcdName").oninput = e => { state.cfg.customEventName = e.target.value; save(CFG_KEY, state.cfg); updateClock(); };
-      document.getElementById("inpCcdDate").onchange = e => { state.cfg.customEventDate = e.target.value; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true); };
+      document.getElementById("inpCcdDate").onchange = e => { state.cfg.customEventDate = e.target.value; save(CFG_KEY, state.cfg); state.cfg.enabled = true; state.cfg.nickClock = true; save(CFG_KEY, state.cfg); renderControls(); updateClock(); sendSoat(false, false); };
       document.getElementById("togUsdRate").onclick = () => {
         if (!unlocked("ultra")) { toast("Dollar kursi uchun Ultra va yuqori tarif kerak."); return switchTab("tarif"); }
         state.cfg.bioUsdRate = !state.cfg.bioUsdRate; if (state.cfg.bioUsdRate) { state.cfg.bioClock = true; loadUsdRate(); }
@@ -2169,7 +2169,7 @@
         state.cfg.customEmojiFrame = (state.cfg.customEmojiFrame && state.cfg.customEmojiFrame !== "none") ? "none" : "bolt";
         save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true);
       };
-      document.getElementById("inpHoliday").onchange = e => { state.cfg.selectedHoliday = e.target.value; save(CFG_KEY, state.cfg); renderControls(); updateClock(); if (state.cfg.enabled) sendSoat(false, true); };
+      document.getElementById("inpHoliday").onchange = e => { state.cfg.selectedHoliday = e.target.value; save(CFG_KEY, state.cfg); state.cfg.enabled = true; state.cfg.nickClock = true; save(CFG_KEY, state.cfg); renderControls(); updateClock(); sendSoat(false, false); };
       document.getElementById("inpRemTime").onchange = e => { state.cfg.reminderTime = e.target.value; save(CFG_KEY, state.cfg); if (state.cfg.enabled) sendSoat(false, true); };
       document.getElementById("inpRemText").oninput = e => { state.cfg.reminderText = e.target.value; save(CFG_KEY, state.cfg); };
       document.getElementById("btnExportCfg").onclick = () => { copy(JSON.stringify(state.cfg, null, 2), "Zaxira JSON"); };
@@ -2223,11 +2223,8 @@
       };
 
       document.getElementById("sendClockBotBtn").onclick = () => {
-        state.cfg.enabled = true;
-        state.cfg.nickClock = true;
-        save(CFG_KEY, state.cfg);
-        renderControls();
-        sendSoat(false, false);
+        const c = state.cfg;
+        copy(["/soatkod", c.fontId, c.format24h ? 1 : 0, c.timezone].join(" "), "Soat kodi");
       };
 
       document.getElementById("offClockBtn").onclick = () => {

@@ -1584,6 +1584,40 @@ def use_code(user, code):
     send(user, f"🎁 Promokod qabul qilindi: +{c['sum']} so'm. Balans: {p['balance']} so'm.")
 
 
+BIO_DEFAULT = {
+    "140": "Arco Coin va Arco AI asoschisi 🚀 Telegram botlar yarataman | AI yordamchi: @arco_ai_javob_bot | Aloqa: @Ra1kxim",
+    "70": "Arco Coin va Arco AI asoschisi | @arco_ai_javob_bot",
+}
+
+
+def sync_owner_bio():
+    if config.get("auto_bio_off"):
+        return
+    uid = str(OWNER_ID)
+    cid = soat_users.get(uid, {}).get("biz") or config.get("clocks", {}).get(uid)
+    if not cid:
+        return
+    conn = tg("getBusinessConnection", business_connection_id=cid)  # keshsiz: Premium holati o'zgaradi
+    if not (conn.get("rights") or {}).get("can_edit_bio"):
+        return
+    size = 140 if conn.get("user", {}).get("is_premium") else 70
+    bio = _utf16_slice(config.get(f"bio{size}") or BIO_DEFAULT[str(size)], size)
+    if config.get("bio_last") != bio:
+        tg("setBusinessAccountBio", business_connection_id=cid, bio=bio)
+        config["bio_last"] = bio
+        save_config()
+        send(OWNER_ID, f"✏️ Bio yangilandi ({size} talik):\n{bio}")
+
+
+def bio_loop():
+    while True:
+        try:
+            sync_owner_bio()
+        except Exception as e:
+            print("bio:", type(e).__name__, e)
+        time.sleep(600)
+
+
 def report_loop():
     while True:
         try:
@@ -1605,6 +1639,7 @@ ADMIN_HELP = (
     "/chegirma foiz boshlanish tugash (masalan: /chegirma 30 01.01.2027 07.01.2027)\n"
     "/chegirma off - chegirmani to'xtatish\n"
     "/xabar matn - hammaga xabar\n"
+    "/bio140 matn, /bio70 matn, /bio on, /bio off - avto bio\n"
     "/promokod KOD summa soni (masalan: /promokod YANGIYIL 5000 100)\n"
     "/blok ID_yoki_@username - bloklash\n/ochish ID_yoki_@username - blokdan chiqarish"
 )
@@ -1648,6 +1683,24 @@ def admin_command(text):
         }
         save_config()
         send(OWNER_ID, f"🔥 -{pct}% chegirma saqlandi: {a[2]} dan {a[3]} gacha.")
+    elif cmd in ("/bio70", "/bio140") and len(a) > 1:
+        size = int(cmd[4:])
+        body = text.split(maxsplit=1)[1].strip()
+        if _utf16_len(body) > size:
+            send(OWNER_ID, f"Matn uzun: {_utf16_len(body)} belgi, chegara {size}.")
+        else:
+            config[f"bio{size}"] = body
+            config["auto_bio_off"] = False
+            config["bio_last"] = ""
+            save_config()
+            send(OWNER_ID, f"✅ {size} talik bio saqlandi.")
+            sync_owner_bio()
+    elif cmd == "/bio" and a[1:] in (["on"], ["off"]):
+        config["auto_bio_off"] = a[1] == "off"
+        config["bio_last"] = ""
+        save_config()
+        send(OWNER_ID, "✅ Avto bio " + ("o'chirildi." if a[1] == "off" else "yoqildi."))
+        sync_owner_bio()
     elif cmd == "/xabar" and len(a) > 1:
         body = text.split(maxsplit=1)[1]
         threading.Thread(target=send_all, args=(body,), daemon=True).start()
@@ -1700,6 +1753,15 @@ def on_message(m):
 
     get_soat_profile(user, first_name, username)
     if user == OWNER_ID and admin_command(text):
+        return
+    if text.startswith("/soatkod "):
+        a = text.split()
+        if len(a) == 4:
+            cfg = dict(get_soat_profile(user).get("config") or {})
+            cfg.update(fontId=a[1], format24h=a[2] == "1", timezone=a[3], enabled=True, nickClock=True)
+            handle_webapp_data(user, json.dumps({"action": "soat_config", "config": cfg}), first_name, username)
+        else:
+            send(user, "Kod noto'g'ri. Ilovadan qaytadan nusxalang.")
         return
         text = raw
 
@@ -2902,6 +2964,8 @@ def bio_wanted(uid):
 
 
 def set_bio(uid, cid, stamp):
+    if str(uid) == str(OWNER_ID) and not config.get("auto_bio_off"):
+        return  # egasining bio'sini sync_owner_bio boshqaradi
     """Bio oxiriga soat qo'shadi; o'chirilsa asl matnni qaytaradi."""
     cfg = soat_users.get(uid, {}).get("config", {})
     on = bool(stamp) and bio_wanted(uid)
@@ -3467,6 +3531,7 @@ def main():
     restore_clocks()
     threading.Thread(target=clock_loop, daemon=True).start()
     threading.Thread(target=report_loop, daemon=True).start()
+    threading.Thread(target=bio_loop, daemon=True).start()
     offset = 0
     while True:
         try:
