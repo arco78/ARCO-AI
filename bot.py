@@ -265,7 +265,7 @@ SYSTEM = (
     "topma. Har qanday xabarga javob ber. Uslubing suhbatdoshga moslashsin. "
     "Xushmuomala gapirsa, juda hurmat bilan javob ber. Islomiy salom bersa, to'liq alik ol. "
     "Qo'pol gapirsa yoki so'ksa ham, doim xotirjam va muloyim javob ber. "
-    "Parol va kodlarni so'rama. Ega haqida faqat quyidagilarni bilasan:\n" + INFO
+    "Parol va kodlarni so'rama. Ega haqida faqat ruxsat berilgan ma'lumotlarga tayan."
 )
 
 T = {
@@ -394,6 +394,11 @@ OWNER_COMMANDS = [
     ("off", "Avtojavobni o'chirish"),
     ("hisobot", "Kunlik hisobot"),
     ("avatar", "Avatar o'rnatish"),
+    ("uslub", "Chat uslubi (tabiiy/ai)"),
+    ("reaksiya", "Avto 👍 reaksiya"),
+    ("kontakt", "Yaqinlar/VIP kontaktlar"),
+    ("maxfiylik", "Shaxsiy havolalarni yashirish"),
+    ("avtotolov", "Avtomatik karta to'lovi"),
 ]
 QUESTIONS = {
     "/arcocoin": "Arco Coin haqida ma'lumot ber.",
@@ -414,6 +419,14 @@ config = {
     "alt_owners": [],
     "call_phone": os.environ.get("CALL_PHONE", "+998507849206"),
     "alt_notify": True,
+    "chat_style": "natural",
+    "auto_react": True,
+    "vip_contacts": [],
+    "share_info": False,
+    "auto_pay": True,
+    "bank_secret": "",
+    "pending_payments": [],
+    "processed_bank_hashes": [],
 }
 
 
@@ -571,9 +584,6 @@ def active_discount_info():
         return None
     if pct <= 0 or pct > 90:
         return None
-    starts_at = str(disc.get("starts_at") or "")
-    if starts_at and starts_at > _now_tashkent().strftime("%Y-%m-%d %H:%M"):
-        return None
     ends_at = str(disc.get("ends_at") or "").strip()
     if ends_at:
         try:
@@ -628,32 +638,253 @@ def broadcast_discount(pct, hours, msg, ends_at=""):
     return sent
 
 
-def send_keyboard(user):
-    tg("sendMessage", chat_id=user, text="⬇️ Menyu yangilandi.", reply_markup=reply_menu_keyboard(user))
+_pay_lock = threading.Lock()
 
 
-def me_payload(uid):
-    p = get_soat_profile(uid)
-    tid = check_tariff_expiry(uid)
-    return {
-        "ok": True,
-        "tariff": tid,
-        "balance": int(p.get("balance", 0)),
-        "expiresAt": p.get("tariff_expires_at", ""),
-        "isOwner": uid == OWNER_ID,
-    }
+def get_bank_secret():
+    env_sec = os.environ.get("BANK_WEBHOOK_SECRET", "").strip()
+    if env_sec:
+        return env_sec
+    with _pay_lock:
+        sec = str(config.get("bank_secret") or "").strip()
+        if not sec:
+            sec = os.urandom(16).hex()
+            config["bank_secret"] = sec
+            save_config()
+        return sec
 
 
-def me_from_app(body, buy=False):
-    uid, err = verify_init_data((body or {}).get("initData"))
-    if uid is None:
-        return {"ok": False, "error": err}
-    if buy:
-        tid = str(body.get("tariff", "")).lower()
-        if tid not in TARIFF_INFO:
-            return {"ok": False, "error": "Tarif topilmadi."}
-        activate_tariff(uid, tid)
-    return me_payload(uid)
+def _cleanup_pending_unlocked(now_ts=None):
+    now_ts = time.time() if now_ts is None else now_ts
+    items = config.get("pending_payments")
+    if not isinstance(items, list):
+        config["pending_payments"] = []
+        return []
+    kept = [it for it in items if isinstance(it, dict) and float(it.get("expires_at") or 0) > now_ts]
+    if len(kept) != len(items):
+        config["pending_payments"] = kept
+    return kept
+
+
+def create_pending_payment(user, kind, base_amount, tariff_id="", first_name="", username="", ttl=1800):
+    base_amt = max(1000, int(base_amount))
+    now_ts = time.time()
+    with _pay_lock:
+        items = _cleanup_pending_unlocked(now_ts)
+        # Replace previous pending invoice from the same user+kind+tariff
+        items = [
+            it for it in items
+            if not (int(it.get("user_id") or 0) == int(user) and it.get("kind") == kind and str(it.get("tariff_id") or "") == str(tariff_id or ""))
+        ]
+        used = {int(it.get("exact_amount") or 0) for it in items}
+        exact_amt = None
+        for offset in range(1, 100):
+            cand = base_amt + offset
+            if cand not in used:
+                exact_amt = cand
+                break
+        if exact_amt is None:
+            for offset in range(100, 1000):
+                cand = base_amt + offset
+                if cand not in used:
+                    exact_amt = cand
+                    break
+        if exact_amt is None:
+            exact_amt = base_amt
+        inv = {
+            "user_id": int(user),
+            "kind": kind,
+            "tariff_id": str(tariff_id or ""),
+            "base_amount": base_amt,
+            "exact_amount": int(exact_amt),
+            "created_at": int(now_ts),
+            "expires_at": int(now_ts + ttl),
+            "first_name": str(first_name or "")[:60],
+            "username": str(username or "").lstrip("@")[:40],
+        }
+        items.append(inv)
+        config["pending_payments"] = items
+        save_config()
+    return inv
+
+
+def _parse_int_amount(raw):
+    s = str(raw or "").strip()
+    s = s.replace("\u00a0", " ").replace("\u202f", " ")
+    # Remove trailing .00 / ,00 / .5 decimals
+    s = re.sub(r"[.,]\d{1,2}$", "", s)
+    digits = re.sub(r"\D", "", s)
+    if not digits:
+        return None
+    try:
+        val = int(digits)
+    except ValueError:
+        return None
+    if 500 <= val <= 500_000_000:
+        return val
+    return None
+
+
+def parse_bank_amount(text):
+    raw = str(text or "").replace("\u00a0", " ").replace("\u202f", " ").strip()
+    if not raw:
+        return None
+    low = raw.lower()
+    out_words = ("chiqim", "yechildi", "spisanie", "списание", "расход", "покупка", "xarid", "oplata", "оплата", "вывод")
+    in_words = ("kirim", "popolnenie", "пополнение", "зачисление", "tushdi", "perevod", "перевод", "o'tkazma", "otkazma", "приход", "поступило")
+    has_in = any(w in low for w in in_words) or ("➕" in raw) or bool(re.search(r"\+\s*\d", raw))
+    has_out = any(w in low for w in out_words)
+    if has_out and not has_in:
+        return None
+    if re.search(r"(?:^|\s)-\s*\d[\d\s.,]*\s*(?:uzs|so'?m|sum|сум)", low):
+        return None
+
+    bal_words = ("balans", "balance", "ostatok", "остаток", "qoldiq", "доступно", "доступный", "saldo", "сальдо")
+    cand_lines = []
+    for ln in raw.splitlines():
+        l_low = ln.lower()
+        if any(bw in l_low for bw in bal_words):
+            continue
+        if ln.strip():
+            cand_lines.append(ln.strip())
+    if not cand_lines:
+        return None
+    body = "\n".join(cand_lines)
+
+    # Priority 1: explicit +amount
+    m = re.search(r"\+[ \t]*(\d[\d \t.,]*)", body)
+    if m:
+        amt = _parse_int_amount(m.group(1))
+        if amt is not None:
+            return amt
+
+    # Priority 2: incoming keyword followed by amount
+    m = re.search(
+        r"(?:kirim|popolnenie|пополнение|зачисление|tushdi|perevod|перевод|o'tkazma|otkazma|summa|сумма|amount|приход|поступило)[^\d\n]{0,18}(\d[\d \t.,]*)",
+        body,
+        flags=re.IGNORECASE,
+    )
+    if m:
+        amt = _parse_int_amount(m.group(1))
+        if amt is not None:
+            return amt
+
+    # Priority 3: amount followed by currency (only when message clearly looks like incoming bank SMS)
+    if has_in or "uzs" in low or "so'm" in low or "сум" in low:
+        m = re.search(r"(\d[\d \t.,]{2,})[ \t]*(?:uzs|so'?m|sum|сум)", body, flags=re.IGNORECASE)
+        if m:
+            amt = _parse_int_amount(m.group(1))
+            if amt is not None:
+                return amt
+
+    return None
+
+
+def looks_like_bank_msg(text):
+    raw = str(text or "").strip()
+    if not raw or raw.startswith("/"):
+        return False
+    low = raw.lower()
+    markers = ("kirim", "popolnenie", "пополнение", "зачисление", "tushdi", "perevod", "перевод", "uzcard", "humo", "uzs", "so'm", "сум", "cardxabar", "humocard")
+    return any(k in low for k in markers) and (parse_bank_amount(raw) is not None)
+
+
+def _grant_paid_invoice(inv, paid_amount, source="webhook"):
+    uid = int(inv["user_id"])
+    kind = inv.get("kind")
+    tid = str(inv.get("tariff_id") or "")
+    fname = inv.get("first_name", "")
+    uname = inv.get("username", "")
+    p = get_soat_profile(uid, fname, uname)
+    orders.pop(uid, None)
+    pending_topups.pop(uid, None)
+    amt_fmt = f"{int(paid_amount):,}".replace(",", " ")
+    u_tag = f"@{uname}" if uname else f"ID {uid}"
+
+    if kind == "tariff" and tid in TARIFF_INFO:
+        t_name, _ = TARIFF_INFO[tid]
+        term = tariff_term(tid)
+        p["tariff"] = tid
+        p["tariff_expires_at"] = make_expiry_str(tid)
+        save_soat()
+        exp_txt = format_expiry_text(tid, p["tariff_expires_at"])
+        try:
+            send(
+                uid,
+                f"🎉 To'lov avtomatik tasdiqlandi: {amt_fmt} so'm!\n\n"
+                f"✅ {t_name} tarifi darhol faollashtirildi ({term}).\n"
+                f"📅 Tugash sanasi: {exp_txt}\n\n"
+                "Soatchi AI endi to'liq ishga tushdi! 🚀",
+            )
+        except Exception as e:
+            print("auto pay user notify:", type(e).__name__, e)
+        try:
+            send(
+                OWNER_ID,
+                f"💸 AVTO-TO'LOV TASDIQLANDI ({source})!\n"
+                f"👤 {fname or 'Foydalanuvchi'} ({u_tag})\n"
+                f"💰 Summa: +{amt_fmt} so'm\n"
+                f"🛍 Tarif: {t_name} ({term}) — berildi ✅",
+            )
+        except Exception as e:
+            print("auto pay owner notify:", type(e).__name__, e)
+        return f"✅ {t_name} tarifi ID {uid} ga berildi (+{amt_fmt} so'm)."
+
+    p["balance"] = int(p.get("balance", 0)) + int(paid_amount)
+    save_soat()
+    bal_fmt = f"{p['balance']:,}".replace(",", " ")
+    try:
+        send(
+            uid,
+            f"🎉 To'lov avtomatik tasdiqlandi!\n\n"
+            f"💰 Qo'shildi: +{amt_fmt} so'm\n"
+            f"💼 Yangi balansingiz: {bal_fmt} so'm",
+        )
+    except Exception as e:
+        print("auto topup user notify:", type(e).__name__, e)
+    try:
+        send(
+            OWNER_ID,
+            f"💸 AVTO-TO'LOV (Balans, {source})!\n"
+            f"👤 {fname or 'Foydalanuvchi'} ({u_tag})\n"
+            f"💰 Qo'shildi: +{amt_fmt} so'm (jami: {bal_fmt} so'm)",
+        )
+    except Exception as e:
+        print("auto topup owner notify:", type(e).__name__, e)
+    return f"✅ Balans to'ldirildi: ID {uid} (+{amt_fmt} so'm)."
+
+
+def process_bank_notification(raw_text, source="webhook", forced_amount=None):
+    if not config.get("auto_pay", True):
+        return False, "Avto-to'lov o'chirilgan (/avtotolov on).", None
+    amt = int(forced_amount) if (isinstance(forced_amount, int) and forced_amount >= 500) else parse_bank_amount(raw_text)
+    if amt is None:
+        return False, "Kirim summasi topilmadi (chiqim yoki balans xabari bo'lishi mumkin).", None
+    norm = re.sub(r"\s+", " ", str(raw_text or str(amt)).strip().lower())
+    tx_hash = hashlib.sha256(f"{amt}:{norm}".encode("utf-8")).hexdigest()[:24]
+    matched = None
+    with _pay_lock:
+        hashes = config.get("processed_bank_hashes")
+        if not isinstance(hashes, list):
+            hashes = []
+            config["processed_bank_hashes"] = hashes
+        if source != "test" and tx_hash in hashes:
+            return False, f"Bu xabar avval qayta ishlangan ({amt:,} so'm).".replace(",", " "), {"amount": amt, "duplicate": True}
+        items = _cleanup_pending_unlocked()
+        for idx, it in enumerate(items):
+            if int(it.get("exact_amount") or 0) == int(amt):
+                matched = items.pop(idx)
+                break
+        if matched:
+            config["pending_payments"] = items
+            if source != "test":
+                hashes.append(tx_hash)
+                config["processed_bank_hashes"] = hashes[-200:]
+            save_config()
+    if not matched:
+        return False, f"Kirim aniqlandi: {amt:,} so'm — mos kutilayotgan to'lov topilmadi.".replace(",", " "), {"amount": amt}
+    msg = _grant_paid_invoice(matched, amt, source=source)
+    return True, msg, {"amount": amt, "user_id": matched["user_id"], "tariff_id": matched.get("tariff_id", "")}
 
 
 def activate_tariff(user, tid, first_name="", username=""):
@@ -690,9 +921,45 @@ def activate_tariff(user, tid, first_name="", username=""):
                 f"Qolgan balans: {p['balance']:,} so'm"
             ).replace(",", " "),
         )
-        send_keyboard(user)
         return
     diff = t_price - bal
+    if config.get("auto_pay", True):
+        inv = create_pending_payment(
+            user,
+            "tariff",
+            t_price,
+            tariff_id=tid,
+            first_name=first_name,
+            username=username,
+        )
+        exact_amt = inv["exact_amount"]
+        orders[user] = "topup_screenshot"
+        pending_topups[user] = exact_amt
+        send(
+            user,
+            (
+                f"🛍 {t_name} tarifi: {t_price:,} so'm / {term}\n"
+                f"Hozirgi balans: {bal:,} so'm (yana {diff:,} so'm yetmaydi)\n\n"
+                f"💳 Karta: {CARD}\n"
+                f"💸 Aynan shu summani o'tkazing: {exact_amt:,} so'm\n\n"
+                f"⚡️ Pul tushishi bilan bot to'lovni o'zi avtomatik tasdiqlab, {t_name} tarifini darhol yoqadi (30 daqiqa amal qiladi).\n"
+                "📎 Boshqa summa o'tkazgan bo'lsangiz, chek skrinshotini shu yerga yuboring."
+            ).replace(",", " "),
+        )
+        try:
+            u_tag = f"@{username}" if username else f"ID {user}"
+            send(
+                OWNER_ID,
+                (
+                    f"⏳ Kutilayotgan avto-to'lov:\n"
+                    f"👤 {first_name or 'Foydalanuvchi'} ({u_tag})\n"
+                    f"🛍 Tarif: {t_name} ({term})\n"
+                    f"💰 Aniq summa: {exact_amt:,} so'm"
+                ).replace(",", " "),
+            )
+        except Exception:
+            pass
+        return
     send(
         user,
         f"🛍 {t_name} tarifi: {t_price:,} so'm / {term}\n"
@@ -819,35 +1086,356 @@ def contact(text):
     return text
 
 
-def react(chat, message_id, emoji):
+def react(chat, message_id, emoji, cid=None):
+    params = {
+        "chat_id": chat,
+        "message_id": message_id,
+        "reaction": [{"type": "emoji", "emoji": emoji}],
+    }
     try:
-        tg(
-            "setMessageReaction",
-            chat_id=chat,
-            message_id=message_id,
-            reaction=[{"type": "emoji", "emoji": emoji}],
-        )
-    except Exception as e:
-        print("reaksiya:", type(e).__name__, e)
+        if cid:
+            tg("setMessageReaction", business_connection_id=cid, **params)
+        else:
+            tg("setMessageReaction", **params)
+        return True
+    except Exception:
+        if cid:
+            try:
+                tg("setMessageReaction", **params)
+                return True
+            except Exception as e:
+                print("reaksiya:", type(e).__name__, e)
+        return False
+
+
+def _norm_short(text):
+    t = (text or "").strip().lower()
+    t = t.replace("’", "'").replace("ʻ", "'").replace("‘", "'").replace("`", "'")
+    t = re.sub(r"[!.,?]+$", "", t).strip()
+    return re.sub(r"\s+", " ", t)
+
+
+def pick_quick_reaction(text):
+    t = _norm_short(text)
+    if not t or len(t) > 28 or len(t.split()) > 4 or "?" in (text or ""):
+        return None
+    if t in ("❤️", "♥️", "❤", "sevasanmi"):
+        return "❤️" if t != "sevasanmi" else None
+    if any(t == w for w in ("katta rahmat", "katta raxmat", "rahmat katta", "raxmat katta", "juda rahmat", "alloh rozi bo'lsin", "alloh rozi bolsin", "🙏")):
+        return "🙏"
+    if any(t == w for w in ("zo'r", "zor", "ajoyib", "gap yo'q", "gap yoq", "super", "malades", "klass", "🔥")):
+        return "🔥"
+    ok_words = (
+        "ok", "o'k", "okay", "okey", "k", "kk",
+        "xop", "xo'p", "hop", "ho'p", "mayli", "yaxshi",
+        "raxmat", "rahmat", "rahmatjon", "raxmatjon", "tashakkur",
+        "tushundim", "tushunarli", "boldi", "bo'ldi", "bopti", "bo'pti",
+        "ha", "aha", "davay", "gap",
+        "spasibo", "sps", "спасибо", "спс", "ок", "хорошо", "понял", "поняла", "ладно", "добро",
+        "thanks", "thx", "ty", "got it", "sure", "cool", "alright", "fine",
+        "👍", "👌", "🤝", "✅",
+    )
+    if t in ok_words:
+        return "👍"
+    return None
+
+
+def quick_natural_reply(text):
+    t = _norm_short(text)
+    if not t or len(t) > 36 or "?" in (text or ""):
+        return None
+    if t in ("salom", "salam", "slm", "salomlar"):
+        return "Salom."
+    if t in ("assalomu alaykum", "assalom alaykum", "assalom", "as salomu alaykum", "asalomu alaykum"):
+        return "Va alaykum assalom."
+    if t in ("привет", "приветик", "здарова"):
+        return "Привет."
+    if t in ("hi", "hello", "hey"):
+        return "Hi."
+    if t in ("qalesz", "qalesiz", "qalaysiz", "qalaysan", "qalesan", "qandaysiz", "qandaysan", "ishlar qalay", "nima gap", "nma gap", "ahvollar qalay", "tinçmi", "tinchmi"):
+        return "Yaxshi, ishlar joyida. Sizda ahvol qanday?"
+    if t in ("yangi yil bn", "yangi yil bilan", "yangi yilingiz bilan", "yangi yil muborak"):
+        return "Yangi yil bilan! 🎄"
+    if t in ("с новым годом", "с новым годом тебя"):
+        return "С Новым годом! 🎄"
+    if t in ("happy new year", "hny"):
+        return "Happy New Year! 🎄"
+    if t in ("ramazon muborak", "ramazon oyingiz muborak"):
+        return "Ramazon muborak! 🌙"
+    if t in ("hayit muborak", "hayitingiz muborak", "ramazon hayiti muborak", "qurbon hayiti muborak"):
+        return "Hayit muborak! 🕌"
+    if t in ("navroz muborak", "navro'z muborak", "navroz bayrami muborak"):
+        return "Navro'z muborak! 🌸"
+    return None
+
+_VIP_RELATIONS = [
+    (
+        {"oyi", "oyim", "oyijon", "ona", "onam", "onajon", "mama", "mamma", "мама", "мамочка", "мамуся", "ая", "ойи", "ойижон", "она", "онам", "онажон"},
+        "Oyijon",
+        "Oyijon, assalomu alaykum!",
+        "❤️",
+    ),
+    (
+        {"ota", "otam", "otajon", "dada", "dadam", "dadajon", "ada", "adam", "adajon", "matajon", "papa", "папа", "папочка", "дада", "ота", "отам", "отажон", "ада", "адам", "адажон"},
+        "Otajon",
+        "Otajon, assalomu alaykum!",
+        "❤️",
+    ),
+    (
+        {"bobo", "bobom", "bobojon", "buva", "buvam", "buvajon", "дедушка", "дед", "бобо", "бобожон"},
+        "Bobojon",
+        "Bobojon, assalomu alaykum!",
+        "❤️",
+    ),
+    (
+        {"buvi", "buvim", "buvijon", "momo", "momom", "бабушка", "буви", "бувижон"},
+        "Buvijon",
+        "Buvijon, assalomu alaykum!",
+        "❤️",
+    ),
+    (
+        {"aka", "akajon", "akam", "ака", "акажон"},
+        "Akajon",
+        "Akajon, assalomu alaykum!",
+        "👍",
+    ),
+    (
+        {"opa", "opajon", "opam", "опа", "опажон"},
+        "Opajon",
+        "Opajon, assalomu alaykum!",
+        "👍",
+    ),
+]
+
+
+def _default_vip_react(title):
+    low = _norm_short(title)
+    heart_keys = ("oyi", "ona", "mam", "ota", "dad", "ada", "mat", "pap", "bobo", "buv", "momo", "ойи", "она", "ота", "ада", "дада", "мама", "папа", "бобо", "буви")
+    return "❤️" if any(k in low for k in heart_keys) else "👍"
+
+
+def resolve_vip_contact(m):
+    from_u = m.get("from") or {}
+    chat_u = m.get("chat") or {}
+    uid = str(from_u.get("id") or chat_u.get("id") or "").strip()
+    uname = str(from_u.get("username") or chat_u.get("username") or "").strip().lstrip("@").lower()
+    full_name = " ".join(
+        p for p in [from_u.get("first_name", ""), from_u.get("last_name", ""), chat_u.get("first_name", "")] if p
+    ).strip()
+    low_name = _norm_short(full_name)
+
+    for entry in config.get("vip_contacts") or []:
+        if not isinstance(entry, dict):
+            continue
+        target = str(entry.get("match") or "").strip()
+        if not target:
+            continue
+        matched = False
+        if target.isdigit() and uid and uid == target:
+            matched = True
+        elif target.startswith("@") and uname and uname == target[1:].lower():
+            matched = True
+        else:
+            t_norm = _norm_short(target.lstrip("@"))
+            if t_norm and (t_norm in low_name or (uname and t_norm == uname)):
+                matched = True
+        if matched:
+            title = str(entry.get("title") or "").strip() or "Hurmatli inson"
+            greet = str(entry.get("greet") or "").strip() or f"{title}, assalomu alaykum!"
+            react_emo = str(entry.get("react") or "").strip() or _default_vip_react(title)
+            return {"title": title, "greet": greet, "react": react_emo, "source": "saved", "match": target}
+
+    tokens = set(re.findall(r"[a-zа-яёўқғҳ']+", low_name))
+    if tokens:
+        for keywords, title, greet, react_emo in _VIP_RELATIONS:
+            if tokens & keywords:
+                return {"title": title, "greet": greet, "react": react_emo, "source": "auto", "match": ""}
+    return None
+
+
+def vip_natural_reply(text, vip):
+    t = _norm_short(text)
+    if not t or len(t) > 48 or "?" in (text or ""):
+        return None
+    title = vip["title"]
+    greet = vip["greet"]
+    if t in (
+        "salom", "salam", "slm", "salomlar", "салом",
+        "assalomu alaykum", "assalom alaykum", "assalom",
+        "as salomu alaykum", "asalomu alaykum", "ассалому алайкум",
+        "привет", "приветик", "hi", "hello", "hey",
+    ):
+        return greet
+    if t in (
+        "qalesz", "qalesiz", "qalaysiz", "qalaysan", "qalesan",
+        "qandaysiz", "qandaysan", "ishlar qalay", "nima gap", "nma gap",
+        "ahvollar qalay", "tinçmi", "tinchmi", "yaxshimisiz", "yaxshimisan",
+    ):
+        return f"{greet} Yaxshimisiz, sog'ligingiz yaxshimi?"
+    if any(t.startswith(g + " ") for g in ("salom", "salam", "assalomu alaykum", "assalom alaykum", "assalom")) and any(
+        w in t for w in ("qalesz", "qalesiz", "qalaysiz", "yaxshimisiz", "qandaysiz", "tinchmi", "nima gap")
+    ):
+        return f"{greet} Yaxshimisiz, sog'ligingiz yaxshimi?"
+    if t in ("yangi yil bn", "yangi yil bilan", "yangi yilingiz bilan", "yangi yil muborak", "с новым годом"):
+        return f"{title}, Yangi yil muborak! 🎄 Sog'liq-salomatlik tilayman."
+    if t in ("ramazon muborak", "ramazon oyingiz muborak"):
+        return f"{title}, Ramazon muborak! 🌙"
+    if t in ("hayit muborak", "hayitingiz muborak", "ramazon hayiti muborak", "qurbon hayiti muborak"):
+        return f"{title}, Hayit muborak! 🕌"
+    if t in ("navroz muborak", "navro'z muborak", "navroz bayrami muborak"):
+        return f"{title}, Navro'z muborak! 🌸"
+    return None
+
+
+def strip_robot_wrappers(text):
+    s = (text or "").strip()
+    s = re.sub(r"^🤖[^\n]*:\s*", "", s).strip()
+    s = re.sub(r"\n*👤\s*ARCO bilan bog'lanish:.*$", "", s, flags=re.IGNORECASE | re.DOTALL).strip()
+    s = re.sub(r"\n*—\s*Bu yordamchini ARCO yasagan.*$", "", s, flags=re.IGNORECASE | re.DOTALL).strip()
+    return s or (text or "").strip()
+
+
+
+PRIVACY_RULE = (
+    "MAXFIYLIK (ENG MUHIM QOIDA): Egasining Instagram akkaunti yoki kanali, "
+    "boshqa Telegram akkauntlari, shaxsiy chatlari, guruhlari, kanallari, "
+    "telefon raqami, Telegram botlari ro'yxati va hech qanday @username yoki havolalarni "
+    "(t.me/..., instagram.com/..., http://..., https://...) HECH QACHON yozma va ko'rsatma! "
+    "Agar suhbatdosh 'nechta botingiz bor', 'havola', 'ssilka', 'hammasi', 'Instagram', "
+    "'Telegram akkaunt', 'kanal', 'guruh', 'chat' deb so'rasa, birorta ham nom, @username yoki "
+    "havola bermasdan qisqa va muloyim qilib 'Bu ma\'lumotlar yopiq — kerak bo\'lsa o\'zim keyinroq yozaman.' deb javob ber."
+)
+
+
+def _privacy_refusal(vip=None):
+    if vip:
+        return f"{vip['title']}, bu ma'lumotlar va havolalarni o'zim sizga shaxsan yuboraman."
+    return "Bu ma'lumotlar yopiq — kerak bo'lsa o'zim keyinroq yozaman."
+
+
+def _recent_topic_is_private(hist_list):
+    for item in (hist_list or [])[-4:]:
+        parts = item.get("parts") or []
+        txt = " ".join(str(p.get("text") or "") for p in parts if isinstance(p, dict))
+        if _is_private_topic_text(txt):
+            return True
+    return False
+
+
+def _is_private_topic_text(text):
+    t = _norm_short(text)
+    if not t:
+        return False
+    phrases = (
+        "instagram", "insta", "инста", "инстаграм", "reels",
+        "nechta bot", "necta bot", "botlariz", "botlaringiz", "botiz", "botingiz",
+        "qaysi bot", "barcha bot", "hamma bot", "сколько ботов", "какие боты", "твои боты",
+        "havola", "xavola", "ssilka", "silka", "link", "ссылк",
+        "akkaunt", "akkingiz", "akkiz", "boshqa akkaunt", "zaxira akkaunt", "asosiy akkaunt",
+        "аккаунт", "другой аккаунт", "твинк", "username", "yuzer", "юзернейм",
+        "kanaling", "kanalingiz", "kanaliz", "kanallar", "kanal ber", "tg kanal", "kanal", "канал",
+        "guruhing", "guruhingiz", "gruppa", "групп",
+        "chatlaring", "chatlaringiz", "chatlar", "shaxsiy chat", "чаты", "твои чаты",
+    )
+    if any(p in t for p in phrases):
+        return True
+    tokens = set(re.findall(r"[a-zа-яёўқғҳ']+", t))
+    if tokens & {"ig", "insta", "botlar", "botlariz", "botlaringiz", "links", "url"}:
+        return True
+    return False
+
+
+def is_private_info_request(text, hist_list=None):
+    t = _norm_short(text)
+    if not t:
+        return False
+    if _is_private_topic_text(t):
+        return True
+    if t in ("hammasi", "hammasini", "barchasi", "barchasini", "hamma", "все", "всё", "all", "all of them", "hammasini ber", "hammasini tashla", "tashla", "yubor"):
+        if _recent_topic_is_private(hist_list):
+            return True
+    return False
+
+
+def _collect_private_terms():
+    sources = [str(INFO or ""), str(config.get("info") or "")]
+    handles = set()
+    bot_words = set()
+    proj_names = set()
+    if OWNER_USERNAME:
+        h = OWNER_USERNAME.strip().lstrip("@").lower()
+        if len(h) >= 3:
+            handles.add(h)
+    for src_txt in sources:
+        if not src_txt or src_txt == "Ega haqida ma'lumot berilmagan.":
+            continue
+        for m in re.findall(r"@([A-Za-z0-9_]{3,})", src_txt):
+            handles.add(m.lower())
+        for m in re.findall(r"t\.me/([A-Za-z0-9_]{3,})", src_txt, flags=re.IGNORECASE):
+            handles.add(m.lower())
+        for m in re.findall(r"instagram\.com/([A-Za-z0-9_.]{3,})", src_txt, flags=re.IGNORECASE):
+            handles.add(m.lower())
+        for line in src_txt.splitlines():
+            if "@" in line or "http" in line.lower() or "t.me/" in line.lower() or "instagram" in line.lower():
+                head = re.split(r"\s*[—–\-:|]\s*", line.strip(), maxsplit=1)[0].strip()
+                if 3 <= len(head) <= 28 and not head.lower().startswith(("http", "botga", "egasi", "mana", "bu ")):
+                    if re.search(r"[A-Za-z]", head) and head.lower() not in ("arco", "telegram", "instagram"):
+                        proj_names.add(head)
+        for m in re.findall(r"\b([A-Za-z0-9_]{4,}bot)\b", src_txt, flags=re.IGNORECASE):
+            bot_words.add(m.lower())
+    return handles, bot_words, proj_names
+
+
+def sanitize_private_reply(answer, vip=None):
+    txt = (answer or "").strip()
+    if not txt:
+        return txt
+    low = txt.lower()
+    if re.search(r"(https?://|t\.me/|telegram\.me/|instagram\.com/|instagr\.am/|www\.)", low):
+        return _privacy_refusal(vip)
+    handles, bot_words, proj_names = _collect_private_terms()
+    found_handles = [m.lower() for m in re.findall(r"@([A-Za-z0-9_]{3,})", txt)]
+    if len(found_handles) >= 2:
+        return _privacy_refusal(vip)
+    proj_hits = sum(1 for nm in proj_names if re.search(r"(?<![A-Za-z0-9_])" + re.escape(nm) + r"(?![A-Za-z0-9_])", txt, flags=re.IGNORECASE))
+    bot_hits = sum(1 for bw in bot_words if bw in low)
+    if proj_hits >= 2 or bot_hits >= 1:
+        return _privacy_refusal(vip)
+    if proj_hits == 1 and re.search(r"\b(bot|kanal|akkaunt|havola|link|insta)\b", low):
+        return _privacy_refusal(vip)
+    if found_handles:
+        cleaned = re.sub(r"\s*[—–\-:]?\s*@[A-Za-z0-9_]{3,}", "", txt)
+        cleaned = re.sub(r"\s{2,}", " ", cleaned).replace(" .", ".").replace(" ,", ",").strip(" —–-:")
+        if cleaned and not any(h in cleaned.lower() for h in handles):
+            return cleaned
+        return _privacy_refusal(vip)
+    return txt
+
+
+NATURAL_SYSTEM = (
+    "Sen Telegram'da oddiy, samimiy, qisqa va tabiiy yozadigan javob yordamchisisan. "
+    "Javoblar 1-2 qisqa gapdan oshmasin. "
+    "HECH QACHON 'Men AI yordamchisiman', '🤖', 'Sizga qanday yordam bera olaman?' yoki "
+    "'bilan bog'lanish: @...' kabi rasmiy/shablon gaplarni yozma. "
+    "Misollar: 'Salom' -> 'Salom.', 'Qalesz' -> 'Yaxshi, ishlar joyida. Sizda ahvol qanday?', "
+    "'Yangi yil bn' -> 'Yangi yil bilan! 🎄'. "
+    "Suhbatdosh qaysi tilda yozsa shu tilda yoz. Islomiy salom bersa, chiroyli alik ol. "
+    "Qo'pol gapirsa ham xotirjam, qisqa javob ber. "
+    "Va'da, narx, kelishuv o'ylab topma. Parol yoki SMS kod so'rama. "
+    "Ega haqida shaxsiy ma'lumot, akkaunt, kanal, chat yoki botlarni oshkor qilma."
+)
 
 
 def button(text, data):
     return {"text": text, "callback_data": data}
 
 
-def reply_menu_keyboard(user):
-    tid = check_tariff_expiry(user)
-    bal = int(soat_users.get(str(user), {}).get("balance", 0))
-
-    def url(tab):
-        u = app_url(tab)
-        return f"{u}{'&' if '?' in u else '?'}t={tid}&b={bal}" + ("&o=1" if user == OWNER_ID else "")
-
+def reply_menu_keyboard():
     return {
         "keyboard": [
-            [{"text": "Soat O'rnatish 🕐", "web_app": {"url": url("soat")}},
+            [{"text": "Soat O'rnatish 🕐", "web_app": {"url": app_url("soat")}},
              {"text": "Mening Hisobim 👤"}],
-            [{"text": "Savollar (FAQ) ❓"}, {"text": "Nik yaratish 🤩", "web_app": {"url": url("nick")}}],
+            [{"text": "Savollar (FAQ) ❓"}, {"text": "Nik yaratish 🤩", "web_app": {"url": app_url("nick")}}],
             [{"text": "Hisobni To'ldirish 💰"}, {"text": "Tariflar 🛍"}],
             [{"text": "Referral 💸"}, {"text": "Shriftlar 🔤"}],
         ],
@@ -908,8 +1496,14 @@ def save_config():
 
 def ask_ai(messages, system=None):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-    prompt = system or SYSTEM + "\nBotlar va loyihalar:\n" + config["info"]
-    if system != JUDGE:
+    share_info = bool(config.get("share_info", False))
+    if system:
+        prompt = system
+    elif share_info:
+        prompt = SYSTEM + "\n" + INFO + "\nBotlar va loyihalar:\n" + config["info"]
+    else:
+        prompt = SYSTEM + "\n" + PRIVACY_RULE
+    if system != JUDGE and share_info:
         prompt += (
             f"\nARCO - shu botni yasagan odam, uning username'i {OWNER_USERNAME}. "
             "ARCO yoki bot egasini tilga olsang, albatta shu username'ni yoz."
@@ -987,36 +1581,143 @@ def on_business_message(m):
     owner_mode = is_owner_account(boss)
     is_alt = owner_mode and int(boss) != int(OWNER_ID)
     call_phone = str(config.get("call_phone") or "").strip()
-    try:
-        who = json.dumps(boss_name, ensure_ascii=False)
-        system = SYSTEM if owner_mode else SYSTEM.split("Ega haqida faqat")[0]
-        system += f"\nSen {who} ismli odamning AI yordamchisisan."
+    natural_mode = str(config.get("chat_style", "natural")) == "natural"
+    incoming_text = m.get("text") or ""
+    vip = resolve_vip_contact(m)
+
+    # 1) Qisqa "raxmat / ok / xo'p / mayli" xabarlariga matn yozmasdan reaksiya qo'yish (ota-ona uchun ❤️)
+    if natural_mode and config.get("auto_react", True) and incoming_text and "voice" not in m:
+        emo = pick_quick_reaction(incoming_text)
+        if emo:
+            if vip and vip.get("react"):
+                emo = vip["react"]
+            react(chat, m["message_id"], emo, cid=cid)
+            old_h = history.get(key, [])
+            history[key] = (old_h + [{"role": "user", "parts": [{"text": incoming_text}]}])[-20:]
+            greeted.add(key)
+            if owner_mode:
+                bump_reply()
+            return
+
+    share_info = bool(config.get("share_info", False))
+
+    # 1.5) Maxfiylik himoyasi: Instagram, Telegram akkaunt, chat/kanal, botlar va havolalarni bermaslik
+    if not share_info and incoming_text and "voice" not in m and is_private_info_request(incoming_text, history.get(key, [])):
+        priv_ans = _privacy_refusal(vip)
+        old_h = history.get(key, [])
+        history[key] = (
+            old_h
+            + [
+                {"role": "user", "parts": [{"text": incoming_text}]},
+                {"role": "model", "parts": [{"text": priv_ans}]},
+            ]
+        )[-20:]
+        tg(
+            "sendMessage",
+            business_connection_id=cid,
+            chat_id=chat,
+            text=priv_ans,
+            link_preview_options={"is_disabled": True},
+            reply_parameters={"message_id": m["message_id"]},
+        )
+        greeted.add(key)
         if owner_mode:
-            system += "\nBotlar va loyihalar:\n" + config["info"]
-        if is_alt:
-            call_hint = f"telefon: {call_phone} yoki " if call_phone else ""
-            system += (
-                f"\nBu ARCO ning zaxira akkaunti. Agar suhbatdosh shoshilinch gaplashmoqchi, "
-                f"qo'ng'iroq qilmoqchi yoki shaxsan egaga kerak bo'lsa, {call_hint}{OWNER_USERNAME} "
-                f"asosiy akkauntiga murojaat qilishini xushmuomala ayt."
-            )
-        hint = ""
-        if key not in greeted:
-            name = m.get("from", {}).get("first_name", "")[:40]
-            hint = f"(First reply: greet {json.dumps(name, ensure_ascii=False)} as AI assistant of {who}.)"
-        answer = reply_to(key, m, hint, system=system)
-    except Exception as e:
-        print("xato:", type(e).__name__, e)
+            bump_reply()
         return
-    if key not in greeted:
-        answer = f"🤖 {boss_name}ning AI yordamchisi:\n" + answer
-    answer = contact(answer)
+
+    # 2) Salom / hol-ahvol / bayram tabriklariga tezkor tabiiy javob (VIP/yaqinlar uchun hurmatli murojaat)
+    fast_ans = None
+    if natural_mode and incoming_text and "voice" not in m:
+        if vip:
+            fast_ans = vip_natural_reply(incoming_text, vip)
+        if not fast_ans:
+            fast_ans = quick_natural_reply(incoming_text)
+            if vip and fast_ans == "Salom.":
+                fast_ans = vip["greet"]
     footer = ""
-    if is_alt and key not in greeted:
-        tel_line = f"\n📞 Qo'ng'iroq uchun: {call_phone}" if call_phone else ""
-        footer = f"{tel_line}\n👤 Asosiy akkaunt: {OWNER_USERNAME}"
-    elif not owner_mode and key not in greeted:
-        footer = f"\n\n— Bu yordamchini ARCO yasagan. {OWNER_USERNAME} ga yozing."
+    if fast_ans:
+        answer = fast_ans
+        old_h = history.get(key, [])
+        history[key] = (
+            old_h
+            + [
+                {"role": "user", "parts": [{"text": incoming_text}]},
+                {"role": "model", "parts": [{"text": answer}]},
+            ]
+        )[-20:]
+    else:
+        try:
+            who = json.dumps(boss_name, ensure_ascii=False)
+            if natural_mode:
+                system = NATURAL_SYSTEM
+                if owner_mode and share_info:
+                    system += "\nEga haqida ma'lumot:\n" + INFO + "\nLoyihalar:\n" + config["info"]
+                else:
+                    system += "\n" + PRIVACY_RULE
+                if is_alt and share_info:
+                    call_hint = f"{call_phone} yoki " if call_phone else ""
+                    system += (
+                        f"\nAgar suhbatdosh shoshilinch qo'ng'iroq qilmoqchi bo'lsa, "
+                        f"qisqa qilib {call_hint}{OWNER_USERNAME} ni ber. Boshqa payt yozma."
+                    )
+                hint = ""
+            else:
+                system = SYSTEM
+                system += f"\nSen {who} ismli odamning AI yordamchisisan."
+                if owner_mode and share_info:
+                    system += "\nEga haqida ma'lumot:\n" + INFO + "\nBotlar va loyihalar:\n" + config["info"]
+                else:
+                    system += "\n" + PRIVACY_RULE
+                if is_alt and share_info:
+                    call_hint = f"telefon: {call_phone} yoki " if call_phone else ""
+                    system += (
+                        f"\nBu ARCO ning zaxira akkaunti. Agar suhbatdosh shoshilinch gaplashmoqchi, "
+                        f"qo'ng'iroq qilmoqchi yoki shaxsan egaga kerak bo'lsa, {call_hint}{OWNER_USERNAME} "
+                        f"asosiy akkauntiga murojaat qilishini xushmuomala ayt."
+                    )
+                hint = ""
+                if key not in greeted:
+                    if vip:
+                        hint = (
+                            f"(First reply: warmly and respectfully greet them as {json.dumps(vip['title'], ensure_ascii=False)} "
+                            f"using {json.dumps(vip['greet'], ensure_ascii=False)}. Never use their raw first name.)"
+                        )
+                    else:
+                        name = m.get("from", {}).get("first_name", "")[:40]
+                        hint = f"(First reply: greet {json.dumps(name, ensure_ascii=False)} as AI assistant of {who}.)"
+            if vip:
+                v_title = vip["title"]
+                v_greet = vip["greet"]
+                system += (
+                    f"\nMUHIM (YAQIN/HURMATLI KONTAKT): Bu suhbatdosh egasining eng yaqin va hurmatli insoni — "
+                    f"unga faqat '{v_title}' deb murojaat qil. "
+                    f"HECH QACHON uning oddiy ismini (first_name) ishlatma va sovuq 'Salom.' deb javob berma. "
+                    f"Har doim o'ta samimiy, iliq, mehrli va hurmat bilan 'siz'lab gapir. "
+                    f"Birinchi salomlashishda '{v_greet}' ko'rinishida yoz."
+                )
+                if natural_mode and key not in greeted:
+                    hint = (
+                        f"(First reply: warmly and respectfully address them as {json.dumps(v_title, ensure_ascii=False)}. "
+                        f"Start with {json.dumps(v_greet, ensure_ascii=False)} if greeting. Never use their raw first name.)"
+                    )
+            answer = reply_to(key, m, hint, system=system)
+        except Exception as e:
+            print("xato:", type(e).__name__, e)
+            return
+        if not share_info:
+            answer = sanitize_private_reply(answer, vip=vip)
+        if natural_mode:
+            answer = strip_robot_wrappers(answer)
+        else:
+            if key not in greeted:
+                answer = f"🤖 {boss_name}ning AI yordamchisi:\n" + answer
+            if share_info:
+                answer = contact(answer)
+                if is_alt and key not in greeted:
+                    tel_line = f"\n📞 Qo'ng'iroq uchun: {call_phone}" if call_phone else ""
+                    footer = f"{tel_line}\n👤 Asosiy akkaunt: {OWNER_USERNAME}"
+                elif not owner_mode and key not in greeted:
+                    footer = f"\n\n— Bu yordamchini ARCO yasagan. {OWNER_USERNAME} ga yozing."
     if owner_mode:
         bump_reply()
     if is_alt and config.get("alt_notify", True):
@@ -1197,7 +1898,7 @@ def welcome(user, name, username=""):
         "sendMessage",
         chat_id=user,
         text="⬇️ Tezkor menyu tayyor:",
-        reply_markup=reply_menu_keyboard(user),
+        reply_markup=reply_menu_keyboard(),
     )
 
 
@@ -1301,7 +2002,9 @@ def panel():
         f"Kanallar: {', '.join(config['channels']) or 'yo‘q'}\n"
         f"Support: {config['support'] or 'yo‘q'}\n"
         f"Zaxira akkauntlar: {', '.join(str(x) for x in sorted(alt_owner_ids())) or 'yo‘q'}\n"
-        f"Telefon raqam: {config.get('call_phone') or 'belgilanmagan'}"
+        f"Telefon raqam: {config.get('call_phone') or 'belgilanmagan'}\n"
+        f"Maxfiylik: {'Yopiq ✅ (IG/TG/botlar yashirin)' if not config.get('share_info', False) else 'Ochiq ⚠️'}\n"
+        f"Avto-to'lov: {'Yoqilgan ✅ (/avtotolov)' if config.get('auto_pay', True) else 'O‘chiq ⛔'}"
     )
     rows = [[button("➕ Kanal qo'shish", "add")]]
     rows += [[button(f"❌ {c}", f"del:{c}")] for c in config["channels"]]
@@ -1438,17 +2141,43 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
         except (TypeError, ValueError):
             amount = 5000
         method = str(payload.get("method", "Karta"))[:20]
-        orders[user] = "topup_screenshot"
-        pending_topups[user] = amount
-        send(
-            user,
-            f"💰 To'lov so'rovi ({method}): {amount:,} so'm\n"
-            f"💳 Karta: {CARD}\n\nChek skrinshotini shu yerga yuboring.".replace(",", " "),
-        )
-        send(
-            OWNER_ID,
-            f"💳 Yangi to'lov so'rovi: {first_name} (ID {user}) — {amount:,} so'm ({method})".replace(",", " "),
-        )
+        if config.get("auto_pay", True):
+            inv = create_pending_payment(
+                user,
+                "topup",
+                amount,
+                first_name=first_name,
+                username=username,
+            )
+            exact_amt = inv["exact_amount"]
+            orders[user] = "topup_screenshot"
+            pending_topups[user] = exact_amt
+            send(
+                user,
+                (
+                    f"💰 Hisobni to'ldirish ({method})\n"
+                    f"💳 Karta: {CARD}\n"
+                    f"💸 Aynan shu summani o'tkazing: {exact_amt:,} so'm\n\n"
+                    "⚡️ Pul tushishi bilan balans avtomatik to'ldiriladi (30 daqiqa amal qiladi).\n"
+                    "📎 Boshqa summa o'tkazgan bo'lsangiz, chek skrinshotini shu yerga yuboring."
+                ).replace(",", " "),
+            )
+            send(
+                OWNER_ID,
+                f"⏳ Kutilayotgan balans to'lovi: {first_name} (ID {user}) — {exact_amt:,} so'm ({method})".replace(",", " "),
+            )
+        else:
+            orders[user] = "topup_screenshot"
+            pending_topups[user] = amount
+            send(
+                user,
+                f"💰 To'lov so'rovi ({method}): {amount:,} so'm\n"
+                f"💳 Karta: {CARD}\n\nChek skrinshotini shu yerga yuboring.".replace(",", " "),
+            )
+            send(
+                OWNER_ID,
+                f"💳 Yangi to'lov so'rovi: {first_name} (ID {user}) — {amount:,} so'm ({method})".replace(",", " "),
+            )
         return True
     if user == OWNER_ID and action == "admin_add_balance":
         try:
@@ -1486,9 +2215,6 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
                 except Exception:
                     pass
         return True
-    if user == OWNER_ID and action == "admin_stats":
-        send(OWNER_ID, stats_text())
-        return True
     if user == OWNER_ID and action == "admin_set_discount":
         try:
             pct = max(1, min(90, int(payload.get("percent", 0))))
@@ -1524,210 +2250,6 @@ def handle_webapp_data(user, raw_data, first_name="", username=""):
     return False
 
 
-def stats_text():
-    now = _now_tashkent()
-    today = now.strftime("%Y-%m-%d")
-    week = (now - datetime.timedelta(days=6)).strftime("%Y-%m-%d")
-    users = list(soat_users.values())
-    joined = lambda d: sum(str(u.get("joined_at", ""))[:10] >= d for u in users)
-    left = lambda d: sum(bool(u.get("left_at")) and u["left_at"][:10] >= d for u in users)
-    paid = sum(u.get("tariff", "free") != "free" for u in users)
-    return (
-        f"📊 Statistika\n\n👥 Jami kirgan: {len(users)}\n🚪 Chiqib ketgan (bloklagan): {sum(bool(u.get('left_at')) for u in users)}\n"
-        f"\nBugun: +{joined(today)} / -{left(today)}\n7 kun: +{joined(week)} / -{left(week)}\n"
-        f"\n💎 Pullik tarifda: {paid}\n💰 Balanslar jami: {sum(int(u.get('balance', 0)) for u in users)} so'm"
-    )
-
-
-def on_my_chat_member(c):
-    if c.get("chat", {}).get("type") != "private":
-        return
-    p = get_soat_profile(c["chat"]["id"], c["chat"].get("first_name", ""), c["chat"].get("username", ""))
-    gone = c.get("new_chat_member", {}).get("status") == "kicked"
-    p["left_at"] = _now_tashkent().strftime("%Y-%m-%d %H:%M") if gone else ""
-    save_soat()
-
-
-def is_blocked(uid):
-    return int(uid) != OWNER_ID and bool(soat_users.get(str(uid), {}).get("blocked"))
-
-
-def find_user(who):
-    who = who.lstrip("@").lower()
-    return next((k for k, u in soat_users.items() if k == who or str(u.get("username", "")).lower() == who), None)
-
-
-def send_all(text):
-    sent = failed = 0
-    for uid, u in list(soat_users.items()):
-        if not uid.isdigit() or u.get("blocked") or u.get("left_at") or int(uid) == OWNER_ID:
-            continue
-        try:
-            send(int(uid), text)
-            sent += 1
-        except Exception:
-            failed += 1
-        time.sleep(0.05)
-    send(OWNER_ID, f"📢 Xabar yuborildi: {sent} ta. Yetib bormadi: {failed} ta.")
-
-
-def use_code(user, code):
-    c = config.get("codes", {}).get(code.upper())
-    if not c or user in c["used"] or len(c["used"]) >= c["limit"]:
-        send(user, "❌ Promokod noto'g'ri, tugagan yoki siz uni ishlatgansiz.")
-        return
-    c["used"].append(user)
-    p = get_soat_profile(user)
-    p["balance"] = int(p.get("balance", 0)) + c["sum"]
-    save_config()
-    save_soat()
-    send(user, f"🎁 Promokod qabul qilindi: +{c['sum']} so'm. Balans: {p['balance']} so'm.")
-
-
-BIO_DEFAULT = {
-    "140": "Arco Coin va Arco AI asoschisi 🚀 Telegram botlar yarataman | AI yordamchi: @arco_ai_javob_bot | Aloqa: @Ra1kxim",
-    "70": "Arco Coin va Arco AI asoschisi | @arco_ai_javob_bot",
-}
-
-
-def sync_owner_bio():
-    if config.get("auto_bio_off"):
-        return
-    uid = str(OWNER_ID)
-    cid = soat_users.get(uid, {}).get("biz") or config.get("clocks", {}).get(uid)
-    if not cid:
-        return
-    conn = tg("getBusinessConnection", business_connection_id=cid)  # keshsiz: Premium holati o'zgaradi
-    if not (conn.get("rights") or {}).get("can_edit_bio"):
-        return
-    size = 140 if conn.get("user", {}).get("is_premium") else 70
-    bio = _utf16_slice(config.get(f"bio{size}") or BIO_DEFAULT[str(size)], size)
-    if config.get("bio_last") != bio:
-        tg("setBusinessAccountBio", business_connection_id=cid, bio=bio)
-        config["bio_last"] = bio
-        save_config()
-        send(OWNER_ID, f"✏️ Bio yangilandi ({size} talik):\n{bio}")
-
-
-def bio_loop():
-    while True:
-        try:
-            sync_owner_bio()
-        except Exception as e:
-            print("bio:", type(e).__name__, e)
-        time.sleep(600)
-
-
-def report_loop():
-    while True:
-        try:
-            now = _now_tashkent()
-            day = now.strftime("%Y-%m-%d")
-            if now.hour >= 21 and config.get("report_day") != day:
-                send(OWNER_ID, stats_text())
-                config["report_day"] = day
-                save_config()
-        except Exception as e:
-            print("hisobot:", type(e).__name__, e)
-        time.sleep(300)
-
-
-ADMIN_HELP = (
-    "👑 Admin buyruqlari\n\n/stat - statistika\n"
-    "/gift ID_yoki_@username tarif - tarif sovg'a (masalan: /gift @ali vip)\n"
-    "/gift ID_yoki_@username summa - pul sovg'a (masalan: /gift @ali 5000)\n"
-    "/chegirma foiz boshlanish tugash (masalan: /chegirma 30 01.01.2027 07.01.2027)\n"
-    "/chegirma off - chegirmani to'xtatish\n"
-    "/xabar matn - hammaga xabar\n"
-    "/bio140 matn, /bio70 matn, /bio on, /bio off - avto bio\n"
-    "/promokod KOD summa soni (masalan: /promokod YANGIYIL 5000 100)\n"
-    "/blok ID_yoki_@username - bloklash\n/ochish ID_yoki_@username - blokdan chiqarish"
-)
-
-
-def admin_command(text):
-    a = text.split()
-    cmd = a[0].lower() if a else ""
-    if cmd == "/admin":
-        send(OWNER_ID, ADMIN_HELP)
-    elif cmd == "/stat":
-        send(OWNER_ID, stats_text())
-    elif cmd == "/gift" and len(a) == 3:
-        who, what = a[1].lstrip("@").lower(), a[2].lower()
-        uid = next((k for k, u in soat_users.items() if k == who or str(u.get("username", "")).lower() == who), None)
-        if not uid:
-            send(OWNER_ID, "Foydalanuvchi topilmadi. U avval botga /start bosishi kerak.")
-        elif what in TARIFF_INFO or what.isdigit():
-            handle_webapp_data(OWNER_ID, json.dumps({
-                "action": "admin_set_user", "user_id": int(uid),
-                "amount": int(what) if what.isdigit() else 0,
-                "tariff": "" if what.isdigit() else what,
-            }), "", "")
-        else:
-            send(OWNER_ID, "Tariflar: " + ", ".join(TARIFF_INFO))
-    elif cmd == "/chegirma" and a[1:] == ["off"]:
-        handle_webapp_data(OWNER_ID, json.dumps({"action": "admin_clear_discount"}), "", "")
-    elif cmd == "/chegirma" and len(a) == 4:
-        try:
-            pct = max(1, min(90, int(a[1])))
-            d1 = datetime.datetime.strptime(a[2], "%d.%m.%Y")
-            d2 = datetime.datetime.strptime(a[3], "%d.%m.%Y").replace(hour=23, minute=59)
-            if d2 < d1 or d2 <= _now_tashkent().replace(tzinfo=None):
-                raise ValueError
-        except ValueError:
-            send(OWNER_ID, "Format: /chegirma 30 01.01.2027 07.01.2027")
-            return True
-        config["discount"] = {
-            "active": True, "percent": pct, "message": "",
-            "starts_at": d1.strftime("%Y-%m-%d %H:%M"), "ends_at": d2.strftime("%Y-%m-%d %H:%M"),
-        }
-        save_config()
-        send(OWNER_ID, f"🔥 -{pct}% chegirma saqlandi: {a[2]} dan {a[3]} gacha.")
-    elif cmd in ("/bio70", "/bio140") and len(a) > 1:
-        size = int(cmd[4:])
-        body = text.split(maxsplit=1)[1].strip()
-        if _utf16_len(body) > size:
-            send(OWNER_ID, f"Matn uzun: {_utf16_len(body)} belgi, chegara {size}.")
-        else:
-            config[f"bio{size}"] = body
-            config["auto_bio_off"] = False
-            config["bio_last"] = ""
-            save_config()
-            send(OWNER_ID, f"✅ {size} talik bio saqlandi.")
-            sync_owner_bio()
-    elif cmd == "/bio" and a[1:] in (["on"], ["off"]):
-        config["auto_bio_off"] = a[1] == "off"
-        config["bio_last"] = ""
-        save_config()
-        send(OWNER_ID, "✅ Avto bio " + ("o'chirildi." if a[1] == "off" else "yoqildi."))
-        sync_owner_bio()
-    elif cmd == "/xabar" and len(a) > 1:
-        body = text.split(maxsplit=1)[1]
-        threading.Thread(target=send_all, args=(body,), daemon=True).start()
-    elif cmd == "/promokod" and len(a) == 4 and a[2].isdigit() and a[3].isdigit():
-        codes = config.setdefault("codes", {})
-        code = a[1].upper()
-        if code in codes:
-            send(OWNER_ID, "Bu kod allaqachon bor, boshqa nom tanlang.")
-        else:
-            codes[code] = {"sum": int(a[2]), "limit": int(a[3]), "used": []}
-            save_config()
-            send(OWNER_ID, f"🎁 Promokod tayyor. Foydalanuvchi shunday yozadi: /kod {code}")
-    elif cmd in ("/blok", "/ochish") and len(a) == 2:
-        uid = find_user(a[1])
-        if not uid or int(uid) == OWNER_ID:
-            send(OWNER_ID, "Foydalanuvchi topilmadi.")
-        else:
-            soat_users[uid]["blocked"] = cmd == "/blok"
-            save_soat()
-            send(OWNER_ID, f"✅ ID {uid} " + ("bloklandi." if cmd == "/blok" else "blokdan chiqarildi."))
-    elif cmd in ("/gift", "/chegirma", "/xabar", "/promokod", "/blok", "/ochish"):
-        send(OWNER_ID, ADMIN_HELP)
-    else:
-        return False
-    return True
-
-
 def on_message(m):
     if m["chat"].get("type") in ("group", "supergroup"):
         return moderate(m)
@@ -1738,31 +2260,11 @@ def on_message(m):
     username = m["from"].get("username", "")
     text = m.get("text", "")
 
-    if is_blocked(user):
-        return
-    if text.startswith("/kod "):
-        use_code(user, text[5:].strip())
-        return
-
     if "web_app_data" in m:
         raw = m["web_app_data"]["data"]
         if handle_webapp_data(user, raw, first_name, username):
             return
         m = {**m, "text": raw}
-        text = raw
-
-    get_soat_profile(user, first_name, username)
-    if user == OWNER_ID and admin_command(text):
-        return
-    if text.startswith("/soatkod "):
-        a = text.split()
-        if len(a) == 4:
-            cfg = dict(get_soat_profile(user).get("config") or {})
-            cfg.update(fontId=a[1], format24h=a[2] == "1", timezone=a[3], enabled=True, nickClock=True)
-            handle_webapp_data(user, json.dumps({"action": "soat_config", "config": cfg}), first_name, username)
-        else:
-            send(user, "Kod noto'g'ri. Ilovadan qaytadan nusxalang.")
-        return
         text = raw
 
     if text == "/soaton":
@@ -1968,6 +2470,209 @@ def on_message(m):
                 f"4) O'chirish: /zaxira_ochir <zaxira_id>",
             )
             return
+        if text.startswith("/avtotolov"):
+            arg = text[len("/avtotolov"):].strip()
+            low_arg = arg.lower()
+            if low_arg in ("on", "yoq", "ha", "1"):
+                config["auto_pay"] = True
+                save_config()
+                send(user, "✅ Avtomatik karta to'lovi YOQILDI.")
+                return
+            if low_arg in ("off", "ochir", "o'chir", "0"):
+                config["auto_pay"] = False
+                save_config()
+                send(user, "⛔ Avtomatik karta to'lovi O'CHIRILDI (faqat skrinshot qoladi).")
+                return
+            if low_arg in ("yangila", "reset", "newsecret"):
+                config["bank_secret"] = os.urandom(16).hex()
+                save_config()
+                base_url = app_url() or "https://SIZNING-RENDER-URL"
+                send(
+                    user,
+                    f"🔄 Yangi webhook havolasi:\n{base_url}/bank-webhook?secret={get_bank_secret()}",
+                )
+                return
+            if low_arg.startswith("test "):
+                raw_t = arg.split(None, 1)[1].strip()
+                ok, msg, _ = process_bank_notification(f"Kirim +{raw_t} UZS", source="test")
+                send(user, ("🧪 TEST: " if not ok else "🧪 ") + msg)
+                return
+            with _pay_lock:
+                pend = list(_cleanup_pending_unlocked())
+            pend_lines = []
+            for it in pend[-10:]:
+                left_m = max(1, int((float(it.get("expires_at") or 0) - time.time()) / 60))
+                lbl = TARIFF_INFO.get(it.get("tariff_id"), ("Balans", 0))[0] if it.get("kind") == "tariff" else "Balans"
+                pend_lines.append(f"• {it.get('exact_amount'):,} so'm — {lbl} (ID {it.get('user_id')}, {left_m} daq)".replace(",", " "))
+            pend_txt = "\n".join(pend_lines) if pend_lines else "Hozircha kutilayotgan to'lov yo'q."
+            st = "YOQILGAN ✅" if config.get("auto_pay", True) else "O'CHIQ ⛔"
+            base_url = app_url() or "https://SIZNING-RENDER-URL"
+            hook_url = f"{base_url}/bank-webhook?secret={get_bank_secret()}"
+            send(
+                user,
+                f"💳 Avtomatik karta to'lovi: {st}\n"
+                f"Karta: {CARD}\n\n"
+                f"🔗 SMS Forwarder webhook manzili (POST):\n{hook_url}\n\n"
+                "📲 Ulanish (2 usul — ikkalasi ham ishlaydi):\n"
+                "1) Android SMS Forwarder ilovasiga yuqoridagi URL ni POST qilib qo'ying — bank SMS kelganda bot o'zi tasdiqlab, tarifni darhol beradi.\n"
+                "2) Ilovasiz: @HUMOcardbot / @CardXabarBot xabarini shu botga forward qiling — bot o'zi summani topib, tarifni darhol yoqadi.\n\n"
+                f"⏳ Kutilayotgan to'lovlar ({len(pend)}):\n{pend_txt}\n\n"
+                "Buyruqlar: /avtotolov on | off | yangila | test 9517",
+            )
+            return
+        if not waiting.get(user) and looks_like_bank_msg(text):
+            ok, msg, _ = process_bank_notification(text, source="owner_forward")
+            send(user, msg)
+            return
+
+        if text.startswith("/maxfiylik"):
+            val = text[len("/maxfiylik"):].strip().lower()
+            if val in ("yopiq", "on", "yoq", "ha", "hide", "private", "1"):
+                config["share_info"] = False
+                save_config()
+                send(
+                    user,
+                    "🔒 Maxfiylik yoqildi (Yopiq)!\n"
+                    "Bot endi hech kimga Instagram kanal/akkauntingiz, Telegram akkauntlaringiz, "
+                    "chatlaringiz, kanallaringiz, Telegram botlaringiz va havolalaringizni ko'rsatmaydi.",
+                )
+                return
+            if val in ("ochiq", "off", "ochir", "o'chir", "show", "public", "0"):
+                config["share_info"] = True
+                save_config()
+                send(
+                    user,
+                    "🔓 Maxfiylik o'chirildi (Ochiq).\n"
+                    "Bot endi OWNER_INFO va /info dagi botlar hamda havolalarni ko'rsatishi mumkin.",
+                )
+                return
+            cur = "Yopiq ✅ (hech qaysi IG/TG/bot/havola ko'rsatilmaydi)" if not config.get("share_info", False) else "Ochiq ⚠️ (botlar va havolalar ko'rsatiladi)"
+            send(
+                user,
+                f"🔐 Maxfiylik holati: {cur}\n\n"
+                "O'zgartirish:\n"
+                "/maxfiylik yopiq — hammasini yashirish (tavsiya)\n"
+                "/maxfiylik ochiq — bot va havolalarni ko'rsatishga ruxsat",
+            )
+            return
+
+        if text.startswith("/kontakt"):
+            arg = text[len("/kontakt"):].strip()
+            vips = config.setdefault("vip_contacts", [])
+            if not isinstance(vips, list):
+                vips = []
+                config["vip_contacts"] = vips
+            low_arg = arg.lower()
+            if not arg:
+                lines = []
+                for i, item in enumerate(vips, 1):
+                    if isinstance(item, dict):
+                        lines.append(
+                            f"{i}. {item.get('match')} → {item.get('title')} ({item.get('greet')}) [{item.get('react', '❤️')}]"
+                        )
+                listing = "\n".join(lines) if lines else "Hozircha ro'yxat bo'sh."
+                send(
+                    user,
+                    "💝 Yaqinlar / VIP kontaktlar:\n"
+                    f"{listing}\n\n"
+                    "ℹ️ Telegram bot telefon kontaktlaringizdagi nomlarni (masalan, 'Zahro oyim', 'Adam') "
+                    "to'g'ridan-to'g'ri ko'ra olmaydi, shuning uchun ularni bir marta shu yerga qo'shib qo'ying:\n\n"
+                    "➕ Qo'shish:\n"
+                    "/kontakt qosh @username | Oyijon | Oyijon, assalomu alaykum!\n"
+                    "/kontakt qosh @username | Otajon | Otajon, assalomu alaykum!\n"
+                    "/kontakt qosh 123456789 | Matajon | Matajon, assalomu alaykum!\n\n"
+                    "🗑 O'chirish: /kontakt ochir @username\n"
+                    "🧹 Tozalash: /kontakt tozalash",
+                )
+                return
+            if low_arg in ("tozalash", "clear"):
+                config["vip_contacts"] = []
+                save_config()
+                send(user, "✅ Yaqinlar / VIP kontaktlar ro'yxati tozalandi.")
+                return
+            if low_arg.startswith(("qosh ", "qo'sh ", "add ")):
+                raw_rest = arg.split(None, 1)[1].strip()
+                parts = [p.strip() for p in raw_rest.split("|")]
+                if len(parts) < 2 or not parts[0] or not parts[1]:
+                    send(
+                        user,
+                        "Format: /kontakt qosh <id|@username|ism> | <Murojaat> | <Salomlashuv>\n"
+                        "Masalan:\n/kontakt qosh @zahro | Oyijon | Oyijon, assalomu alaykum!",
+                    )
+                    return
+                match_val = parts[0]
+                title_val = parts[1][:40]
+                greet_val = parts[2][:120] if len(parts) >= 3 and parts[2] else f"{title_val}, assalomu alaykum!"
+                react_val = _default_vip_react(title_val)
+                new_item = {"match": match_val, "title": title_val, "greet": greet_val, "react": react_val}
+                updated = False
+                for idx, ex in enumerate(vips):
+                    if isinstance(ex, dict) and str(ex.get("match", "")).strip().lower() == match_val.lower():
+                        vips[idx] = new_item
+                        updated = True
+                        break
+                if not updated:
+                    vips.append(new_item)
+                save_config()
+                action_txt = "yangilandi" if updated else "qo'shildi"
+                send(
+                    user,
+                    f"✅ VIP kontakt {action_txt}!\n"
+                    f"👤 Kim: {match_val}\n"
+                    f"💝 Murojaat: {title_val}\n"
+                    f"👋 Salomlashuv: {greet_val}\n"
+                    f"Reaksiya: {react_val}",
+                )
+                return
+            if low_arg.startswith(("ochir ", "o'chir ", "del ", "remove ")):
+                target = arg.split(None, 1)[1].strip().lower()
+                before = len(vips)
+                config["vip_contacts"] = [
+                    it for it in vips if not (isinstance(it, dict) and str(it.get("match", "")).strip().lower() == target)
+                ]
+                if len(config["vip_contacts"]) < before:
+                    save_config()
+                    send(user, f"✅ O'chirildi: {arg.split(None, 1)[1].strip()}")
+                else:
+                    send(user, f"Topilmadi: {arg.split(None, 1)[1].strip()}")
+                return
+            send(
+                user,
+                "Buyruqlar:\n"
+                "/kontakt — ro'yxat\n"
+                "/kontakt qosh @username | Oyijon | Oyijon, assalomu alaykum!\n"
+                "/kontakt ochir @username\n"
+                "/kontakt tozalash",
+            )
+            return
+
+        if text.startswith("/uslub"):
+            val = text[len("/uslub"):].strip().lower()
+            if val in ("tabiiy", "odam", "natural", "clean"):
+                config["chat_style"] = "natural"
+                save_config()
+                send(user, "✅ Chat uslubi: Tabiiy (odamdek qisqa javob, sarlavha/podpis yo'q, 👍 reaksiya).")
+                return
+            if val in ("ai", "assistant", "rasmiy"):
+                config["chat_style"] = "assistant"
+                save_config()
+                send(user, "✅ Chat uslubi: AI yordamchi (rasmiy sarlavha va @Ra1kxim bilan).")
+                return
+            cur = "Tabiiy (odamdek)" if config.get("chat_style", "natural") == "natural" else "AI yordamchi"
+            send(user, f"Hozirgi uslub: {cur}\n\nO'zgartirish:\n/uslub tabiiy\n/uslub ai")
+            return
+        if text.startswith("/reaksiya"):
+            val = text[len("/reaksiya"):].strip().lower()
+            if val in ("on", "yoq", "ha", "1"):
+                config["auto_react"] = True
+            elif val in ("off", "ochir", "o'chir", "yoqma", "0"):
+                config["auto_react"] = False
+            else:
+                config["auto_react"] = not config.get("auto_react", True)
+            save_config()
+            st = "YOQILDI 👍" if config["auto_react"] else "O'CHIRILDI"
+            send(user, f"Avto reaksiya (raxmat / ok / xo'p -> 👍): {st}")
+            return
         if text.startswith("/telefon"):
             val = text[len("/telefon"):].strip()
             if not val:
@@ -2066,12 +2771,23 @@ def on_message(m):
     try:
         tg("sendChatAction", chat_id=user, action="typing")
         key = ("bot", user)
-        answer = reply_to(
-            key,
-            m,
-            f"(Reply in {t['name']}. Start with [+] if praised, [-] if insulted.)",
-            langs[user],
-        )
+        if user != OWNER_ID and not config.get("share_info", False) and (text in QUESTIONS or is_private_info_request(m.get("text", ""), history.get(key, []))):
+            answer = _privacy_refusal()
+        else:
+            dm_system = (
+                (SYSTEM + "\n" + INFO + "\nBotlar va loyihalar:\n" + config["info"])
+                if (user == OWNER_ID or config.get("share_info", False))
+                else (SYSTEM + "\n" + PRIVACY_RULE)
+            )
+            answer = reply_to(
+                key,
+                m,
+                f"(Reply in {t['name']}. Start with [+] if praised, [-] if insulted.)",
+                langs[user],
+                system=dm_system,
+            )
+            if user != OWNER_ID and not config.get("share_info", False):
+                answer = sanitize_private_reply(answer)
         mood = answer[:3]
         if mood in ("[+]", "[-]"):
             answer = answer[3:].strip() or "🙂"
@@ -2173,17 +2889,6 @@ def on_callback(q):
     first_name = q["from"].get("first_name", "")
     username = q["from"].get("username", "")
     tg("answerCallbackQuery", callback_query_id=q["id"])
-    if is_blocked(user):
-        return
-    if data.startswith("add:") and user == OWNER_ID:
-        _, buyer, amt = data.split(":")
-        tg("editMessageReplyMarkup", chat_id=user, message_id=q["message"]["message_id"], reply_markup={"inline_keyboard": []})
-        p = get_soat_profile(int(buyer))
-        p["balance"] = int(p.get("balance", 0)) + int(amt)
-        save_soat()
-        send(int(buyer), f"✅ Balansingizga +{amt} so'm qo'shildi.")
-        send(user, f"✅ ID {buyer}: +{amt} so'm.")
-        return
 
     if data.startswith("font:"):
         pick_font(user, data[5:], first_name, username)
@@ -2232,7 +2937,7 @@ def on_callback(q):
                     send(user, f"✅ Chek tasdiqlandi: ID {buyer} ga +{amount:,} so'm qo'shildi.".replace(",", " "))
                 else:
                     send(buyer, "✅ To'lov chekingiz tasdiqlandi! Balansingiz tez orada yangilanadi.")
-                    send(user, f"Chek tasdiqlandi (ID {buyer}). Summani tanlang:", [[button(f"+{v}", f"add:{buyer}:{v}") for v in (5000, 10000, 30000, 50000)]])
+                    send(user, f"Chek tasdiqlandi (ID {buyer}). Summani /addbal {buyer} <summa> bilan qo'shing.")
             else:
                 orders[buyer] = "token"
                 waiting[buyer] = "clone_token"
@@ -2314,8 +3019,6 @@ def verify_init_data(init_data):
         if time.time() - int(data["auth_date"]) > 86400:
             return None, "Ilova sessiyasi eskirgan, qayta oching."
         uid = int(json.loads(data["user"])["id"])
-        if is_blocked(uid):
-            return None, "Siz bloklangansiz."
         return uid, ""
     except Exception:
         return None, "Foydalanuvchi ma'lumoti xato."
@@ -2551,6 +3254,7 @@ class Health(BaseHTTPRequestHandler):
         if path == "/status":
             uid_q = (qs.get("id") or [""])[0]
             ust = _clock_state["users"].get(uid_q, {}) if uid_q else {}
+            prof = soat_users.get(uid_q, {}) if uid_q else {}
             self._send_json({
                 "ok": True,
                 "clockRunning": (time.time() - _clock_state["last_tick_at"]) < 30 if _clock_state["last_tick_at"] else False,
@@ -2558,6 +3262,8 @@ class Health(BaseHTTPRequestHandler):
                 "lastOkAt": _clock_state["last_ok_at"],
                 "lastError": ust.get("last_error") or _clock_state["last_error"],
                 "activeClock": uid_q in config.get("clocks", {}) if uid_q else False,
+                "tariff": prof.get("tariff", "free") if prof else "free",
+                "balance": int(prof.get("balance", 0)) if prof else 0,
                 "discount": public_promo_payload()["discount"],
             })
             return
@@ -2566,19 +3272,54 @@ class Health(BaseHTTPRequestHandler):
         self.wfile.write(b"ok")
 
     def do_POST(self):
-        path = self.path.split("?")[0]
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
         try:
             size = int(self.headers.get("Content-Length", 0))
             if size <= 0 or size > 20000:
                 self._send_json({"ok": False, "error": "Noto'g'ri so'rov."})
                 return
-            payload = json.loads(self.rfile.read(size))
+            raw_bytes = self.rfile.read(size)
+            if path == "/bank-webhook":
+                raw_str = raw_bytes.decode("utf-8", "ignore").strip()
+                ctype = (self.headers.get("Content-Type") or "").lower()
+                provided_sec = (
+                    (qs.get("secret") or [""])[0]
+                    or (self.headers.get("X-Webhook-Secret") or "")
+                ).strip()
+                body_text = raw_str
+                forced_amt = None
+                if "json" in ctype or raw_str.startswith("{"):
+                    try:
+                        jp = json.loads(raw_str)
+                        if isinstance(jp, dict):
+                            if not provided_sec:
+                                provided_sec = str(jp.get("secret") or "").strip()
+                            body_text = str(jp.get("text") or jp.get("message") or jp.get("body") or jp.get("sms") or jp.get("content") or raw_str)
+                            if jp.get("amount") is not None:
+                                try:
+                                    forced_amt = int(float(str(jp.get("amount")).replace(" ", "").replace(",", ".")))
+                                except (TypeError, ValueError):
+                                    forced_amt = None
+                    except Exception:
+                        pass
+                elif "x-www-form-urlencoded" in ctype:
+                    fp = urllib.parse.parse_qs(raw_str)
+                    if not provided_sec:
+                        provided_sec = (fp.get("secret") or [""])[0].strip()
+                    body_text = (fp.get("text") or fp.get("message") or fp.get("body") or fp.get("sms") or [raw_str])[0]
+                expected_sec = get_bank_secret()
+                if not provided_sec or not hmac.compare_digest(provided_sec, expected_sec):
+                    self._send_json({"ok": False, "error": "Ruxsat yo'q (secret noto'g'ri)."}, code=403)
+                    return
+                ok, msg, info = process_bank_notification(body_text, source="webhook", forced_amount=forced_amt)
+                self._send_json({"ok": ok, "message": msg, "info": info or {}})
+                return
+            payload = json.loads(raw_bytes)
             if path == "/soat":
                 ok, err = apply_from_app(payload)
                 self._send_json({"ok": ok, "error": err})
-                return
-            if path in ("/me", "/tariff"):
-                self._send_json(me_from_app(payload, buy=path == "/tariff"))
                 return
             if path == "/promo":
                 self._send_json(apply_promo_from_app(payload))
@@ -2745,7 +3486,8 @@ FACTS_UZ = ("Fakt: Inson yuragi kuniga 100 000 marta uradi.", "Fakt: Asal hech q
 JOKES_UZ = ("Dasturchi uxlamaydi, compile kutadi.", "Qahva tugasa, kod ham to'xtaydi.", "Wi-Fi uzilsa, oilani eslab qolamiz.", "Telefon 1% — yorug'lik tezligida zaryadga.")
 MULTI_CITIES = (("TAS", "Asia/Tashkent"), ("MSK", "Europe/Moscow"), ("DXB", "Asia/Dubai"), ("LON", "Europe/London"), ("NYC", "America/New_York"))
 EMOJI_FRAMES = {"none": ("", ""), "xmas_tree": ("🎄", "🎄"), "xmas_snow": ("❄️", "❄️"), "xmas_santa": ("🎅", "🎁"), "xmas_bell": ("⭐", "🔔"), "xmas_snowman": ("☃️", "❄️"), "bolt": ("⚡", "⚡"), "moon": ("🌙", "🌙"), "spark": ("✨", "✨"), "fire": ("🔥", "🔥"), "crown": ("👑 ", ""), "diamond": ("💎", "💎")}
-HOLIDAYS_UZ = {"ramadan": ("🌙", "Ramazon oyi", 2, 8), "women": ("💐", "8-mart", 3, 8), "navruz": ("🌸", "Navro'z", 3, 21), "independence": ("🇺🇿", "Mustaqillik kuni", 9, 1), "knowledge": ("📚", "Yangi o'quv yili", 9, 2), "teachers": ("🎓", "O'qituvchilar kuni", 10, 1)}
+HOLIDAYS_UZ = {"ramadan": ("🌙", "Ramazon", 2, 8), "hayit": ("🕌", "Ramazon hayiti", 3, 9), "navruz": ("🌸", "Navro'z", 3, 21), "qurbon": ("🕋", "Qurbon hayiti", 5, 16), "independence": ("🇺🇿", "Mustaqillik kuni", 9, 1), "constitution": ("📜", "Konstitutsiya kuni", 12, 8), "women": ("💐", "8-mart", 3, 8), "knowledge": ("📚", "Yangi o'quv yili", 9, 2), "teachers": ("🎓", "O'qituvchilar kuni", 10, 1)}
+HIJRI_HOLIDAY_DATES = {"ramadan": ["2027-02-08", "2028-01-28", "2029-01-16", "2030-01-05", "2030-12-26"], "hayit": ["2027-03-09", "2028-02-26", "2029-02-14", "2030-02-04"], "qurbon": ["2027-05-16", "2028-05-05", "2029-04-24", "2030-04-13"]}
 
 
 def get_eur_uzs_rate():
@@ -2849,12 +3591,22 @@ def moon_phase_uz():
 
 
 def holiday_countdown_uz(hid="navruz"):
-    em, nm, mm, dd = HOLIDAYS_UZ.get(str(hid or "navruz"), HOLIDAYS_UZ["navruz"])
+    hid = str(hid or "navruz")
+    em, nm, mm, dd = HOLIDAYS_UZ.get(hid, HOLIDAYS_UZ["navruz"])
     tz = datetime.timezone(datetime.timedelta(hours=5))
     now = datetime.datetime.now(tz)
-    tgt = datetime.datetime(now.year, mm, dd, tzinfo=tz)
-    if (tgt - now).total_seconds() < -86400:
-        tgt = datetime.datetime(now.year + 1, mm, dd, tzinfo=tz)
+    tgt = None
+    if hid in HIJRI_HOLIDAY_DATES:
+        for iso in HIJRI_HOLIDAY_DATES[hid]:
+            yy, mo, da = map(int, iso.split("-"))
+            cand = datetime.datetime(yy, mo, da, tzinfo=tz)
+            if (cand - now).total_seconds() >= -86400:
+                tgt = cand
+                break
+    if tgt is None:
+        tgt = datetime.datetime(now.year, mm, dd, tzinfo=tz)
+        if (tgt - now).total_seconds() < -86400:
+            tgt = datetime.datetime(now.year + 1, mm, dd, tzinfo=tz)
     diff = (tgt - now).total_seconds()
     return f"{em} Bugun {nm}!" if diff <= 0 else f"{em} {nm}gacha {int(diff // 86400)} kun"
 
@@ -2964,8 +3716,6 @@ def bio_wanted(uid):
 
 
 def set_bio(uid, cid, stamp):
-    if str(uid) == str(OWNER_ID) and not config.get("auto_bio_off"):
-        return  # egasining bio'sini sync_owner_bio boshqaradi
     """Bio oxiriga soat qo'shadi; o'chirilsa asl matnni qaytaradi."""
     cfg = soat_users.get(uid, {}).get("config", {})
     on = bool(stamp) and bio_wanted(uid)
@@ -3501,11 +4251,9 @@ def handle(u):
         who = m["from"]["id"]
         if m["contact"].get("user_id") == who:
             contacts.add(who)
-            tg("sendMessage", chat_id=who, text="✅ Rahmat!", reply_markup=reply_menu_keyboard(who))
+            tg("sendMessage", chat_id=who, text="✅ Rahmat!", reply_markup=reply_menu_keyboard())
     elif "message" in u:
         on_message(u["message"])
-    elif "my_chat_member" in u:
-        on_my_chat_member(u["my_chat_member"])
     elif "callback_query" in u:
         on_callback(u["callback_query"])
 
@@ -3530,8 +4278,6 @@ def main():
     load_clones()
     restore_clocks()
     threading.Thread(target=clock_loop, daemon=True).start()
-    threading.Thread(target=report_loop, daemon=True).start()
-    threading.Thread(target=bio_loop, daemon=True).start()
     offset = 0
     while True:
         try:
@@ -3542,7 +4288,7 @@ def main():
                 allowed_updates=[
                     "message", "edited_message", "callback_query",
                     "business_connection", "business_message",
-                    "edited_business_message", "deleted_business_messages", "my_chat_member",
+                    "edited_business_message", "deleted_business_messages",
                 ],
             )
         except Exception as e:
