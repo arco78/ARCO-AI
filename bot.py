@@ -4258,6 +4258,106 @@ def handle(u):
         on_callback(u["callback_query"])
 
 
+# ---- zaxira: ma'lumotlar Telegramda saqlanadi (Render deploy'da fayllar o'chadi) ----
+BACKUP_NAME = "arco_backup.json"
+BACKUP_FILES = (CONFIG_FILE, SOAT_FILE, "clones.json")
+BACKUP_CHAT = int(os.environ.get("BACKUP_CHAT_ID") or OWNER_ID)  # yopiq kanal ID
+_backup = {"mid": None, "last": "", "old": None}
+
+
+def _backup_data():
+    data = {}
+    for name in BACKUP_FILES:
+        try:
+            with open(name, encoding="utf-8") as f:
+                data[name] = json.load(f)
+        except (OSError, ValueError):
+            pass
+    return data
+
+
+def restore_backup():
+    """True: tiklandi yoki zaxira hali yo'q. False: o'qib bo'lmadi."""
+    for _ in range(5):
+        try:
+            src = BACKUP_CHAT
+            pin = tg("getChat", timeout=20, chat_id=src).get("pinned_message") or {}
+            doc = pin.get("document") or {}
+            if doc.get("file_name") != BACKUP_NAME and src != OWNER_ID:
+                src = OWNER_ID  # eski zaxira bot chatida qolgan bo'lsa
+                pin = tg("getChat", timeout=20, chat_id=src).get("pinned_message") or {}
+                doc = pin.get("document") or {}
+            if doc.get("file_name") != BACKUP_NAME:
+                print("zaxira: hali yo'q")
+                return True
+            data = json.loads(download(doc["file_id"]))
+            for name in BACKUP_FILES:
+                if name in data:
+                    with open(name, "w", encoding="utf-8") as f:
+                        json.dump(data[name], f, ensure_ascii=False)
+            if src == BACKUP_CHAT:
+                _backup["mid"] = pin["message_id"]
+                _backup["last"] = json.dumps(_backup_data(), sort_keys=True)
+            else:
+                _backup["old"] = pin["message_id"]  # kanalga ko'chgach o'chiriladi
+            print("zaxira tiklandi")
+            return True
+        except Exception as e:
+            print("zaxira o'qilmadi:", type(e).__name__)
+            time.sleep(5)
+    return False
+
+
+def _upload_backup(text):
+    fields = {"chat_id": str(BACKUP_CHAT)}
+    if _backup["mid"]:
+        method = "editMessageMedia"
+        fields["message_id"] = str(_backup["mid"])
+        fields["media"] = json.dumps({"type": "document", "media": "attach://f"})
+        part = "f"
+    else:
+        method = "sendDocument"
+        fields["disable_notification"] = "true"
+        part = "document"
+    mark = "----arco" + os.urandom(8).hex()
+    body = b""
+    for k, v in fields.items():
+        body += f'--{mark}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+    body += (
+        f'--{mark}\r\nContent-Disposition: form-data; name="{part}"; filename="{BACKUP_NAME}"\r\n'
+        "Content-Type: application/json\r\n\r\n"
+    ).encode() + text.encode() + f"\r\n--{mark}--\r\n".encode()
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{BOT_TOKEN}/{method}",
+        body,
+        {"Content-Type": f"multipart/form-data; boundary={mark}"},
+    )
+    with urllib.request.urlopen(req, timeout=60) as r:
+        res = json.load(r)["result"]
+    if not _backup["mid"]:
+        tg("pinChatMessage", chat_id=BACKUP_CHAT, message_id=res["message_id"], disable_notification=True)
+        _backup["mid"] = res["message_id"]
+        if _backup["old"]:
+            try:
+                tg("deleteMessage", chat_id=OWNER_ID, message_id=_backup["old"])
+            except Exception as e:
+                print("eski zaxira o'chmadi:", type(e).__name__)
+            _backup["old"] = None
+
+
+def backup_loop():
+    while True:
+        time.sleep(30)
+        try:
+            data = _backup_data()
+            text = json.dumps(data, sort_keys=True)
+            if data and text != _backup["last"]:
+                _upload_backup(text)
+                _backup["last"] = text
+        except Exception as e:
+            print("zaxira saqlanmadi:", type(e).__name__, e)
+
+
 def main():
     global BOT_USERNAME
     port = int(os.environ.get("PORT", 10000))
@@ -4271,6 +4371,7 @@ def main():
         tg("deleteWebhook", timeout=15, drop_pending_updates=False)
     except Exception as e:
         print("deleteWebhook:", type(e).__name__, e)
+    restored = restore_backup()
     load_config()
     load_soat()
     set_commands()
@@ -4278,6 +4379,10 @@ def main():
     load_clones()
     restore_clocks()
     threading.Thread(target=clock_loop, daemon=True).start()
+    if restored:
+        threading.Thread(target=backup_loop, daemon=True).start()
+    else:
+        print("DIQQAT: zaxira o'qilmadi, ustidan yozilmaydi. Render'da qayta ishga tushiring.")
     offset = 0
     while True:
         try:
